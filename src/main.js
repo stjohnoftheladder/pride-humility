@@ -235,11 +235,12 @@ async function boot() {
   // pilgrim, where Chrysostom preaches the next homily on every visit. The
   // first visit of a morning is the arrival; its card waits until you leave.
   const sophia = new HagiaSophia({ audio });
-  let sophiaFrom = null, sophiaArrival = false, sophiaHeard = false, sophiaHeardAll = false;
+  let sophiaFrom = null, sophiaArrival = false, sophiaHeard = false, sophiaHeardAll = false, sophiaViaLink = false;
   const nearChurch = () => Math.hypot(player.pos.x - CHURCH_STEPS.x, player.pos.z - CHURCH_STEPS.z) < 3;
   async function enterSophia({ homilyId = null } = {}) {
     if (state !== 'explore') return;
-    sophiaArrival = !!morning.run && !morning.run.arrived;
+    // A direct link (?sophia) visits the church; it is not the morning's arrival.
+    sophiaArrival = !!morning.run && !morning.run.arrived && !sophiaViaLink;
     if (sophiaArrival) morning.attend();
     sophiaFrom = { x: player.pos.x, z: player.pos.z, yaw: camera.rotation.y };
     sophiaHeard = false; sophiaHeardAll = false;
@@ -260,6 +261,8 @@ async function boot() {
     hud.setRoom(roomLabel());
     audio.startAmbient();
     if (sophiaArrival) { sophiaArrival = false; morning.arrive(); }
+    else if (sophiaViaLink) hud.message(sophiaHeardAll ? 'You step out of Hagia Sophia with the homily still in your ears.' : 'You step out of Hagia Sophia before the homily ends.', 5000);
+    sophiaViaLink = false;
   }
   const harbourCart = new HarbourCart({ level, player, camera, branch, hud,
     onDelivery:()=>morning.reward('harbour',10),
@@ -802,6 +805,7 @@ async function boot() {
     if (sophiaLink !== null) {
       state = 'explore'; hud.showExplore();
       player.pos.set(CHURCH_STEPS.x, 0, CHURCH_STEPS.z);
+      sophiaViaLink = true;
       enterSophia({ homilyId: sophiaLink || null });
     }
     // ?hippodrome: a link straight into the Greens' chariot at the starting line
@@ -1067,7 +1071,7 @@ async function boot() {
 
     if (state === 'sophia') {
       player.update(dt);
-      if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Leave Hagia Sophia · E' : 'Leave Hagia Sophia · E (the homily is still being read)');
+      if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Leave Hagia Sophia · E' : 'Leave Hagia Sophia · E (leaving now ends the homily)');
       else if (sophia.nearCandles(player.pos)) hud.showPrompt('Light a candle · E');
       else hud.hidePrompt();
       sophia.markers({ ended: sophiaHeardAll });

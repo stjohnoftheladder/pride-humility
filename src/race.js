@@ -316,7 +316,7 @@ export class ChariotRace {
     this.lash = 1; this.boost = 0; this.shake = 0; this.bumpCooldown = 0;
     this.excitement = 0; this.clock = 0; this.gaitAcc = 0;
     this.crashSpot = null;
-    this.lastLap = 1; this.coachAt = 0; this.lostFor = 0;
+    this.lastLap = 1; this.coachAt = 0; this.lostFor = 0; this.warnAt = 0;
     if (this.beacon) this.beacon.visible = false;
     this.result = null;
   }
@@ -369,8 +369,8 @@ export class ChariotRace {
     const r = this.me;
     const near = Math.min(Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z),
       Math.hypot(this.front(r).x - this.crashSpot.x, this.front(r).z - this.crashSpot.z));
-    if (near > 4.5) { this.hud.message('Closer: rein in beside the fallen driver (gold marker), then E.', 1800); return false; }
-    if (Math.abs(r.v) > 3) { this.hud.message('Rein in first (S), or you will run him down.', 1600); return false; }
+    if (near > 6) { this.hud.message('Closer: rein in beside the fallen driver (gold marker), then E.', 1800); return false; }
+    if (Math.abs(r.v) > 4) { this.hud.message('Rein in first (S), or you will run him down.', 1600); return false; }
     this.result = { outcome: 'helped', place: 0 };
     this.audio.raceStop?.();
     return true;
@@ -649,7 +649,7 @@ export class ChariotRace {
       lap, laps: RACE_LAPS, place: mine,
       order: order.map((r) => ({ name: r.team.name, color: r.team.color, me: r.me, out: r.crashed })),
       lash: this.lash,
-      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 5,
+      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 6.5,
       countdown: this.phase === 'countdown' ? Math.max(1, Math.ceil(COUNTDOWN - this.clock)) : 0,
     });
     this.audio.setRaceMix?.(Math.abs(this.me.v) / MAX_SPEED, this.excitement);
@@ -659,6 +659,7 @@ export class ChariotRace {
       this.audio.trumpet?.(lap === RACE_LAPS ? 523 : 440);
     }
     this.coach();
+    this.warnAhead();
   }
 
   /** Signed angle from the chariot's heading to the racing line a few strides ahead. */
@@ -667,6 +668,17 @@ export class ChariotRace {
     const t = this.track.at(s + 7, lane);
     const turn = Math.atan2(t.z - r.z, t.x - r.x) - r.heading;
     return Math.atan2(Math.sin(turn), Math.cos(turn));
+  }
+
+  /** Coming up on the fallen driver: say so while there is still room to stop. */
+  warnAhead() {
+    if (!this.crashSpot || this.phase !== 'running' || this.clock < (this.warnAt ?? 0)) return;
+    const r = this.me, d = Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z);
+    const toward = Math.cos(r.heading) * (this.crashSpot.x - r.x) + Math.sin(r.heading) * (this.crashSpot.z - r.z) > 0;
+    if (d > 9 && d < 26 && toward) {
+      this.hud.message('The Blue driver lies by the turning post ahead (gold marker). Rein in now (S) to stop for him, or race on.', 2600);
+      this.warnAt = this.clock + 20;
+    }
   }
 
   /** Off the course or running the wrong way: say which way to steer; after a while, the grooms step in. */

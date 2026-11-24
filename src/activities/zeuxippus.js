@@ -92,8 +92,8 @@ export default class ZeuxippusActivity extends SiteActivity {
     const g = this.game, s = this.site, p = this.player.pos;
     g.flow = !g.done && this.keys.Space && ['warm', 'cool'].includes(target?.role) ? target.role : null;
     if (!g.done) {
-      if (g.flow === 'warm') g.warmth = Math.min(1, g.warmth + dt * 0.22);
-      else if (g.flow === 'cool') g.warmth = Math.max(0, g.warmth - dt * 0.22);
+      if (g.flow === 'warm') g.warmth = Math.min(1, g.warmth + dt * 0.12);
+      else if (g.flow === 'cool') g.warmth = Math.max(0, g.warmth - dt * 0.12);
       else g.warmth = Math.max(0.15, g.warmth - dt * 0.002);   // the basin slowly cools
       if (g.walking) {
         g.along = Math.min(1, g.along + dt * 1.4 / (BENCH.x - BASIN.x - 1.6));

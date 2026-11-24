@@ -71,7 +71,16 @@ export function makeBeacon(group) {
   ring.position.y = 0.2;
   // The diamond shows through walls and columns, so the way is never hidden.
   const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xf3d276, depthTest: false, transparent: true }));
-  diamond.renderOrder = 999; diamond.scale.y = 1.6;
+  diamond.renderOrder = 999;
+  // Keep the diamond a readable size at any distance, so it is not lost against a far wall.
+  const at = new THREE.Vector3();
+  diamond.onBeforeRender = (_renderer, _scene, camera) => {
+    diamond.parent.localToWorld(at.copy(diamond.position));
+    const k = THREE.MathUtils.clamp(camera.position.distanceTo(at) / 5, 1, 5);
+    diamond.scale.set(k, k * 1.6, k);
+    diamond.updateMatrix(); diamond.matrixWorld.multiplyMatrices(diamond.parent.matrixWorld, diamond.matrix);
+    diamond.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, diamond.matrixWorld);
+  };
   const beacon = new THREE.Group(); beacon.name = 'next-step-beacon'; beacon.add(ring, diamond); beacon.visible = false;
   beacon.userData = { ring, diamond };
   group.add(beacon);

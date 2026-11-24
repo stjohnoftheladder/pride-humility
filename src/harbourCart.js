@@ -100,7 +100,8 @@ export class HarbourCart {
         const blocked=this.level.collideCircle(behind.x,behind.z,0.45,{...behind});
         if(!blocked){this.wheelAngle+=Math.hypot(out.x-this.x,out.z-this.z)/0.37;this.x=out.x;this.z=out.z;}
         if(hit||blocked){
-          const hard=this.speed>0.8;this.speed*=0.3;this.cargo=Math.max(0,this.cargo-dt*(hard?4:0.8));this.jamAt=this.time;
+          const hard=this.speed>2;this.speed*=hard?0.3:0.8;   // a glancing scrape slides along; a hard knock stops the cart
+          this.cargo=Math.max(0,this.cargo-dt*(hard?4:0.8));this.jamAt=this.time;
           if(this.time>this.bumpAt){this.bumpAt=this.time+3;this.hud.message('Bump! Grain spills while the cart scrapes. Hold S to back off, then steer around.',2200);}
         }
       }

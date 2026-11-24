@@ -228,7 +228,8 @@ export class PalaceActivities {
     const g = this.game, s = this.site;
     if (this.active.id === 'augustaion') {
       if (g.pushed) return 'You are at the front. Walk on to the palace';
-      if (s.bystanders.some(b => !b.aside)) return 'People block the lane ahead of the cross: walk to the gold marker and ask them to make room';
+      const next = s.bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x)[0];
+      if (next) return `${next.name} blocks the lane ahead of the cross: walk to the gold marker and ask them to make room`;
       return g.paced ? 'The lane is open and the cross keeps the slowest pace: walk with them to the palace' : 'The lane is open. Gerontios and Sophronia walk slowly: ask Sergios, the cross bearer, to keep their pace (gold marker)';
     }
     if (g.served >= PETITIONERS.length) return 'Your turn: walk up to the clerk at the gate and press E to present your petition';
@@ -254,12 +255,14 @@ export class PalaceActivities {
       if (lead.x >= END_X) {
         const together = walkers.every(w => lead.x - w.x < 7.5);
         this.finish(g.pushed ? 'proud' : together ? 'humble' : 'unfinished');
-      } else if (g.time >= 150) this.finish('unfinished');
+      } else if (g.time >= 150) { g.timedOut = true; this.finish('unfinished'); }
     }
     const lead = walkers[0];
     this.site.cross.position.set(lead.x, 1.9, lead.z); this.site.bar.position.set(lead.x, 2.1, lead.z);
     const together = walkers.filter(w => lead.x - w.x < 7.5).length;
-    this.statusEl.textContent = `Distance to the palace ${Math.max(0, Math.ceil(END_X - lead.x))} · together ${together}/${walkers.length} · lane ${bystanders.filter(b => !b.aside).length ? 'crowded' : 'open'}${g.paced ? ' · walking at the slowest pace' : ''}`;
+    const left = bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x);
+    const lane = left.length ? `lane cleared ${bystanders.length - left.length}/${bystanders.length} · next: ${left[0].name.toLowerCase()}` : 'lane open';
+    this.statusEl.textContent = `Distance to the palace ${Math.max(0, Math.ceil(END_X - lead.x))} · together ${together}/${walkers.length} · ${lane}${g.paced ? ' · walking at the slowest pace' : ''}`;
   }
   updateQueue(dt) {
     const g = this.game, s = this.site;
@@ -300,7 +303,7 @@ export class PalaceActivities {
         : outcome === 'proud' ? (this.site.walkers.some(w => this.site.walkers[0].x - w.x >= 7.5)
           ? 'You arrive first, at the front. Gerontios and Sophronia are still far behind in the square.'
           : 'You arrive first, at the front, ahead of the cross. The people you pushed aside watch you pass.')
-        : 'The cross arrives, but some of the group were left behind. Try again.'
+        : this.game.timedOut ? 'The bells ring and the procession turns back: the lane was still blocked. Try again.' : 'The cross arrives, but some of the group were left behind. Try again.'
       : outcome === 'humble' ? 'The clerk breaks your seal and reads both requests. He calls Photeine back to the gate.'
         : outcome === 'proud' ? 'Your petition is taken first. Behind you, Photeine folds her request away.'
         : 'Your petition is received. Behind you, Photeine walks away from the gate with her request still folded; no one spoke for her.';
