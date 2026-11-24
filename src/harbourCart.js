@@ -88,7 +88,7 @@ export class HarbourCart {
         // S brakes; just after a bump it also backs the cart up slowly, so a jam against a crate can be cleared.
         const jammed=this.time-(this.jamAt??-9)<2.5, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
         this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*2.8:this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
-        this.yaw+=turn*dt*0.9;
+        this.yaw+=turn*dt*(0.45+0.45*Math.min(1,Math.abs(this.speed)/2));   // gentle at a crawl, fuller at speed
         this.balance=(this.balance+turn*this.speed*dt*0.48)*Math.exp(-dt*(this.helped?3:1.2));
         if(Math.abs(this.balance)>0.9)this.cargo=Math.max(0,this.cargo-dt*8);
         const nx=this.x-Math.sin(this.yaw)*this.speed*dt,nz=this.z-Math.cos(this.yaw)*this.speed*dt;
@@ -150,7 +150,9 @@ export class HarbourCart {
     this.dockBeacon.visible=!this.result;
     for(const b of [this.porterBeacon,this.dockBeacon]){b.userData.ring.scale.setScalar(1+Math.sin(t*4)*0.12);b.userData.diamond.position.y=2.3+Math.sin(t*3)*0.12;b.userData.diamond.rotation.y=t*1.5;}
     const distance=Math.round(Math.hypot(this.x-DOCK.x,this.z-DOCK.z));
-    this.el.querySelector('.cart-status').textContent=this.result?`${this.result==='unfinished'?'DELIVERY UNFINISHED':'DELIVERY COMPLETE'} · grain ${Math.round(this.cargo)}% · R retry / Q step away`:`Grain ${Math.round(this.cargo)}% · speed ${this.speed.toFixed(1)} · dock ${distance} paces · bell ${Math.max(0,Math.ceil(100-this.time))}s`;
+    let off=Math.atan2(this.x-DOCK.x,this.z-DOCK.z)-this.yaw;off=Math.atan2(Math.sin(off),Math.cos(off));
+    const ship=Math.abs(off)<0.35?'ahead':Math.abs(off)>2.4?'behind you':off>0?'to your left':'to your right';
+    this.el.querySelector('.cart-status').textContent=this.result?`${this.result==='unfinished'?'DELIVERY UNFINISHED':'DELIVERY COMPLETE'} · grain ${Math.round(this.cargo)}% · R retry / Q step away`:`Grain ${Math.round(this.cargo)}% · speed ${this.speed.toFixed(1)} · ship ${distance} paces ${ship} · bell ${Math.max(0,Math.ceil(100-this.time))}s`;
     if(this.result)this.hud.showPrompt('R · another delivery     Q / Esc · step away');
     else if(this.helpTime>0)this.hud.showPrompt('You help Gregorios steady his load…');
     else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');

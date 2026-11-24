@@ -66,11 +66,12 @@ export function makePerson(level, group, { id, name, x, z, color }) {
 
 /** The gold marker over the next step: a ring on the floor and a diamond above it. */
 export function makeBeacon(group) {
-  const gold = new THREE.MeshBasicMaterial({ color: 0xf3d276, transparent: true, opacity: 0.85, depthWrite: false });
+  // fog: false, so the marker still shows in the cistern's dark and down the long courts.
+  const gold = new THREE.MeshBasicMaterial({ color: 0xf3d276, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 28).rotateX(-Math.PI / 2), gold);
   ring.position.y = 0.2;
   // The diamond shows through walls and columns, so the way is never hidden.
-  const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xf3d276, depthTest: false, transparent: true }));
+  const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xf3d276, depthTest: false, transparent: true, fog: false }));
   diamond.renderOrder = 999;
   // Keep the diamond a readable size at any distance, so it is not lost against a far wall.
   const at = new THREE.Vector3();

@@ -101,6 +101,12 @@ reason. On rainbow with `--gpu` the game runs at about 60 fps, so lag is real.
 | **Feedback** | Every press visibly or audibly does something; progress, success, failure and the meter change are shown clearly and feel good | Silent presses, unclear end, no sense of a win or loss |
 | **Fun** | You want to replay it or try the other path | You are relieved when it ends |
 
+Anchors, to keep one critic's scale close to another's: **3** = you could not
+finish without assists; **5** = you finished one path with real effort or luck;
+**7** = you finished both paths without help, with minor friction; **9** = smooth
+enough that you would show it to a friend. Use assists and finished paths as
+the first evidence for a score, then adjust.
+
 Overall = the mean of the five, one decimal. "Good bar" = overall 8.0 or more
 with no criterion under 7.
 

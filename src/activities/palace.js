@@ -128,7 +128,8 @@ export class PalaceActivities {
   nearest() {
     return this.targets().reduce((best, t) => {
       const distance = Math.hypot(this.player.pos.x - t.x, this.player.pos.z - t.z);
-      return distance < 1.8 && (!best || distance < best.distance) ? Object.assign(t, { distance }) : best;
+      const reach = t.role === 'bystander' || t.role === 'walker' ? 2.6 : 1.8;   // the procession moves: give its people a wider reach
+      return distance < reach && (!best || distance < best.distance) ? Object.assign(t, { distance }) : best;
     }, null);
   }
   /** Face the people the activity is about on entry (main.js reads this). */

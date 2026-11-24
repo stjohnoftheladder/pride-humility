@@ -37,6 +37,10 @@ export default class CisternActivity extends SiteActivity {
     site.ring.material.fog = false;
     site.ring.position.set(10.2, 0.1, 288); group.add(site.ring);
     site.worker = this.person(group, 'Theodoros · Water worker', 'worker', HOME.x, HOME.z, 0x5d6b77);
+    // His voice in the dark: a pale glow at his feet that you can see from a dozen paces.
+    site.glow = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+    site.glow.position.set(HOME.x, 0.06, HOME.z); group.add(site.glow);
     site.foreman = this.person(group, 'Ioannes · Foreman', 'foreman', 44.2, 293.4, 0x7a5a3a);
     site.bearer = this.person(group, 'Pelagia · Next lamp bearer', 'bearer', 44.2, 288.6, 0x6e5f82);
     site.foreman.range = 2.6;
@@ -116,6 +120,9 @@ export default class CisternActivity extends SiteActivity {
         this.finish('unfinished', 'The lamp gutters out. Ioannes brings a torch and leads everyone out. Try again with the oil you have.');
       }
     }
+    const near = Math.hypot(p.x - s.worker.x, p.z - s.worker.z);
+    s.glow.position.set(s.worker.x, 0.06, s.worker.z);
+    s.glow.material.opacity = g.done || g.sharing ? 0 : Math.max(0, 1 - near / 14) * (0.35 + 0.2 * Math.sin(g.time * 3));
     const pulse = g.found ? 1 : g.echo / 3;
     s.ring.scale.setScalar(0.6 + pulse * 4.5); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.9;
     if (g.done === 'humble') {
@@ -142,7 +149,11 @@ export default class CisternActivity extends SiteActivity {
   }
   status() {
     const g = this.game, oil = `Lamp oil ${Math.ceil(g.oil)}s`;
-    if (!g.found) return `${oil} · Echo ${this.echoSide()}${g.last === Infinity ? '' : g.louder ? ', louder' : ', fainter'} · watch for the ripple on the water`;
+    if (!g.found) {
+      // How near the voice is, as a bar that fills as you close in (steadier than louder/fainter).
+      const d = Math.hypot(this.player.pos.x - HOME.x, this.player.pos.z - HOME.z), near = Math.round(10 * (1 - Math.min(1, d / 36)));
+      return `${oil} · Echo ${this.echoSide()} · nearness ${'▰'.repeat(near)}${'▱'.repeat(10 - near)} · watch for the ripple`;
+    }
     if (!g.sharing) return `${oil} · Theodoros found · his lamp is out`;
     return `${oil} · ${g.waiting ? 'Theodoros has lost your light. Go back to him.' : 'Theodoros follows your lamp'}`;
   }
