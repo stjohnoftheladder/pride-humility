@@ -98,7 +98,7 @@ export async function testLandmarksA(browser, newPage, check) {
   }));
   await page.keyboard.press('r');
   for (let i = 0; i < 5; i++) s = await stroke();
-  s = await page.evaluate(() => { const a = window.__game.activities(); for (let i = 0; i < 11 * 60; i++) a.update(1 / 60); return a.snapshot(); });
+  s = await page.evaluate(() => { const a = window.__game.activities(); for (let i = 0; i < 19 * 60; i++) a.update(1 / 60); return a.snapshot(); });
   const m3 = await meters();
   check('stoudios: ink drying over the blot spoils the page without changing meters', s.outcome === 'unfinished' && s.blot.dried && m3.grace === 4 && m3.pride === 0, JSON.stringify(s));
   await page.keyboard.press('r');

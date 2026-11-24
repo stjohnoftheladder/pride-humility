@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SITE_GRACE, SITE_PRIDE, asChoice } from './siteKit.js';
+import { SITE_GRACE, SITE_PRIDE, asChoice, makeBeacon } from './siteKit.js';
 import { grantKeepsake } from '../inventory.js';
 import { FEATURES, SITES, CELL } from '../config.js';
 import { ACTIVITY_STOPS } from '../activitySites.js';
@@ -18,6 +18,7 @@ const WALKERS = [
 ];
 const BYSTANDERS = [74, 79, 84, 89].map((x, i) => ({ x, name: ['A water seller', 'Two gossiping clerks', 'A boy with a hoop', 'A guard at ease'][i] }));
 const GATE_X = 73.5, QUEUE_Z = 321.6, FRONT_X = 75.6, STEP = 1.6;
+const CALL_SECONDS = 9;   // the clerk calls the next name
 const PETITIONERS = [
   { name: 'Nikolaos · Baker', color: 0xa65c43, line: '“A licence to bake for the night market. The seal is ready.”' },
   { name: 'Stephanos · Mason', color: 0x948366, line: '“Wages owed for the cistern repairs. I have the foreman’s tally.”' },
@@ -91,6 +92,7 @@ export class PalaceActivities {
       site.scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 6), new THREE.MeshLambertMaterial({ color: 0xe8dcb5 }));
       site.scroll.rotation.z = Math.PI / 2; group.add(site.scroll);
     }
+    site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
   }
   start(def) {
@@ -129,6 +131,34 @@ export class PalaceActivities {
       return distance < 1.8 && (!best || distance < best.distance) ? Object.assign(t, { distance }) : best;
     }, null);
   }
+  /** Face the people the activity is about on entry (main.js reads this). */
+  get focus() {
+    if (this.active?.id === 'augustaion') return { x: BYSTANDERS[0].x, z: LANE_Z };
+    return { x: FRONT_X + 2 * STEP, z: QUEUE_Z };
+  }
+  /** The next step, marked in gold. */
+  goal() {
+    const g = this.game, s = this.site;
+    if (g.done) return null;
+    if (this.active.id === 'augustaion') {
+      if (g.pushed) return null;
+      const next = s.bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x)[0];
+      return next ?? (g.paced ? null : s.walkers[0]);
+    }
+    const widow = s.petitioners.find(p => p.neglected);
+    if (!g.helped && !widow.hidden) return widow;
+    if (g.served >= PETITIONERS.length) return s.clerk;
+    return { x: this.site.slot.position.x, z: QUEUE_Z };
+  }
+  updateBeacon(dt) {
+    const b = this.site.beacon, goal = this.goal();
+    b.visible = !!goal; if (!goal) return;
+    const t = (this.beaconTime = (this.beaconTime ?? 0) + dt);
+    b.position.set(goal.x, 0, goal.z);
+    b.userData.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+    b.userData.diamond.visible = Math.hypot(goal.x - this.player.pos.x, goal.z - this.player.pos.z) > 1.4;
+    b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
+  }
   slotX() { return FRONT_X + Math.max(0, PETITIONERS.length - this.game.served) * STEP; }
   key(e, down) {
     if (!this.active) return;
@@ -143,7 +173,10 @@ export class PalaceActivities {
     const g = this.game; if (g.done) return;
     // The clerk answers 2 even with a petitioner standing closer at the front.
     const clerk = this.site.clerk, nearClerk = clerk && Math.hypot(this.player.pos.x - clerk.x, this.player.pos.z - clerk.z) < 1.8;
-    const t = e.code === 'KeyF' && nearClerk ? clerk : this.nearest(); if (!t) return;
+    // Your turn: the clerk takes the petition from anywhere near the gate.
+    const yourTurn = clerk && g.served >= PETITIONERS.length && Math.hypot(this.player.pos.x - clerk.x, this.player.pos.z - clerk.z) < 3;
+    const t = (e.code === 'KeyF' && nearClerk) || (e.code === 'KeyE' && yourTurn) ? clerk : this.nearest();
+    if (!t) { if (e.code === 'KeyE') this.hud.message('Nobody close enough to speak with. Walk to the gold marker.', 2200); return; }
     if (this.active.id === 'augustaion') {
       if (t.role === 'bystander' && e.code === 'KeyE') { t.aside = true; t.target = LANE_Z - 1.6; this.hud.message(`${t.name} steps back to the colonnade side with a nod.`, 3500); }
       else if (t.role === 'bystander' && e.code === 'KeyF') {
@@ -161,7 +194,6 @@ export class PalaceActivities {
         this.finish('proud');
       } else if (e.code === 'KeyE') {
         if (g.served < PETITIONERS.length) this.hud.message('Basileios: “Wait your turn, please. Names are called in order.”', 4000);
-        else if (Math.hypot(this.player.pos.x - this.slotX(), this.player.pos.z - QUEUE_Z) > 2.2) this.hud.message('Stand at the front of the line to present your petition.', 4000);
         else this.finish(g.helped ? 'humble' : 'unfinished');
       }
     } else if (e.code === 'KeyE') {
@@ -184,12 +216,25 @@ export class PalaceActivities {
     const t = g.done ? null : this.nearest();
     let prompt;
     if (g.done) prompt = `${g.done.toUpperCase()} · R retry · Q / Esc return to the road`;
-    else if (!t) prompt = this.active.id === 'augustaion' ? 'Walk ahead of the cross to the people blocking the lane' : 'Stand at the gold ring; walk up the line to hear those ahead';
+    else if (!t) prompt = this.idlePrompt();
     else if (t.role === 'bystander') prompt = `${t.name} · E ask to make room · [2] Push through to the front`;
     else if (t.role === 'walker') prompt = g.paced ? 'Sergios keeps the pace of the slowest' : 'E · Ask Sergios to keep the pace of the slowest';
     else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? 'E ask the clerk · [2] Claim a connection with the Magistros' : 'E · Present your petition';
     else prompt = t.neglected && g.heard.has(t.name) && !g.helped ? `E hear ${t.name} · [1] Help her state her request` : `E · Hear ${t.name}`;
     this.hud.showPrompt(prompt);
+    this.updateBeacon(dt);
+  }
+  idlePrompt() {
+    const g = this.game, s = this.site;
+    if (this.active.id === 'augustaion') {
+      if (g.pushed) return 'You are at the front. Walk on to the palace';
+      if (s.bystanders.some(b => !b.aside)) return 'People block the lane ahead of the cross: walk to the gold marker and ask them to make room';
+      return g.paced ? 'The lane is open and the cross keeps the slowest pace: walk with them to the palace' : 'The lane is open. Gerontios and Sophronia walk slowly: ask Sergios, the cross bearer, to keep their pace (gold marker)';
+    }
+    if (g.served >= PETITIONERS.length) return 'Your turn: walk up to the clerk at the gate and press E to present your petition';
+    const widow = s.petitioners.find(p => p.neglected);
+    if (!g.helped && !widow.hidden) return g.heard.has(widow.name) ? 'Photeine cannot write her request: go back to her (gold marker) and help' : 'Wait your turn, and hear the people ahead of you in line (gold marker)';
+    return 'Wait your turn at the gold ring';
   }
   updateProcession(dt) {
     const g = this.game, { walkers, bystanders } = this.site;
@@ -220,7 +265,7 @@ export class PalaceActivities {
     const g = this.game, s = this.site;
     if (!g.done && g.served < PETITIONERS.length) {
       g.timer += dt;
-      if (g.timer >= 6) {
+      if (g.timer >= CALL_SECONDS) {
         g.timer = 0;
         const front = s.petitioners.find(p => !p.hidden && !p.aside);
         // The clerk passes over Photeine unless someone speaks for her.

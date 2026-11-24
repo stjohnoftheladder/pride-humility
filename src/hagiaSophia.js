@@ -14,6 +14,7 @@
 // about 1200. His preaching here is a deliberate, timeless fiction, and the
 // Hagia Sophia card on the road says so (HAGIA_NOTE in city.js).
 import * as THREE from 'three';
+import { makeBeacon, makeLabel } from './activities/siteKit.js';
 
 const R = 12;            // dome radius = half the central square
 const SPRING = 22;       // where the dome springs from the window ring
@@ -24,6 +25,7 @@ const PIER = 13;         // pier / colonnade line
 const AMBO = { x: 0, z: -3, r: 2.2, h: 2.6 };
 export const SOPHIA_SPAWN = { x: 0, z: 22.5 };
 const DOOR = { x: 0, z: 25.2 };
+const CANDLE_STAND = { x: -4.5, z: 15.5 };   // just inside the doors, on the left: a sand tray for candles
 const HOMILY_KEY = 'pride-humility:homily';
 
 function canvasTex(w, h, draw, repeat = [1, 1]) {
@@ -388,6 +390,47 @@ export class HagiaSophia {
   }
 
   nearDoor(pos) { return Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < 3.2; }
+  nearCandles(pos) { return Math.hypot(pos.x - CANDLE_STAND.x, pos.z - CANDLE_STAND.z) < 2.2; }
+
+  /** A stand of candles by the doors: something to do while the homily is read. */
+  buildCandleStand() {
+    if (this.stand) return;
+    const g = this.stand = new THREE.Group(); g.position.set(CANDLE_STAND.x, 0, CANDLE_STAND.z);
+    const gold = new THREE.MeshLambertMaterial({ color: 0xb8913a }), sand = new THREE.MeshLambertMaterial({ color: 0xd8c08a });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.95, 8), gold); post.position.y = 0.47;
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.12, 16), gold); tray.position.y = 1.0;
+    const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16), sand); bed.position.y = 1.07;
+    g.add(post, tray, bed);
+    this.candleSpots = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = i ? 0.18 + (i % 3) * 0.1 : 0; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    this.lit = [];
+    makeLabel(g, 'Candles', 0, 1.9, 0);
+    this.scene.add(g);
+    this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5);
+    this.candleBeacon = makeBeacon(g);
+  }
+  /** E at the stand: one more small flame in the sand. Lights the way to quiet, not to a reward. */
+  lightCandle() {
+    const i = this.lit.length % this.candleSpots.length, [x, z] = this.candleSpots[i];
+    const candle = new THREE.Group();
+    candle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 6), new THREE.MeshLambertMaterial({ color: 0xefe3c0 })));
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffc46b })); flame.position.y = 0.2; flame.scale.y = 1.6;
+    candle.add(flame); candle.position.set(x, 1.24, z);
+    this.stand.add(candle); this.lit.push(candle);
+    if (this.lit.length > this.candleSpots.length) this.stand.remove(this.lit.shift());
+    return this.lit.length;
+  }
+  /** Gold markers: the candles until one is lit, the doors once the homily ends. */
+  markers({ ended }) {
+    if (!this.stand) return;
+    this.candleBeacon.visible = !this.lit.length;
+    this.doorBeacon.visible = ended;
+    const t = performance.now() / 1000;
+    for (const b of [this.candleBeacon, this.doorBeacon]) {
+      b.userData.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+      b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
+    }
+    for (const c of this.lit) c.children[1].scale.x = 1 + Math.sin(t * 9 + c.position.x * 20) * 0.15;
+  }
 
   /** The next homily in turn; the count survives restarts so every visit is new. */
   nextHomilyIndex(count) {
@@ -424,6 +467,9 @@ export class HagiaSophia {
   /** Step inside: the next homily begins after a moment of quiet. */
   async enter({ camera, player, homilyId = null }) {
     this.build();
+    this.buildCandleStand();
+    for (const c of this.lit) this.stand.remove(c);
+    this.lit = [];
     this.prevFar = camera.far; camera.far = 140; camera.updateProjectionMatrix();
     this.prevLevel = player.level; player.level = this;
     player.pos.set(SOPHIA_SPAWN.x, 0, SOPHIA_SPAWN.z); player.vel.set(0, 0, 0);

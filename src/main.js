@@ -235,17 +235,19 @@ async function boot() {
   // pilgrim, where Chrysostom preaches the next homily on every visit. The
   // first visit of a morning is the arrival; its card waits until you leave.
   const sophia = new HagiaSophia({ audio });
-  let sophiaFrom = null, sophiaArrival = false, sophiaHeard = false;
+  let sophiaFrom = null, sophiaArrival = false, sophiaHeard = false, sophiaHeardAll = false;
   const nearChurch = () => Math.hypot(player.pos.x - CHURCH_STEPS.x, player.pos.z - CHURCH_STEPS.z) < 3;
   async function enterSophia({ homilyId = null } = {}) {
     if (state !== 'explore') return;
     sophiaArrival = !!morning.run && !morning.run.arrived;
     if (sophiaArrival) morning.attend();
     sophiaFrom = { x: player.pos.x, z: player.pos.z, yaw: camera.rotation.y };
-    sophiaHeard = false;
+    sophiaHeard = false; sophiaHeardAll = false;
     state = 'sophia';
     player.clearKeys(); hud.hidePrompt(); hud.showSiteCard(false); hud.setRoom('Hagia Sophia');
     audio.stopAmbient();
+    // Say what the church is for, in place of whatever the road last said.
+    hud.message('St. John Chrysostom is preaching from the ambo. Listen; light a candle at the stand on your left (gold marker); leave by the doors behind you with E.', 8000);
     return sophia.enter({ camera, player, homilyId });
   }
   function exitSophia() {
@@ -289,11 +291,41 @@ async function boot() {
       coordinators.set(Coordinator, activities);
       state = 'activity';
       activities.start(stop);
+      faceActivity(stop);
       hud.setRoom(activities.room ?? module.ROOM);
     } catch (error) {
       state = 'explore';
       hud.message('This activity could not load. Press E to try again.', 3500);
       console.error(error);
+    }
+  }
+  // Turn the pilgrim toward the court on entry: the sign stands at the road edge,
+  // and a direct link (?play=) lands there facing up the road, away from the work.
+  function faceActivity(stop) {
+    let c = activities.focus ?? activities.center ?? null;
+    const a = activities.area;
+    if (!c && a && a.minX !== undefined) c = { x: (a.minX + a.maxX) / 2, z: (a.minZ + a.maxZ) / 2 };
+    if (!c) {
+      const f = SITES.find((site) => site.id === stop.id)?.area;
+      if (f) c = { x: (f.x + f.w / 2) * 3, z: (f.y + f.h / 2) * 3 };
+    }
+    if (!c || Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 1) return;
+    camera.rotation.set(0, Math.atan2(-(c.x - player.pos.x), -(c.z - player.pos.z)), 0);
+  }
+  // Walking out of a court ends its activity. Near the edge, say so first.
+  const EDGE_PROBES = Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * 2.5, Math.cos(i * Math.PI / 4) * 2.5]);
+  function warnAtActivityEdge() {
+    if (!activities?.active || !activities.inArea || activities.game?.done) return;
+    const { x, z } = player.pos;
+    let near = false;
+    for (const [dx, dz] of EDGE_PROBES) {
+      player.pos.x = x + dx; player.pos.z = z + dz;
+      if (!activities.inArea()) { near = true; break; }
+    }
+    player.pos.x = x; player.pos.z = z;
+    const el = hud.el.prompt;
+    if (near && el && el.style.display !== 'none' && !el.textContent.includes('Edge of')) {
+      el.textContent = `Edge of ${(activities.room ?? 'the court').replace(/^The /, 'the ')}: a few more steps leave it · ${el.textContent}`;
     }
   }
   async function closeMarket() {
@@ -637,6 +669,10 @@ async function boot() {
     }
     if (state === 'sophia') {
       if (e.code === 'KeyE' && !e.repeat && sophia.nearDoor(player.pos)) exitSophia();
+      else if (e.code === 'KeyE' && !e.repeat && sophia.nearCandles(player.pos)) {
+        const n = sophia.lightCandle(); audio._t?.(880, 0.25, 'sine', 0.05);
+        hud.message(n === 1 ? 'You light a candle and set it in the sand. Its small flame joins the others.' : 'Another small flame stands in the sand.', 4000);
+      }
       else player.onKey(e, true);
       return;
     }
@@ -743,7 +779,7 @@ async function boot() {
     // A first morning in this browser opens on its first steps; the clock waits.
     if (!morning.run.arrived && !linkedStart() && !guideSeen()) { showFirstSteps(); return; }
     // A finished morning continues in the city; its arrival card was already shown.
-    const linked=['sophia','hippodrome'].some(k=>new URLSearchParams(location.search).has(k));
+    const linked=linkedStart();
     if(morning.run.arrived&&!linked){await hud.onReturnCity();return;}
     audio.resume();
     audio.ensure();
@@ -765,6 +801,14 @@ async function boot() {
       player.pos.set(x, 0, z); player.vel.set(0, 0, 0); camera.position.set(x, camera.position.y, z);
       startRace();
     }
+    // ?play=<stop id> (cistern, milion, harbour...): a link straight into a landmark's activity
+    const playLink = ACTIVITY_STOPS.find((a) => a.id === new URLSearchParams(location.search).get('play'));
+    if (playLink && FEATURES[playLink.id] !== false) {
+      state = 'explore'; hud.showExplore();
+      player.pos.set(playLink.x, 0, playLink.z); player.vel.set(0, 0, 0);
+      camera.position.set(playLink.x, camera.position.y, playLink.z);
+      startActivity(playLink);
+    }
   };
   hud.onResume = async () => {
     const locked = await player.lock();
@@ -774,7 +818,7 @@ async function boot() {
   // ----- first steps: the morning's three asks, once per browser -------------
   const GUIDE_KEY = 'pride-humility:first-steps-seen';
   const guideSeen = () => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; } };
-  const linkedStart = () => ['sophia', 'hippodrome'].some((k) => new URLSearchParams(location.search).has(k));
+  const linkedStart = () => ['sophia', 'hippodrome', 'play'].some((k) => new URLSearchParams(location.search).has(k));
   const firstSteps = document.getElementById('first-steps');
   function showFirstSteps() {
     state = 'guide'; player.clearKeys(); hud.hidePrompt();
@@ -949,7 +993,7 @@ async function boot() {
     if (debugMode) document.getElementById('dev-hints').style.display = ['cart', 'activity'].includes(state) ? 'none' : 'block';
     if (state === 'cart') harbourCart.update(dt);
     leaveEncounterButton.style.display = state === 'battle' && !battle.done ? 'block' : 'none';
-    if (state === 'activity') activities.update(dt);
+    if (state === 'activity') { activities.update(dt); if (state === 'activity') warnAtActivityEdge(); }
     // The bottom line points the way: to the parcel's recipient, then to the church.
     const toChurch = () => {
       if (!morning.run || morning.run.arrived) return null;
@@ -1013,11 +1057,14 @@ async function boot() {
 
     if (state === 'sophia') {
       player.update(dt);
-      if (sophia.nearDoor(player.pos)) hud.showPrompt('Leave Hagia Sophia · E'); else hud.hidePrompt();
+      if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Leave Hagia Sophia · E' : 'Leave Hagia Sophia · E (the homily is still being read)');
+      else if (sophia.nearCandles(player.pos)) hud.showPrompt('Light a candle · E');
+      else hud.hidePrompt();
+      sophia.markers({ ended: sophiaHeardAll });
       // When the homily ends, say that the doors are the way on: the arrival
       // card waits outside them, and nothing else in the nave points there.
       if (sophia.speaking) sophiaHeard = true;
-      else if (sophiaHeard) { sophiaHeard = false; hud.message('The homily has ended. Stay as long as you like; the doors lead back to the city.', 8000); }
+      else if (sophiaHeard) { sophiaHeard = false; sophiaHeardAll = true; hud.message('The homily has ended. Stay as long as you like; the doors (gold marker) lead back to the city.', 8000); }
     }
     if (sophia.inside) sophia.update(dt, time);
     if (state === 'race') {

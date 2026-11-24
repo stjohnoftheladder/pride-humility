@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FEATURES } from './config.js';
 import { grantKeepsake } from './inventory.js';
+import { makeBeacon } from './activities/siteKit.js';
 
 const START = { x: 61.5, z: 356.5 };
 const PORTER = { x: 49, z: 354.9 };
@@ -42,6 +43,9 @@ export class HarbourCart {
     }); this.group.add(this.crates);
     this.goal = new THREE.Mesh(new THREE.TorusGeometry(1.25,0.07,4,24).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({color:0xf3d276}));
     this.goal.position.set(DOCK.x,0.09,DOCK.z);this.group.add(this.goal);
+    // Gold markers you can see down the quay: the porter until he is helped, and the ship's loading point.
+    this.dockBeacon=makeBeacon(this.group);this.dockBeacon.position.set(DOCK.x,0,DOCK.z);
+    this.porterBeacon=makeBeacon(this.group);this.bumpAt=0;
     this.el=document.createElement('div'); this.el.id='cart-hud';this.el.className='panel';this.el.style.display='none';
     this.el.innerHTML='<strong>THE LAST CART</strong><div class="cart-status"></div><div class="cart-controls">W / ↑ push · S / ↓ brake · A/D steer · E help · Q / Esc leave · R restart</div>';
     document.getElementById('hud').appendChild(this.el);
@@ -64,7 +68,8 @@ export class HarbourCart {
     if(!down||e.repeat)return;
     if(code==='KeyQ'||code==='Escape')this.close();
     else if(code==='KeyR')this.start();
-    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<3.5&&this.speed<0.7){
+    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5&&this.speed>=0.7)this.hud.message('Stop the cart first (S), then E.',1800);
+    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5&&this.speed<0.7){
       this.helped=true;this.helpTime=2.5;this.speed=0;
       this.hud.message('Gregorios: “Thank you. Let me steady your grain while we walk.”',3500);
     }
@@ -78,7 +83,9 @@ export class HarbourCart {
       if(this.helpTime>0)this.helpTime=Math.max(0,this.helpTime-dt);
       else {
         const turn=(this.keys.KeyA?1:0)-(this.keys.KeyD?1:0);
-        this.speed=THREE.MathUtils.clamp(this.speed+dt*(this.keys.KeyS?-6:this.keys.KeyW?2.8:-2.2),0,4.2);
+        // S brakes; just after a bump it also backs the cart up slowly, so a jam against a crate can be cleared.
+        const jammed=this.time-(this.jamAt??-9)<2.5, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
+        this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*2.8:this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
         this.yaw+=turn*dt*0.9;
         this.balance=(this.balance+turn*this.speed*dt*0.48)*Math.exp(-dt*(this.helped?3:1.2));
         if(Math.abs(this.balance)>0.9)this.cargo=Math.max(0,this.cargo-dt*8);
@@ -90,7 +97,10 @@ export class HarbourCart {
         const behind={x:out.x+Math.sin(this.yaw)*2.1,z:out.z+Math.cos(this.yaw)*2.1};
         const blocked=this.level.collideCircle(behind.x,behind.z,0.45,{...behind});
         if(!blocked){this.wheelAngle+=Math.hypot(out.x-this.x,out.z-this.z)/0.37;this.x=out.x;this.z=out.z;}
-        if(hit||blocked){this.speed*=0.3;this.cargo=Math.max(0,this.cargo-dt*4);}
+        if(hit||blocked){
+          this.speed*=0.3;this.cargo=Math.max(0,this.cargo-dt*4);this.jamAt=this.time;
+          if(this.time>this.bumpAt){this.bumpAt=this.time+3;this.hud.message('Bump! Grain spills while the cart scrapes. Hold S to back off, then steer around.',2200);}
+        }
       }
       if(this.helped&&this.helpTime<=0){
         this.worker.position.set(this.x+Math.cos(this.yaw)*1.5,0,this.z-Math.sin(this.yaw)*1.5);
@@ -132,16 +142,22 @@ export class HarbourCart {
     this.hud.message(`${text}${outcome==='unfinished'?'':reward?outcome==='humble'?' (+3 grace)':' (+4 pride)':' (Practice: meters unchanged.)'}${kept ? ` Added to your satchel: ${kept}.` : ''}`,6500);
   }
   status() {
+    const t=this.time;
+    this.porterBeacon.visible=!this.result&&!this.helped;this.porterBeacon.position.set(this.worker.position.x,0,this.worker.position.z);
+    this.dockBeacon.visible=!this.result;
+    for(const b of [this.porterBeacon,this.dockBeacon]){b.userData.ring.scale.setScalar(1+Math.sin(t*4)*0.12);b.userData.diamond.position.y=2.3+Math.sin(t*3)*0.12;b.userData.diamond.rotation.y=t*1.5;}
     const distance=Math.round(Math.hypot(this.x-DOCK.x,this.z-DOCK.z));
     this.el.querySelector('.cart-status').textContent=this.result?`${this.result==='unfinished'?'DELIVERY UNFINISHED':'DELIVERY COMPLETE'} · grain ${Math.round(this.cargo)}% · R retry / Q step away`:`Grain ${Math.round(this.cargo)}% · speed ${this.speed.toFixed(1)} · dock ${distance} paces · bell ${Math.max(0,Math.ceil(100-this.time))}s`;
     if(this.result)this.hud.showPrompt('R · another delivery     Q / Esc · step away');
     else if(this.helpTime>0)this.hud.showPrompt('You help Gregorios steady his load…');
-    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<3.5)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');
+    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');
+    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<9)this.hud.showPrompt('Gregorios the porter is struggling with his load ahead (gold marker) · stop beside him to help, or push on to the ship');
     else if(distance<3)this.hud.showPrompt('Gold ring: S to stop at the ship’s loading point');
-    else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push. A/D turn. Stop for the porter or continue to the ship.');
+    else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
   }
   close() {
     this.active=false;this.keys={};this.el.style.display='none';this.hud.hidePrompt();this.player.clearKeys();
+    this.porterBeacon.visible=this.dockBeacon.visible=false;
     // Stay where you stepped away; the idle cart returns to the gate for replay.
     this.reset();this.leave();
   }

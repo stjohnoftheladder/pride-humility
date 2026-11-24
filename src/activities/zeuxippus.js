@@ -61,6 +61,16 @@ export default class ZeuxippusActivity extends SiteActivity {
     s.guest.figure.visible = false; this.place(s.guest, 44, Z); s.guest.figure.position.y = 0;
     this.hud.message('The basin is cold and the walk from the bench is wet. Anastasia waits on the bench with her cane.', 7000);
   }
+  /** Face down the wet walk toward the basin on entry. */
+  get focus() { return BASIN; }
+  goal() {
+    const g = this.game, s = this.site;
+    if (g.walking) return null;
+    const open = s.targets.find(t => t.role === 'tile' && !t.hidden);
+    if (open) return g.carrying ? open : s.targets.find(t => t.role === 'stack');
+    if (!this.comfortable()) return s.targets.find(t => t.role === (g.warmth > BAND[1] ? 'cool' : 'warm'));
+    return s.visitor;
+  }
   safe() { return this.game.covered.every(Boolean); }
   comfortable() { const w = this.game.warmth; return w >= BAND[0] && w <= BAND[1]; }
   act(code, target) {
@@ -111,11 +121,17 @@ export default class ZeuxippusActivity extends SiteActivity {
   status() {
     const g = this.game, w = Math.round(g.warmth * 100);
     const feel = g.warmth > BAND[1] ? 'steaming' : g.warmth >= BAND[0] ? 'comfortable' : 'cold';
-    return `Basin ${w}° (${feel}, comfortable ${BAND[0] * 100}–${BAND[1] * 100}) · wet tiles covered ${g.covered.filter(Boolean).length}/${WET.length}${g.carrying ? ' · carrying a mat' : ''}`;
+    const bar = Array.from({ length: 10 }, (_, i) => (i / 10 >= BAND[0] && i / 10 < BAND[1] ? (i < g.warmth * 10 ? '▰' : '▱') : (i < g.warmth * 10 ? '■' : '□'))).join('');
+    return `Basin ${bar} ${w}° (${feel}, comfortable ${BAND[0] * 100}–${BAND[1] * 100}) · wet tiles covered ${g.covered.filter(Boolean).length}/${WET.length}${g.carrying ? ' · carrying a mat' : ''}`;
   }
   prompt(target) {
     const g = this.game;
-    if (!target) return g.carrying ? 'Carry the mat to a shining wet tile' : 'Warm the basin, cover the wet tiles, and see to Anastasia · Q / Esc leave';
+    if (!target) {
+      if (g.carrying) return 'Carry the mat to the gold marker: a shining wet tile';
+      if (!this.safe()) return 'Cover the wet tiles first: take a mat from the stack at the gold marker';
+      if (!this.comfortable()) return `Now ${g.warmth > BAND[1] ? 'cool' : 'warm'} the basin: hold Space at the ${g.warmth > BAND[1] ? 'cool' : 'warm'} tap (gold marker)`;
+      return 'The walk is safe and the water is right: offer Anastasia the basin';
+    }
     if (target.role === 'warm' || target.role === 'cool') return `${target.name} · Hold Space to run it`;
     if (target.role === 'stack') return g.carrying ? 'You are carrying a mat' : 'E · Take a bath mat';
     if (target.role === 'tile') return g.carrying ? 'E · Lay the mat on the wet tile' : 'Wet tile · fetch a mat from the stack';

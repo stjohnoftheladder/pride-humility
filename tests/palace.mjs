@@ -50,7 +50,7 @@ export async function testPalace(browser, newPage, check) {
     const g = window.__game, a = g.activities(), s = a.site;
     for (const p of s.petitioners) { g.teleport(p.x, p.z + 1); g.key('KeyE'); }
     const e = s.petitioners[2]; g.teleport(e.x, e.z + 1); g.key('KeyH');
-    for (let i = 0; i < 60 * 40 && a.game.served < 5; i++) { g.teleport(a.slotX(), 323); a.update(1 / 60); }
+    for (let i = 0; i < 60 * 60 && a.game.served < 5; i++) { g.teleport(a.slotX(), 323); a.update(1 / 60); }
     g.teleport(74.6, 321.6); g.key('KeyE');
     return { ...a.snapshot(), grace: g.branch.grace, pride: g.branch.pride };
   });
@@ -59,7 +59,7 @@ export async function testPalace(browser, newPage, check) {
   const alone = await page.evaluate(() => {
     const g = window.__game, a = g.activities();
     let skipped = false;
-    for (let i = 0; i < 60 * 40 && a.game.served < 5; i++) { a.update(1 / 60); skipped ||= a.site.petitioners[2].aside; }
+    for (let i = 0; i < 60 * 60 && a.game.served < 5; i++) { a.update(1 / 60); skipped ||= a.site.petitioners[2].aside; }
     g.teleport(74.6, 321.6); g.key('KeyE');
     return { ...a.snapshot(), skipped, grace: g.branch.grace, pride: g.branch.pride };
   });

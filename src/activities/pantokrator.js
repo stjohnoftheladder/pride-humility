@@ -69,6 +69,17 @@ export class PantokratorActivity extends SiteActivity {
     this.puddle.rotation.x = -Math.PI / 2; this.puddle.visible = false; group.add(this.puddle);
     this.lastVel = new THREE.Vector2();
   }
+  /** Face the table and the beds on entry. */
+  get focus() { return { x: 66, z: 117 }; }
+  /** Next step: ask Theophano, then fetch and carry each need (fever first), then the physician. */
+  goal() {
+    const g = this.game, t = this.site.targets;
+    if (!g.asked && g.known.size < 3) return t.find((x) => x.role === 'attendant');
+    const next = ['fever', 'wound', 'patron'].map((id) => this.patients.find((p) => p.id === id)).find((p) => !g.served.includes(p.id));
+    if (!next) return t.find((x) => x.role === 'physician');
+    if (g.tray.includes(next.need)) return next;
+    return t.find((x) => x.role === 'item' && x.item === next.need);
+  }
   reset() {
     for (const p of this.patients) { p.figure.rotation.y = 0; }
     this.puddle.visible = false;
@@ -129,11 +140,19 @@ export class PantokratorActivity extends SiteActivity {
     const g = this.game;
     const needs = this.patients.map((p) => `${p.name.split(' ·')[0]}: ${g.served.includes(p.id) ? 'cared for' : g.known.has(p.id) ? ITEMS.find((i) => i.id === p.need).name : '?'}`).join(' · ');
     const tray = g.tray.map((id) => ITEMS.find((i) => i.id === id).name).join(', ') || 'empty';
-    return `Tray: ${tray} · steadiness ${Math.max(0, Math.round((1 - g.slosh) * 100))}% · ${needs}`;
+    const steady = g.tray.length ? ` · steadiness ${Math.max(0, Math.round((1 - g.slosh) * 100))}%` : '';
+    return `Tray: ${tray}${steady} · ${needs}`;
   }
   prompt(target) {
     const g = this.game;
-    if (!target) return '';
+    if (!target) {
+      const goal = this.goal();
+      if (!goal) return '';
+      if (goal.role === 'attendant') return 'Ask Theophano what each patient needs (gold marker)';
+      if (goal.role === 'item') return `Fetch ${goal.name} from the table (gold marker)`;
+      if (goal.role === 'physician') return 'All three are cared for: speak with Nikolaos the physician (gold marker)';
+      return `Carry it to ${goal.name.split(' ·')[0]} (gold marker), walking, not running`;
+    }
     if (target.role === 'item') return `E · ${g.tray.includes(target.item) ? 'Return' : 'Put on the tray:'} ${target.name}`;
     if (target.role === 'patient') return `E · ${g.tray.includes(target.need) && !g.served.includes(target.id) ? 'Serve' : 'Ask'} ${target.name.split(' ·')[0]}`;
     if (target.role === 'attendant') return 'E · Ask Theophano what each patient needs';

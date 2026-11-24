@@ -20,7 +20,7 @@ export class HagiaEireneActivity extends SiteActivity {
   intro = 'Stand in your place between Romanos and Kassia. Listen once, then sing his beats and leave her answer to her.';
   area = { minX: 82, maxX: 99, minZ: 314.5, maxZ: 325 };
   build(group) {
-    const lampGeometry = new THREE.SphereGeometry(0.16, 8, 6);
+    const lampGeometry = new THREE.SphereGeometry(0.28, 10, 8);
     const lamp = (x, color) => {
       const m = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color })); m.position.set(x, 2.35, 316.4); group.add(m); return m;
     };
@@ -30,6 +30,13 @@ export class HagiaEireneActivity extends SiteActivity {
     this.label(group, 'Your place', 90, 1.6, 317.2);
     this.lamps = { cantor: lamp(87.5, 0xf3d276), kassia: lamp(92.5, 0xf3d276), you: lamp(90, 0xf3d276) };
     for (const l of Object.values(this.lamps)) l.material.transparent = true;
+  }
+  /** Face the singers on entry. */
+  get focus() { return { x: 90, z: 316.4 }; }
+  goal() {
+    const g = this.game, place = this.site.targets.find((t) => t.role === 'place');
+    const inPlace = Math.hypot(this.player.pos.x - place.x, this.player.pos.z - place.z) < 1.8;
+    return !g.running || !inPlace ? place : null;
   }
   reset() {
     for (const l of Object.values(this.lamps)) { l.material.opacity = 0.25; l.scale.setScalar(1); l.material.color.set(0xf3d276); }
@@ -50,13 +57,19 @@ export class HagiaEireneActivity extends SiteActivity {
     if (cycle >= LISTEN + SUNG) return;
     if (cycle < LISTEN || index < 0) { this.hud.message('Listen first: watch the lamps as they sing.', 2500); return; }
     const loud = singOut || !!(e?.shiftKey || this.keys.ShiftLeft || this.keys.ShiftRight);
-    if (Math.abs(delta) > WINDOW || g.hit.has(index)) { g.strays++; g.glow.you = -1; this.audio?._t(200, 0.12, 'square', 0.04); return; }
+    if (Math.abs(delta) > WINDOW || g.hit.has(index)) {
+      g.strays++; g.glow.you = -1; this.audio?._t(200, 0.12, 'square', 0.04);
+      g.call = { text: g.hit.has(index) ? 'Once per beat' : delta < 0 ? 'Early' : 'Late', at: g.time };
+      return;
+    }
     if (part === 'kassia') {
+      g.call = { text: 'Over Kassia! Her lamp gutters', at: g.time };
       g.overs++; g.listeners += loud ? 3 : 2; g.drowned = 1.2; g.hit.add(index);
       g.glow.you = loud ? 2 : 1.5; this.audio?._t(NOTES[index % CYCLE] * 2, 0.45, 'sawtooth', loud ? 0.12 : 0.08);
       return;
     }
     g.hits++; g.hit.add(index); if (loud) g.listeners++;
+    g.call = { text: 'In time', at: g.time };
     g.glow.you = loud ? 1.6 : 1; this.audio?._t(NOTES[index % CYCLE], 0.45, 'triangle', loud ? 0.12 : 0.07);
   }
   tick(dt) {
@@ -94,8 +107,12 @@ export class HagiaEireneActivity extends SiteActivity {
     if (!g.running && !g.done) return 'Stand in your place and press E to begin';
     const cycle = Math.floor(Math.max(0, g.time) / (BEAT * CYCLE));
     const phase = cycle < LISTEN ? 'Listening' : `Phrase ${Math.min(SUNG, cycle - LISTEN + 1)}/${SUNG}`;
-    const next = PART[((Math.round(g.time / BEAT) % CYCLE) + CYCLE) % CYCLE] === 'kassia' ? 'Kassia’s answer' : 'Your beat';
-    return `${phase} · ${next} · in time ${g.hits}/${YOURS} · listeners turned toward you ${g.listeners}`;
+    const now = ((Math.round(g.time / BEAT) % CYCLE) + CYCLE) % CYCLE;
+    // The phrase as a row: ♪ your beats with Romanos, · Kassia's answer (rest), [ ] the beat now.
+    const row = PART.map((p, i) => (i === now ? `[${p === 'kassia' ? 'rest' : '♪'}]` : p === 'kassia' ? '·' : '♪')).join(' ');
+    const next = cycle < LISTEN ? 'listen only' : PART[now] === 'kassia' ? 'REST: Kassia sings' : 'sing with Romanos';
+    const call = g.call && g.time - g.call.at < 0.8 ? ` · ${g.call.text}` : '';
+    return `${phase} · ${row} · ${next}${call} · in time ${g.hits}/${YOURS} · listeners turned ${g.listeners}`;
   }
   prompt(target) {
     const g = this.game;

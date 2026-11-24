@@ -111,7 +111,7 @@ export async function testMosaicMilion(browser, newPage, check) {
   const thanked = await run((settle) => {
     const g = window.__game, a = g.activities();
     g.teleport(68, 318.2); g.key('KeyE');
-    g.teleport(64.2, 318); while (a.game.pointer !== 2) g.key('KeyE'); g.key('Space');
+    g.teleport(64.2, 318); while (a.game.pointer !== 2) g.key('KeyE'); g.key('Space'); g.key('Space');   // the first Space only warns that it is a guess
     for (let i = 0; i < 900 && !a.game.done; i++) a.update(1 / 30);
     return { ...a.snapshot(), grace: g.branch.grace, pride: g.branch.pride, flag: g.branch.flags['activity:milion'] };
   }, settle);
@@ -120,7 +120,7 @@ export async function testMosaicMilion(browser, newPage, check) {
   const guess = await run((settle) => {
     const g = window.__game, a = g.activities(); g.key('KeyR');
     a.game.current = 2; a.game.travelers.forEach((t, i) => { if (i < 2) t.state = 'arrived'; });
-    g.teleport(64.2, 318); while (a.game.pointer !== 2) g.key('KeyE'); g.key('Space');
+    g.teleport(64.2, 318); while (a.game.pointer !== 2) g.key('KeyE'); g.key('Space'); g.key('Space');   // the first Space only warns that it is a guess
     a.update(0.2); const walking = a.game.travelers[2].state;
     for (let i = 0; i < 900 && !a.game.done; i++) a.update(1 / 30);
     return { walking, ...a.snapshot(), grace: g.branch.grace, pride: g.branch.pride, flag: g.branch.flags['activity:milion'] };
@@ -143,7 +143,7 @@ export async function testMosaicMilion(browser, newPage, check) {
   const first = await fresh.page.evaluate(() => {
     const g = window.__game, a = g.activities();
     a.game.current = 2; a.game.travelers.forEach((t, i) => { if (i < 2) t.state = 'arrived'; });
-    g.teleport(64.2, 318); g.key('Space');
+    g.teleport(64.2, 318); g.key('Space'); g.key('Space');
     for (let i = 0; i < 900 && !a.game.done; i++) a.update(1 / 30);
     return { pride: g.branch.pride, flag: g.branch.flags['activity:milion'] };
   });

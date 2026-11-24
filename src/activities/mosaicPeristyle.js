@@ -75,6 +75,14 @@ export default class MosaicPeristyle extends SiteActivity {
   }
   intro() { return 'Kosmas: “Set the eight tiles around the medallion. Melania sets the border.” Match each gold quarter to the red line on the bed.'; }
   timeoutText() { return 'The mortar sets before the floor is finished. Try again.'; }
+  get focus() { return CENTER; }
+  goal() {
+    const g = this.game, p = this.player.pos;
+    if (this.complete() && !g.repaired) return PIECES[g.loose];
+    if (this.complete()) return g.border >= BORDER.length ? this.master : null;
+    const open = PIECES.filter((piece, i) => g.rotation[i] !== piece.target);
+    return open.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b), open[0]) ?? null;
+  }
   aligned() { return this.game.rotation.filter((r, i) => r === PIECES[i].target).length; }
   complete() { return this.game.loose >= 0; }
   targets() {
@@ -86,6 +94,10 @@ export default class MosaicPeristyle extends SiteActivity {
     if (t.role === 'tile' && code === 'KeyE') {
       if (this.complete()) { this.hud.message(t.index === g.loose && !g.repaired ? 'That tile rocks under your hand. Hold Space to press it into the bed.' : 'The tile is set.', 3500); return; }
       g.rotation[t.index] = (g.rotation[t.index] + 1) % 4; g.last = t.index;
+      if (g.rotation[t.index] === PIECES[t.index].target) {
+        this.audio?._t(660, 0.12, 'triangle', 0.06); this.audio?._t(990, 0.18, 'triangle', 0.05, 0.08);
+        this.hud.message(`Gold meets the red line. ${this.aligned()} of ${PIECES.length} set.`, 1800);
+      }
       if (this.aligned() === PIECES.length) g.loose = g.last;
     } else if (t.role === 'novice' && code === 'KeyE') {
       this.hud.message(g.border < BORDER.length ? 'Melania: “I am setting the border, one stone at a time.”' : 'Melania: “The border is done. I hope the master likes it.”', 4500);
@@ -145,7 +157,7 @@ export default class MosaicPeristyle extends SiteActivity {
   }
   prompt() {
     const g = this.game, t = this.near();
-    if (!t) return 'Walk onto a tile to turn it · Kosmas waits at the west colonnade';
+    if (!t) return this.complete() ? (g.repaired ? 'Wait for Melania’s border, then speak with Kosmas (gold marker)' : 'One tile rocks: walk to the gold marker and hold Space') : 'Walk onto the tile at the gold marker and press E to turn it';
     if (t.role === 'tile') return this.complete() ? t.index === g.loose && !g.repaired ? 'Hold Space · press the rocking tile into the bed' : 'This tile is set' : 'E · turn the tile until gold meets the red line';
     if (t.role === 'novice') return 'E · speak with Melania';
     return this.complete() && g.border >= BORDER.length ? '[1] Name Melania’s border · [2] Present the floor as yours' : 'E · speak with Kosmas';

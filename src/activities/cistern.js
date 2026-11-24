@@ -3,7 +3,7 @@ import { SiteActivity } from './siteKit.js';
 
 // The Basilica Cistern: walk the dark rim with a lamp, follow the echoes to a
 // worker whose lamp went out, then either race for the exit or guide him out.
-const OIL = 90;               // seconds of lamp oil
+const OIL = 110;              // seconds of lamp oil
 const LIGHT = 5;              // how far the lamp lets someone see the kerb
 const WORKER_SPEED = 2.6;     // half a walking pace: guiding means slowing down
 const HOME = { x: 7.5, z: 288 };
@@ -32,6 +32,8 @@ export default class CisternActivity extends SiteActivity {
     // Echo rings spread on the water beside the missing worker.
     site.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0 }));
+    // The ripple ignores the dark: it is the one thing you can see from the entrance.
+    site.ring.material.fog = false;
     site.ring.position.set(10.2, 0.1, 288); group.add(site.ring);
     site.worker = this.person(group, 'Theodoros · Water worker', 'worker', HOME.x, HOME.z, 0x5d6b77);
     site.foreman = this.person(group, 'Ioannes · Foreman', 'foreman', 44.2, 293.4, 0x7a5a3a);
@@ -63,6 +65,21 @@ export default class CisternActivity extends SiteActivity {
     if (sun && s.sun !== undefined) sun.intensity = s.sun;
     this.saved = null;
     this.site.vault.visible = false; this.site.light.intensity = 0; this.site.ring.material.opacity = 0;
+  }
+  get focus() { return HOME; }
+  goal() {
+    const g = this.game;
+    if (!g.found) return null;                      // finding him by the echoes is the game
+    if (!g.sharing || g.waiting) return this.site.worker;
+    return { x: EXIT.x0 + 1, z: (EXIT.z0 + EXIT.z1) / 2 };
+  }
+  /** Where the echo comes from, relative to where you face. */
+  echoSide() {
+    const p = this.player.pos, yaw = this.player.camera.rotation.y;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = HOME.x - p.x, dz = HOME.z - p.z;
+    const ahead = fx * dx + fz * dz, right = -fz * dx + fx * dz;
+    if (Math.abs(ahead) >= Math.abs(right)) return ahead >= 0 ? 'ahead' : 'behind you';
+    return right > 0 ? 'to your right' : 'to your left';
   }
   atExit() { const p = this.player.pos; return p.x >= EXIT.x0 && p.z >= EXIT.z0 && p.z <= EXIT.z1; }
   workerGap() { const w = this.site.worker, p = this.player.pos; return Math.hypot(w.x - p.x, w.z - p.z); }
@@ -97,7 +114,7 @@ export default class CisternActivity extends SiteActivity {
       }
     }
     const pulse = g.found ? 1 : g.echo / 3;
-    s.ring.scale.setScalar(0.4 + pulse * 2.4); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.7;
+    s.ring.scale.setScalar(0.4 + pulse * 3.2); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.9;
     if (g.done === 'humble') {
       // The lamp is passed on: Pelagia takes it and walks down into the dark.
       g.passed = Math.min(1, g.passed + dt * 0.4);
@@ -122,7 +139,7 @@ export default class CisternActivity extends SiteActivity {
   }
   status() {
     const g = this.game, oil = `Lamp oil ${Math.ceil(g.oil)}s`;
-    if (!g.found) return `${oil} · Echo from the far wall · ${g.last === Infinity ? 'listen' : g.louder ? 'louder' : 'fainter'}`;
+    if (!g.found) return `${oil} · Echo ${this.echoSide()}${g.last === Infinity ? '' : g.louder ? ', louder' : ', fainter'} · watch for the ripple on the water`;
     if (!g.sharing) return `${oil} · Theodoros found · his lamp is out`;
     return `${oil} · ${g.waiting ? 'Theodoros has lost your light. Go back to him.' : 'Theodoros follows your lamp'}`;
   }
@@ -132,7 +149,7 @@ export default class CisternActivity extends SiteActivity {
     if (target?.role === 'worker' && !g.sharing) return 'E · Share the lamp with Theodoros';
     if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return 'Go back for Theodoros · [2] Tell Ioannes you explored alone';
     if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp' : 'Walk at his pace to the exit by the road';
-    return 'Follow the echoes along the dark rim · Q / Esc leave';
+    return `Follow the echo (${this.echoSide()}) to the missing worker · E to call him when you reach him`;
   }
   snapshot() {
     if (!this.active) return null; const g = this.game, w = this.site.worker;

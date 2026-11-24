@@ -51,6 +51,13 @@ export default class Milion extends SiteActivity {
   intro() { return 'Three travelers ask the way at mile zero. Turn the board until its pointer matches what they seek, then point the way.'; }
   timeoutText() { return 'The square empties before every traveler finds the way. Try again.'; }
   traveler() { return this.game.travelers[this.game.current] ?? null; }
+  /** The worn arm has no carving to read: that traveler needs someone who knows. */
+  unsure() { const t = this.traveler(); return t?.state === 'waiting' && t.arm === 2 && !t.asked; }
+  goal() {
+    const t = this.traveler();
+    if (!t || t.state !== 'waiting') return null;
+    return this.unsure() ? PORTER : BOARD;
+  }
   arrived() { return this.game.travelers.filter(t => t.state === 'arrived').length; }
   near() { return this.nearest(1.9, [{ role: 'board', ...BOARD }, { role: 'porter', ...PORTER }]); }
   act(code) {
@@ -65,6 +72,12 @@ export default class Milion extends SiteActivity {
       const right = g.pointer === traveler.arm, route = ARMS[g.pointer].route.map(([x, z]) => ({ x, z }));
       // A confident guess at the worn arm sends the traveler off for good.
       const guessed = traveler.arm === 2 && !traveler.asked;
+      // The first time, say plainly that this is a guess; a second Space points anyway.
+      if (guessed && !traveler.warned) {
+        traveler.warned = true;
+        this.hud.message(`You do not know where ${traveler.seeks} lie, and no carving says. Ask Zosimos the porter (gold marker), or press Space again to point anyway.`, 6500);
+        return;
+      }
       traveler.chosen = g.pointer;
       if (right || guessed) { traveler.state = guessed ? 'guessed' : 'walking'; traveler.path = route; g.current++; }
       else {
@@ -96,6 +109,8 @@ export default class Milion extends SiteActivity {
             if (t.state === 'guessed') { t.state = 'gone'; this.finish('proud', `${t.name} sets off ${ARMS[t.chosen].name} on your word. Zosimos watches, unsure where the road will take her.`); }
             else {
               t.state = 'arrived';
+              this.hud.message(`${t.name} reaches ${t.seeks}. ${this.arrived()} of ${TRAVELERS.length} on their way.`, 3500);
+              this.audio?._t(660, 0.12, 'triangle', 0.06); this.audio?._t(880, 0.16, 'triangle', 0.05, 0.08);
               if (this.arrived() === TRAVELERS.length) {
                 // Someone comes back to thank the porter before the moment closes.
                 const first = g.travelers[0]; first.state = 'thanking'; first.path = [{ x: 57, z: 318 }, { x: 63, z: 320.3 }, { x: PORTER.x - 0.9, z: PORTER.z + 0.4 }];
@@ -130,11 +145,12 @@ export default class Milion extends SiteActivity {
   }
   prompt() {
     const t = this.near(), traveler = this.traveler();
-    if (!t) return 'Walk to the route board under the dome · Zosimos the porter waits to the east';
+    if (!t) return this.unsure() ? 'This one is not carved on the board: ask Zosimos the porter (gold marker)' : 'Walk to the route board (gold marker) · Zosimos the porter knows the city';
     if (t.role === 'porter') return 'E · ask Zosimos the way';
     if (!traveler) return 'All three travelers are on their way';
     if (traveler.state !== 'waiting') return `${traveler.name} is walking…`;
-    return `E · turn the pointer     Space · point ${traveler.name} ${ARMS[this.game.pointer].name}`;
+    const hint = this.unsure() ? ' · not sure? ask Zosimos (gold marker)' : '';
+    return `E · turn the pointer · Space · point ${traveler.name} toward the ${ARMS[this.game.pointer].carving}${hint}`;
   }
   snapshot() {
     if (!this.active) return null; const g = this.game;

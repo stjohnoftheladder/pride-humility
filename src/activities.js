@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FEATURES, SITES } from './config.js';
 import { ACTIVITY_STOPS } from './activitySites.js';
 import { grantKeepsake } from './inventory.js';
-import { asChoice } from './activities/siteKit.js';
+import { asChoice, makeBeacon } from './activities/siteKit.js';
 export const ACTIVITIES = ACTIVITY_STOPS;
 
 const CHANNELS = ['Mill lane', 'Hospital', 'Homes', 'Patron’s fountain'];
@@ -96,7 +96,34 @@ export class LocationActivities {
     if (id === 'aqueduct') {
       for (let i = 0; i < 4; i++) this.level.addCollider(52.2 + offset, 80 + i * 3, 1.6, 1.6, 0.7, id);
     } else this.level.addCollider(53 + offset, 156, 1.7, 1.2, 0.85, id);
+    site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
+  }
+  /** Face the people and props of the scene on entry (main.js reads this). */
+  get focus() {
+    const t = this.site?.targets ?? [];
+    return t.length ? { x: t.reduce((a, b) => a + b.x, 0) / t.length, z: t.reduce((a, b) => a + b.z, 0) / t.length } : null;
+  }
+  /** The next step, marked in gold. */
+  goal() {
+    const g = this.game, t = this.site.targets;
+    if (g.done) return null;
+    if (this.active.id === 'aqueduct') {
+      if (!g.advice) return t.find(x => x.role === 'keeper');
+      return t.find(x => x.role === 'gate' && x.index < 3 && g.filled[x.index] < 18) ?? null;
+    }
+    const order = [['porter', 'Digit2'], ['sweeper', 'Digit3'], ['purse', 'Digit4']];
+    const next = order.find(([, k]) => !g.seen.has(k));
+    return t.find(x => x.role === (next ? next[0] : 'merchant'));
+  }
+  updateBeacon(dt) {
+    const b = this.site.beacon, goal = this.goal();
+    b.visible = !!goal; if (!goal) return;
+    const t = (this.beaconTime = (this.beaconTime ?? 0) + dt);
+    b.position.set(goal.x - this.site.group.position.x, 0, goal.z);
+    b.userData.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+    b.userData.diamond.visible = Math.hypot(goal.x - this.player.pos.x, goal.z - this.player.pos.z) > 1.4;
+    b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
   }
   start(def) {
     this.active = def; this.site = this.build(def.id); this.keys = {}; this.player.clearKeys();
@@ -134,7 +161,8 @@ export class LocationActivities {
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
     if (e.code === 'KeyR') { this.start(this.active); return; }
     if (this.game.done) return;
-    const target = this.nearest(); if (!target) return;
+    const target = this.nearest();
+    if (!target) { if (e.code === 'KeyE') this.hud.message('Nobody close enough. Walk to the gold marker.', 2200); return; }
     if (this.active.id === 'aqueduct') {
       if (e.code === 'KeyE' && target.role === 'keeper') {
         this.game.advice = true; this.hud.message('Eudokia: “Open while the pressure sits between the marks. Each neighborhood needs eighteen measures.”', 6500);
@@ -173,9 +201,19 @@ export class LocationActivities {
       }
       this.site.water.forEach((mesh,i)=> { const height=g.filled[i]/18; mesh.scale.y=Math.max(0.001,height); mesh.position.y=0.12+0.26*height; this.site.handles[i].rotation.z=g.selected===i&&this.keys.Space?g.time*2:0; });
       this.site.needle.position.set(49, 0.5+pressure*1.2, 80);
-      this.statusEl.textContent = `Reservoir ${Math.ceil(g.water)} · pressure ${Math.round(pressure*100)}% (30–80) · neighborhoods supplied ${g.filled.slice(0,3).filter(n=>n>=18).length}/3`;
+      // The needle stands at the far end of the court; the gauge rides in the HUD too.
+      const inBand = pressure > 0.3 && pressure < 0.8, at = Math.round(pressure * 10);
+      const gauge = Array.from({ length: 11 }, (_, i) => (i === at ? '◆' : i >= 3 && i <= 8 ? '═' : '─')).join('');
+      const filling = g.selected >= 0 && this.keys.Space && !g.done ? (inBand ? ' · FLOWING WELL' : ' · wasting water: wait for the band') : '';
+      this.statusEl.innerHTML = `Pressure <span style="color:${inBand ? '#9fd18b' : '#e07a5f'}">${gauge}</span> ${inBand ? 'in the band' : 'out of the band'}${filling}<br>Reservoir ${Math.ceil(g.water)} · supplied ${g.filled.slice(0,3).filter(n=>n>=18).length}/3 (${g.filled.slice(0,3).map(n=>Math.floor(n)).join(' · ')} of 18) · ${Math.max(0, Math.ceil(100 - g.time))}s`;
     } else this.statusEl.textContent = `${g.seen.size}/4 accounts inspected · ${g.asked?'You asked for time to listen':'The crowd wants a quick answer'}`;
-    this.hud.showPrompt(g.done ? `${g.done.toUpperCase()} · R retry · Q / Esc return to the road` : target ? this.active.id==='aqueduct' ? target.role==='keeper'?'E · Ask Eudokia for advice':`${target.name} · Hold Space to open gate` : target.role==='merchant'?'E hear merchant · [1] Explain and return the purse · [2] Accuse Menas':`E · ${target.role==='purse'?'Inspect':'Hear'} ${target.name}` : 'Walk to the labeled gates or witnesses · Q / Esc leave');
+    this.hud.showPrompt(g.done ? `${g.done.toUpperCase()} · R retry · Q / Esc return to the road` : target ? this.active.id==='aqueduct' ? target.role==='keeper'?'E · Ask Eudokia for advice':`${target.name} · Hold Space to open gate` : target.role==='merchant'?'E hear merchant · [1] Explain and return the purse · [2] Accuse Menas':`E · ${target.role==='purse'?'Inspect':'Hear'} ${target.name}` : this.idlePrompt());
+    this.updateBeacon(dt);
+  }
+  idlePrompt() {
+    const g = this.game;
+    if (this.active.id === 'aqueduct') return g.advice ? 'Walk to the gate at the gold marker and hold Space while the needle sits between the marks' : 'Walk to Eudokia the water keeper (gold marker) and ask how the gates work';
+    return g.seen.size < 3 ? 'Walk to the gold marker and hear what happened before anyone decides' : 'Everyone is heard: go back to Leontios the merchant (gold marker) and decide';
   }
   finish(outcome) {
     if (this.game.done) return;

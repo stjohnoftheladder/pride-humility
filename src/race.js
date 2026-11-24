@@ -13,6 +13,7 @@
 // is vainglory, Ladder rung 22; stopping for a rival is the last made first.
 import * as THREE from 'three';
 import { hippodromeLayout } from './roadSites.js';
+import { makeBeacon } from './activities/siteKit.js';
 
 export const RACE_LAPS = 7;
 const LINE = 4.3;                       // the racing line: off the spina's axis, and round each meta
@@ -315,6 +316,8 @@ export class ChariotRace {
     this.lash = 1; this.boost = 0; this.shake = 0; this.bumpCooldown = 0;
     this.excitement = 0; this.clock = 0; this.gaitAcc = 0;
     this.crashSpot = null;
+    this.lastLap = 1; this.coachAt = 0;
+    if (this.beacon) this.beacon.visible = false;
     this.result = null;
   }
 
@@ -330,7 +333,7 @@ export class ChariotRace {
     this.phase = 'countdown';
     for (const c of this.idleColliders) c.off = true;
     this.audio.raceStart?.();
-    this.hud.message('The Greens’ driver is drunk in the stables. The faction’s master presses the reins into your hands: “The whole city is watching.”', 3000);
+    this.hud.message('The Greens’ driver is drunk in the stables. The faction’s master presses the reins into your hands: “The whole city is watching.” Seven laps round the spina, keeping it on your left.', 5500);
   }
 
   /** Where the pilgrim stands after stepping down: the north straight,
@@ -365,7 +368,7 @@ export class ChariotRace {
     const r = this.me;
     const near = Math.min(Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z),
       Math.hypot(this.front(r).x - this.crashSpot.x, this.front(r).z - this.crashSpot.z));
-    if (near > 4.5) return false;
+    if (near > 4.5) { this.hud.message('Closer: rein in beside the fallen driver (gold marker), then E.', 1800); return false; }
     if (Math.abs(r.v) > 3) { this.hud.message('Rein in first (S), or you will run him down.', 1600); return false; }
     this.result = { outcome: 'helped', place: 0 };
     this.audio.raceStop?.();
@@ -517,6 +520,10 @@ export class ChariotRace {
     // the driver lies thrown clear, on the far side from the spina
     const out = this.track.at(this.startS + r.progress, r.lane + 1.1);
     this.crashSpot = { x: out.x, z: out.z };
+    // A gold marker over the fallen driver, so stopping for him is a choice you can see.
+    this.beacon ??= makeBeacon(this.group);
+    this.beacon.position.copy(this.group.worldToLocal(new THREE.Vector3(out.x, 0, out.z)));
+    this.beacon.visible = true;
     if (r.model.driver) {
       // world offset into the chariot's frame (the root turns by -heading)
       const local = new THREE.Vector3(out.x - r.x, 0, out.z - r.z)
@@ -635,10 +642,30 @@ export class ChariotRace {
       lap, laps: RACE_LAPS, place: mine,
       order: order.map((r) => ({ name: r.team.name, color: r.team.color, me: r.me, out: r.crashed })),
       lash: this.lash,
-      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 7,
+      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 5,
       countdown: this.phase === 'countdown' ? Math.max(1, Math.ceil(COUNTDOWN - this.clock)) : 0,
     });
     this.audio.setRaceMix?.(Math.abs(this.me.v) / MAX_SPEED, this.excitement);
+    if (this.phase === 'running' && lap > this.lastLap) {
+      this.lastLap = lap;
+      this.hud.message(lap === RACE_LAPS ? 'LAST LAP! The dolphins tip for the final time.' : `LAP ${lap} OF ${RACE_LAPS} · ${PLACES[mine - 1]}`, 1600);
+      this.audio.trumpet?.(lap === RACE_LAPS ? 523 : 440);
+    }
+    this.coach();
+  }
+
+  /** Off the course or running the wrong way: say which way to steer. */
+  coach() {
+    const r = this.me;
+    if (this.phase !== 'running' || Math.abs(r.v) < 1 || this.clock < this.coachAt) return;
+    const p = this.track.at(this.track.project(r.x, r.z), 0);
+    const off = Math.hypot(r.x - p.x, r.z - p.z) > 7.5;
+    const along = Math.cos(r.heading) * p.tx + Math.sin(r.heading) * p.tz;
+    if (!off && along > -0.2) return;
+    let turn = Math.atan2(p.tz, p.tx) - r.heading;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    this.hud.message(`${along <= -0.2 ? 'Wrong way!' : 'Off the course!'} Steer ${turn > 0 ? 'right (D)' : 'left (A)'}, back round the spina.`, 1500);
+    this.coachAt = this.clock + 2.5;
   }
 
   /** Every frame, racing or not: the crowd, the dolphins and the mappa. */

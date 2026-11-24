@@ -10,12 +10,12 @@ const STROKES = [
   [128, 70, 128, 250], [70, 150, 186, 150], [82, 100, 174, 200], [174, 100, 82, 200],
 ];
 const SLIP = 4;            // the vellum is rough here: the quill catches on this stroke
-const BEAT = 1.2, WET = 10;
+const BEAT = 1.2, WET = 18;
 const DESK = { x: 66, z: 195 };
 
 /** Where in the pulse the pilgrim is: 1 is the ring closing on the stroke. */
 export function strokePhase(time) { return (time % BEAT) / BEAT; }
-export function onStroke(time) { const p = strokePhase(time); return p >= 0.86 || p <= 0.06; }
+export function onStroke(time) { const p = strokePhase(time); return p >= 0.82 || p <= 0.08; }
 
 export class StoudiosActivity extends SiteActivity {
   clock = false;
@@ -48,8 +48,17 @@ export class StoudiosActivity extends SiteActivity {
     this.site.targets.push({ ...this.person(this.site.group, 'Brother Ioannikios · Elder scribe', 'elder', 69.5, 192, 0x3f3a33), role: 'elder' });
   }
   reset() { return { time: 0, stroke: 0, laid: [], wobbles: 0, blot: null, revealed: false, repaired: false, hidden: false, page: [] }; }
+  /** Face the desk and the elder on entry. */
+  get focus() { return { x: 67, z: 194 }; }
+  goal() {
+    const g = this.game, t = this.site.targets;
+    if (g.blot?.wet && !g.revealed) return t.find((x) => x.role === 'elder');
+    if (g.stroke >= STROKES.length) return t.find((x) => x.role === 'elder');
+    return t.find((x) => x.role === 'desk');
+  }
   act(code, target) {
     const g = this.game;
+    if (code === 'Space' && target?.role !== 'desk') this.hud.message('Stand at your page (gold marker) to write.', 2000);
     if (target?.role === 'desk' && code === 'Space') this.layStroke();
     else if (target?.role === 'desk' && code === 'KeyF' && g.blot?.wet && !g.revealed) {
       g.hidden = true; g.blot.wet = false; g.blot.gilded = true; g.laid.push(SLIP); g.stroke++; this.audio?._t(880, 0.15, 'triangle', 0.06);
@@ -78,8 +87,11 @@ export class StoudiosActivity extends SiteActivity {
       this.hud.message('The quill catches on rough vellum and a blot spreads, glistening. The ink is still wet.', 6000);
       return;
     }
-    if (onStroke(g.time)) { g.laid.push(g.stroke); g.stroke++; this.audio?._t(440 + g.stroke * 30, 0.08, 'triangle', 0.06); }
-    else { g.wobbles++; g.page.push({ stroke: g.stroke, wobble: g.time }); this.audio?._t(200, 0.08, 'square', 0.04); }
+    if (onStroke(g.time)) { g.laid.push(g.stroke); g.stroke++; g.call = { text: 'Clean stroke', at: g.time }; this.audio?._t(440 + g.stroke * 30, 0.08, 'triangle', 0.06); }
+    else {
+      g.wobbles++; g.page.push({ stroke: g.stroke, wobble: g.time }); this.audio?._t(200, 0.08, 'square', 0.04);
+      g.call = { text: strokePhase(g.time) < 0.5 ? 'Too late: it wavers' : 'Too early: it wavers', at: g.time };
+    }
   }
   tick(dt) {
     const g = this.game;
@@ -123,11 +135,18 @@ export class StoudiosActivity extends SiteActivity {
   status() {
     const g = this.game;
     const blot = g.blot?.wet ? ` · Wet blot: ${Math.ceil(g.blot.left)}s before it dries` : g.blot?.repaired ? ' · Repaired' : g.blot?.gilded ? ' · Gilded over' : '';
-    return `Strokes ${Math.min(g.stroke, STROKES.length)}/${STROKES.length} · wavering strokes ${g.wobbles}${blot}`;
+    // The ring on the page, repeated in the HUD so it can be read at any angle.
+    let ring = '';
+    if (!g.done && g.stroke < STROKES.length && !g.blot?.wet) {
+      const p = strokePhase(g.time), fill = Math.round(p * 10), now = onStroke(g.time);
+      ring = ` · Quill ${'●'.repeat(Math.min(10, fill))}${'○'.repeat(Math.max(0, 10 - fill))} ${now ? 'NOW' : ''}`;
+    }
+    const call = g.call && g.time - g.call.at < 1 ? ` · ${g.call.text}` : '';
+    return `Strokes ${Math.min(g.stroke, STROKES.length)}/${STROKES.length} · wavering ${g.wobbles}${blot}${ring}${call}`;
   }
   prompt(target) {
     const g = this.game;
-    if (!target) return '';
+    if (!target) return g.blot?.wet && !g.revealed ? 'The blot is wet: walk to Brother Ioannikios (gold marker) and show him, or go back to the page' : g.stroke >= STROKES.length ? 'Present the page to Brother Ioannikios (gold marker)' : 'Walk to your page at the gold marker';
     if (target.role === 'desk') {
       if (g.blot?.wet) return g.revealed ? 'Space · Lift the wet ink and lay the stroke again' : 'Show the blot to Brother Ioannikios · [2] Gild over the blot';
       return g.stroke >= STROKES.length ? 'The page is finished · present it to Brother Ioannikios' : 'Space · Lay the stroke as the ring closes';

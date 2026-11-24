@@ -7,6 +7,8 @@
 // and `radius`, or neither to use the site's footprint in config.js. Hooks:
 // build(group, site), reset(game), act(code, target, event), tick(dt, target),
 // status(), prompt(target), resultText(outcome) and timeoutText().
+// goal() returns the {x, z} of the next thing to do (or null): a gold marker
+// stands there, so a newcomer can see where to go without reading.
 import * as THREE from 'three';
 import { FEATURES, SITES, CELL } from '../config.js';
 import { grantKeepsake } from '../inventory.js';
@@ -62,6 +64,20 @@ export function makePerson(level, group, { id, name, x, z, color }) {
   return { id, name, x, z, figure, label };
 }
 
+/** The gold marker over the next step: a ring on the floor and a diamond above it. */
+export function makeBeacon(group) {
+  const gold = new THREE.MeshBasicMaterial({ color: 0xf3d276, transparent: true, opacity: 0.85, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 28).rotateX(-Math.PI / 2), gold);
+  ring.position.y = 0.2;
+  // The diamond shows through walls and columns, so the way is never hidden.
+  const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xf3d276, depthTest: false, transparent: true }));
+  diamond.renderOrder = 999; diamond.scale.y = 1.6;
+  const beacon = new THREE.Group(); beacon.name = 'next-step-beacon'; beacon.add(ring, diamond); beacon.visible = false;
+  beacon.userData = { ring, diamond };
+  group.add(beacon);
+  return beacon;
+}
+
 function panel(parent) {
   let el = document.getElementById('site-activity-hud');
   if (el) return el;
@@ -97,6 +113,8 @@ export class SiteActivity {
   resultText(_outcome) { return ''; }
   timeoutText() { return 'Time ran out before the work was done. Try again.'; }
   details() { return {}; }
+  /** Where the next step is, as {x, z}; null hides the marker. */
+  goal() { return null; }
   // --- helpers ----------------------------------------------------------------
   label(group, text, x, y, z) { return makeLabel(group, text, x, y, z); }
   /** A standing figure with its name floating above (not attached, so the figure can lie down). */
@@ -142,6 +160,7 @@ export class SiteActivity {
       this.level.featureGroups[def.id].add(group);
       this.site = { group, targets: [] };
       this.build(group, this.site);
+      this.beacon = makeBeacon(group);
     }
     this.game = { time: 0, done: null };
     Object.assign(this.game, this.reset(this.game));
@@ -163,7 +182,12 @@ export class SiteActivity {
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
     if (e.code === 'KeyR') { this.start(this.active); return; }
     if (this.game.done) return;
-    this.act(e.code, this.nearest(), e);
+    const target = this.nearest();
+    this.act(e.code, target, e);
+    // E with nothing in reach answers anyway, and points at the marker.
+    if (e.code === 'KeyE' && !target && !this.quietE && this.active && !this.game.done) {
+      this.hud.message(this.goal() ? 'Nothing to use here. Walk to the gold marker.' : 'Nothing to use here.', 2200);
+    }
   }
   update(dt) {
     if (!this.active) return;
@@ -184,9 +208,24 @@ export class SiteActivity {
     this.tick(dt, target);
     if (!this.active) return;
     this.statusEl.textContent = this.status();
+    this.updateBeacon(dt);
     this.hud.showPrompt(this.game.done
       ? `${this.game.done.toUpperCase()} · R retry · Q / Esc return to the road`
       : this.prompt(target) || 'Walk to a labeled place · Q / Esc leave');
+  }
+  updateBeacon(dt) {
+    const b = this.beacon; if (!b) return;
+    const goal = this.game.done ? null : this.goal();
+    b.visible = !!goal;
+    if (!goal) return;
+    const p = this.player.pos, local = this.site.group.worldToLocal(new THREE.Vector3(goal.x, 0, goal.z));
+    b.position.set(local.x, 0, local.z);
+    const t = (this.beaconTime = (this.beaconTime ?? 0) + dt);
+    b.userData.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+    const close = Math.hypot(goal.x - p.x, goal.z - p.z) < 1.4;
+    b.userData.diamond.visible = !close;
+    b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12;
+    b.userData.diamond.rotation.y = t * 1.5;
   }
   finish(outcome, text = this.resultText(outcome)) {
     if (this.game.done) return;
