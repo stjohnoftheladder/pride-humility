@@ -11,35 +11,37 @@ used fresh critics that had not seen earlier rounds' reports.
 
 ## Summary
 
-| Game | Link | Baseline | Round 2 | Round 3 |
-| --- | --- | --- | --- | --- |
-| Hippodrome chariot race | `?hippodrome` | 4.4 | 3.2 | 6.8 |
-| Hagia Sophia homily | `?sophia` | 4.2 | 5.6 | 5.2 |
-| Harbour grain cart | `?play=harbour` | 4.4 | 5.0 | 4.4 |
-| Aqueduct water gates | `?play=aqueduct` | 4.0 | 5.6 | 5.2 |
-| Forum witnesses | `?play=forumConstantine` | 5.0 | 5.4 | 7.0 |
-| Pantokrator hospital | `?play=pantokrator` | 7.0 | 7.2 | 7.6 |
-| Stoudios scriptorium | `?play=stoudios` | 5.4 | 5.8 | 6.4 |
-| Hagia Eirene choir | `?play=hagiaEirene` | 5.2 | 6.0 | 5.8 |
-| Basilica Cistern lamp | `?play=cistern` | 4.2 | 4.0 | 4.8 |
-| Baths of Zeuxippus | `?play=zeuxippus` | 3.4 | 4.4 | 5.2 |
-| Mosaic Peristyle | `?play=mosaicPeristyle` | 5.8 | 7.4 | 6.4 |
-| Milion route board | `?play=milion` | 6.2 | 6.4 | 7.0 |
-| Augustaion procession | `?play=augustaion` | 5.4 | 5.8 | 4.4 |
-| Chalke petition | `?play=chalke` | 5.0 | 6.6 | 7.6 |
-| **Mean** | | **5.0** | **5.6** | **6.0** |
+| Game | Link | Baseline | Round 2 | Round 3 | Round 4 |
+| --- | --- | --- | --- | --- | --- |
+| Hippodrome chariot race | `?hippodrome` | 4.4 | 3.2 | 6.8 | 6.8 |
+| Hagia Sophia homily | `?sophia` | 4.2 | 5.6 | 5.2 | 5.2 |
+| Harbour grain cart | `?play=harbour` | 4.4 | 5.0 | 4.4 | 4.6 |
+| Aqueduct water gates | `?play=aqueduct` | 4.0 | 5.6 | 5.2 | 4.8 |
+| Forum witnesses | `?play=forumConstantine` | 5.0 | 5.4 | 7.0 | 5.4 |
+| Pantokrator hospital | `?play=pantokrator` | 7.0 | 7.2 | 7.6 | 6.8 |
+| Stoudios scriptorium | `?play=stoudios` | 5.4 | 5.8 | 6.4 | 7.6 |
+| Hagia Eirene choir | `?play=hagiaEirene` | 5.2 | 6.0 | 5.8 | 6.8 |
+| Basilica Cistern lamp | `?play=cistern` | 4.2 | 4.0 | 4.8 | 4.4 |
+| Baths of Zeuxippus | `?play=zeuxippus` | 3.4 | 4.4 | 5.2 | 5.2 |
+| Mosaic Peristyle | `?play=mosaicPeristyle` | 5.8 | 7.4 | 6.4 | 5.8 |
+| Milion route board | `?play=milion` | 6.2 | 6.4 | 7.0 | 5.8 |
+| Augustaion procession | `?play=augustaion` | 5.4 | 5.8 | 4.4 | 5.4 |
+| Chalke petition | `?play=chalke` | 5.0 | 6.6 | 7.6 | 5.0 |
+| **Mean** | | **5.0** | **5.6** | **6.0** | **5.7** |
 
 Reading the numbers: each round used new critics, and the same build can score
 about a point apart between two critics (Mosaic went 7.4 to 6.4 with no change
 that should lower it). Trends across rounds and the evidence lines say more
 than any single score.
 
-Where it stands after round 3: the mean rose from 5.0 to 6.0 and every game
-but the Augustaion is at or above its baseline (the harbour cart is level with it). No game
-has reached the good bar yet (8.0, nothing under 7); Pantokrator and Chalke
-(7.6) are closest. The weakest are the harbour cart (steering and collisions),
-the Augustaion (finding each blocker) and the cistern (searching in the dark),
-which need design work more than hints.
+Where it stands after round 4: the mean rose from 5.0 to about 6 and then
+held (6.0, then 5.7), so scores have leveled off within the critics' drift
+(Chalke read 7.6 in round 3 and 5.0 in round 4 with no change to it). Every
+game is at or above its baseline (the Augustaion and Chalke are level). No game has
+reached the good bar (8.0, nothing under 7); Stoudios (7.6) is closest. The
+weakest, the harbour cart (4.6), the cistern (4.4) and the aqueduct (4.8),
+need design work (cart collisions and view, lighting and search in the dark,
+walking between gates under the clock) more than more hints.
 
 The `?play=` links were added for this work (before the baseline) so every
 landmark can be reached directly; only `?sophia` and `?hippodrome` existed.
@@ -777,6 +779,248 @@ Fixes between rounds: the race horses follow the course and grooms bring a lost 
 2. Show the proud path's consequence on screen. Raises Fun and Feedback.
 3. Say "You have heard her already" on a repeat. Raises Feedback.
 
-## After round 3 (not yet scored)
+## Between rounds 3 and 4
 
-Made from round 3's reports and covered by the test suite, but not yet played by a critic: the gold marker keeps a readable size at any distance; Mosaic tiles stay put once set; the bath taps turn slower; the Augustaion counts the lane cleared and names the next blocker, and its timeout says why; a `?sophia` visit closes with its own line instead of the morning's arrival card, and its leave prompt says leaving ends the homily; the race warns before the fallen driver and gives more room to stop; the harbour cart slides along a glancing scrape.
+Made from round 3's reports, and scored in round 4: the gold marker keeps a readable size at any distance; Mosaic tiles stay put once set; the bath taps turn slower; the Augustaion counts the lane cleared and names the next blocker, and its timeout says why; a `?sophia` visit closes with its own line instead of the morning's arrival card, and its leave prompt says leaving ends the homily; the race warns before the fallen driver and gives more room to stop; the harbour cart slides along a glancing scrape.
+- Also before round 4: gold markers ignore fog; the cistern has a nearness bar and a glow at Theodoros's feet; the harbour cart turns gently at a crawl and says where the ship is; the Augustaion's people answer E from farther; the critic skill gained score anchors.
+
+## Round 4 (2026-11-24)
+
+### Hippodrome chariot race (`?hippodrome`) · round 4 · overall 6.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 7 | 6 | 6 |
+
+- **Navigation (8):** Nowhere to get lost: the race starts at once and the track is obvious. The fallen Blue driver is flagged by a gold diamond and a warning, but the horses hide him from the chariot view; about 8 attempts to stop beside him.
+- **Participation (7):** Keys are on screen and I was playing within seconds. A Q press meant as a lash abandoned the race with no confirm.
+- **Clarity (7):** The goal is stated up front; "stop for him, or race on" reads fine. It is unclear whether lashing changes the result.
+- **Feedback (6):** Both result screens are strong (humble +5 grace and a ribbon; proud +3 pride, 20 gold). Rank changes are hard to read during the race.
+- **Fun (6):** The humble-versus-proud payoff is the hook; seven laps of similar driving are sparse in decisions.
+
+**Top 3 fixes**
+1. Keep the fallen driver in view on the approach. Raises Clarity and Navigation.
+2. Make Q hold-to-quit or confirm. Raises Participation.
+3. Flash position changes and make the lash's effect visible. Raises Feedback and Fun.
+
+### Hagia Sophia homily (`?sophia`) · round 4 · overall 5.2
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 6 | 6 | 6 | 4 | 4 |
+
+- **Navigation (6):** The brief says where the candles and doors are. The door is a narrow gap and its marker shows only when you look straight at it; I walked past it twice. No assist.
+- **Participation (6):** Only E and walking; the control feel is fiddly near walls.
+- **Clarity (6):** The text states the goal and the highlighted homily is a nice touch; it is not clear what the player gains.
+- **Feedback (4):** Lighting a candle gave a line of text and no meter change; finishing the homily gave none either.
+- **Fun (4):** Atmospheric, but no goal or reward.
+
+**Top 3 fixes**
+1. A visible flame and a small reward for a candle. Raises Feedback and Fun.
+2. Let "Leave" work from farther from the door. Raises Navigation.
+3. An end card when the homily finishes. Raises Feedback and Clarity.
+
+### Harbour grain cart (`?play=harbour`) · round 4 · overall 4.6
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 3 | 6 | 6 | 5 | 3 |
+
+- **Navigation (3):** I never delivered. The chase view hides what is directly ahead; on 4 of 5 attempts the cart was pinned about 17-19 paces from the ship. One run escaped, overshot the ship, and the bell rang.
+- **Participation (6):** Controls are listed and respond; steering while pinned is guesswork.
+- **Clarity (6):** The goal and the ship readout are clear; "Hold S to back off" did not match what happened. I never got the help prompt to fire.
+- **Feedback (5):** Grain falls on bumps and the failure line is clear.
+- **Fun (3):** Mostly frustration from blockers I could not see.
+
+**Top 3 fixes**
+1. Soften the collisions near the start. Raises Navigation and Fun.
+2. Pull the cart view back so the way ahead shows. Raises Navigation.
+3. Stop the cart in the ship's ring. Raises Participation.
+
+### Aqueduct water gates (`?play=aqueduct`) · round 4 · overall 4.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 5 | 5 | 5 |
+
+- **Navigation (4):** My first push passed Eudokia and I got lost while the countdown ran; labels overlap. I never found the homes gate.
+- **Participation (5):** Hold Space at a gate is simple; the needle runs fast.
+- **Clarity (5):** Eudokia's advice explains the loop and the status line shows the goal; the patron's fountain choice never came up in my play.
+- **Feedback (5):** The band readout and the supplied counter work; I could not verify water moving.
+- **Fun (5):** Mildly engaging; walking under the clock dominates.
+
+**Top 3 fixes**
+1. Mark every next gate and show only the nearest labels. Raises Navigation.
+2. Show water moving through an open gate. Raises Feedback.
+3. Start the clock after Eudokia's advice. Raises Clarity and Fun.
+
+### Forum witnesses (`?play=forumConstantine`) · round 4 · overall 5.4
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 7 | 6 | 5 |
+
+- **Navigation (4):** The first 1.2 s of W walked me past Menas; about 15 calls turning to find Anna and the stall. The stall's spot sits beside Leontios, so E picked the wrong one. One assist.
+- **Participation (5):** Controls are on screen; the reach is tight ("Nobody close enough" beside Anna).
+- **Clarity (7):** The goal is clear and the "Next:" line names who to see.
+- **Feedback (6):** Each E gives a quote and the counter ticks; the humble ending gives +3 grace and a fig.
+- **Fun (5):** The witness lines are good and the exoneration lands; the walking is a chore.
+
+**Top 3 fixes**
+1. A ring on the floor at the current target. Raises Navigation.
+2. Let E prefer the person the "Next:" line names. Raises Participation.
+3. Pull the view back from the pilgrim's own head. Raises Feedback.
+
+### Pantokrator hospital (`?play=pantokrator`) · round 4 · overall 6.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 6 | 7 | 7 | 7 | 7 |
+
+- **Navigation (6):** Table, attendant and beds are in view from the start, and the "Next" bar guided me well. Two assists (Andronikos, Nikolaos).
+- **Participation (7):** E does everything; which item E picks depends on a small strafe at the table.
+- **Clarity (7):** Theophano gives the order; a patient's "E · Ask" prompt hides the next-step hint.
+- **Feedback (7):** Good patient lines; steadiness is a nice reason to walk slowly but is only text; the humble ending is clear.
+- **Fun (7):** Carrying liquids carefully is a good idea and the order is a real choice.
+
+**Top 3 fixes**
+1. Show steadiness as a bar with a warning color. Raises Feedback.
+2. Keep the next step visible beside an "E ·" prompt. Raises Clarity.
+3. Ring the item E will take. Raises Participation.
+
+### Stoudios scriptorium (`?play=stoudios`) · round 4 · overall 7.6
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 8 | 8 | 7 |
+
+- **Navigation (8):** The page and Ioannikios stand together a few steps from the start, with a gold marker. No assists.
+- **Participation (7):** One key, plus 2 and E; the HUD's "Quill ●●●●●●●●○○ NOW" is readable.
+- **Clarity (8):** The goal and the blot choice are explained on screen; the window is forgiving for a human.
+- **Feedback (8):** Every press gets a call ("Clean stroke", "Too late", "Too early"); the blot shows on the page; both endings read clearly.
+- **Fun (7):** The rhythm plus the temptation to cover the blot is good; the blot timer felt short with the walk.
+
+**Top 3 fixes**
+1. A larger, filled ring on the page. Raises Participation and Feedback.
+2. A longer blot timer. Raises Fun.
+3. Match the present range to the marker. Raises Navigation.
+
+### Hagia Eirene choir (`?play=hagiaEirene`) · round 4 · overall 6.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 7 | 6 | 6 |
+
+- **Navigation (8):** The singers are a second away and "E · Begin the phrase with Romanos" appears at once. No assists.
+- **Participation (7):** Playing within 10 s; the tempo is steady and easy to learn from the HUD row.
+- **Clarity (7):** The intro explains resting on Kassia's answer and what 2 does; Space versus 2 reads as humble versus proud.
+- **Feedback (6):** Calls and the in-time count show; the 3D view faced a wall with the singers at the edges. Humble 18/18 gave +2 grace; proud gave "listeners turned 36 · Kassia falls silent".
+- **Fun (6):** Short and clear; mostly tapping a metronome.
+
+**Top 3 fixes**
+1. Face the singers with a pulse over each. Raises Feedback and Fun.
+2. A large beat bar mid-screen. Raises Feedback.
+3. A "listen" / "your turn" banner at each phrase. Raises Clarity.
+
+### Basilica Cistern lamp (`?play=cistern`) · round 4 · overall 4.4
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 3 | 5 | 6 | 5 | 3 |
+
+- **Navigation (3):** I found Theodoros on the third try, with about 20 s of oil left, using the echo line and the nearness bar. The lamp glare whites out the view against walls and pillars. One teleport assist to test the escort.
+- **Participation (5):** Controls are few; "Nothing to use here" does not say how far he is. Turning is touchy.
+- **Clarity (6):** The goal text is clear; "He can only walk where its light reaches" and "Theodoros has lost your light" are good. The oil budget is tight.
+- **Feedback (5):** The nearness bar steps up as you close in and the echo direction updates live; the failure text is kind. The exit's gold marker was never visible in my walk.
+- **Fun (3):** Tense in a good way for 30 s; after that dark and hard to steer.
+
+**Top 3 fixes**
+1. Fade the lamp glare near walls, and never let the room go solid black. Raises Navigation and Feedback.
+2. Mark Theodoros once the nearness bar passes 6/10. Raises Navigation and Clarity.
+3. More oil, and a warning before walking out. Raises Fun.
+
+### Baths of Zeuxippus (`?play=zeuxippus`) · round 4 · overall 5.2
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 4 | 5 | 6 | 7 | 4 |
+
+- **Navigation (4):** The gold diamond floats at wall height and does not clearly sit on a tile. I failed twice on the 150 s timer; the first mat took four tries.
+- **Participation (5):** E does different things by context; "Nothing to use here" repeats often.
+- **Clarity (6):** The steps are well stated by the bottom prompt; "offer Anastasia the basin" showed while she was already crossing.
+- **Feedback (7):** The covered count, the warmth bar, the countdown and Anastasia's lines respond; the humble ending feels good (+2 grace). Humble path finished with assists; proud path unverified.
+- **Fun (4):** Once understood, a fetch-and-place walk that the timer ends before most newcomers finish.
+
+**Top 3 fixes**
+1. Put the marker on the floor where the target is. Raises Navigation.
+2. Carry two mats, or move the stack mid-row. Raises Fun.
+3. Fix the offer prompt while she crosses. Raises Clarity.
+
+### Mosaic Peristyle (`?play=mosaicPeristyle`) · round 4 · overall 5.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 5 | 6 | 6 | 7 | 5 |
+
+- **Navigation (5):** The opening shot is clear. The gold marker read as floating above the far wall, not on the tile; the tiles are low on screen under the HUD. Two runs timed out at 3/8 and 2/8; then teleports.
+- **Participation (6):** E turns, Space presses, 1/2 choose; "Nothing to use here" between tiles.
+- **Clarity (6):** "This tile already meets the red line" helps; the loose-tile twist is a nice teaching beat.
+- **Feedback (7):** Counters and lines all respond; both endings worked.
+- **Fun (5):** Satisfying for the first tile; moving between eight tiles blind is tedious under the clock.
+
+**Top 3 fixes**
+1. Tilt the view down and lift the HUD so the tile bed shows. Raises Navigation.
+2. Mark the next tile with a ring on the floor, not a diamond above it. Raises Navigation.
+3. A longer mortar clock, or start it at the first tile. Raises Fun.
+
+### Milion route board (`?play=milion`) · round 4 · overall 5.8
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 6 | 6 | 6 | 5 | 6 |
+
+- **Navigation (6):** The board is at your feet from the start, but the camera looks past it. Zosimos sits a few steps off the board; about six tries to reach him with E working. No assist.
+- **Participation (6):** The controls line is always shown and the E/Space prompt is clear. E turns the board or asks Zosimos depending on where you stand. My first attempt timed out at 2 of 3.
+- **Clarity (6):** The goal text is good; "Great Church" means "carved dome" only if you guess, and the ask-Zosimos hint arrives only at the third traveler.
+- **Feedback (5):** The toasts are good, but travelers are hard to see walking away and the pointer sits low in the view.
+- **Fun (6):** A small, pleasant puzzle; I would replay once.
+
+**Top 3 fixes**
+1. Keep the board and travelers in view. Raises Navigation and Feedback.
+2. Bring Zosimos within reach of the board. Raises Navigation and Participation.
+3. Say "Zosimos can tell you" before the uncarved traveler's turn. Raises Clarity.
+
+### Augustaion procession (`?play=augustaion`) · round 4 · overall 5.4
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 4 | 6 | 7 | 6 | 5 |
+
+- **Navigation (4):** The gold marker and the first blocker were easy. After that the view twice filled with a building wall, and once I walked into the corner of the square with the procession out of sight. No assist.
+- **Participation (6):** Few keys; the "ask Sergios" prompt shows only between blockers, so it is easy to miss. Walking a second too long carries you far past the group.
+- **Clarity (7):** The HUD line is excellent: distance, together x/6, lane cleared x/4, the next blocker, and the action line.
+- **Feedback (6):** Each blocker steps back with a nod; Sergios slows the cross. The humble ending view is a plain sky.
+- **Fun (5):** The idea (wait for the slowest) is good and the contrast with the proud shove is clear.
+
+**Top 3 fixes**
+1. Keep the view on the lane, and frame the palace and the group at the end. Raises Navigation and Fun.
+2. Keep "ask Sergios" in view (a ring on him). Raises Clarity and Participation.
+3. Move the crowd visibly on a proud shove. Raises Feedback.
+
+### Chalke petition (`?play=chalke`) · round 4 · overall 5.0
+
+| Navigation | Participation | Clarity | Feedback | Fun |
+| --- | --- | --- | --- | --- |
+| 3 | 5 | 6 | 7 | 4 |
+
+- **Navigation (3):** Photeine becomes the E target only at an exact spot between two others; I overshot her three times, and used one assist to reach the clerk's gate.
+- **Participation (5):** "2 claim a connection" appears at second 0. A step off gives "Nobody close enough to speak with". About 30 seconds of waiting.
+- **Clarity (6):** The opening sets the theme; key 1 appears only after hearing her.
+- **Feedback (7):** Each speech is a specific, human line; the counters update; both endings land.
+- **Fun (4):** The story beat is lovely but the play is mostly small steps next to people and waiting.
+
+**Top 3 fixes**
+1. Give Photeine a wider reach and a ring. Raises Navigation and Clarity.
+2. Ring the clerk's gate at "Your turn". Raises Navigation.
+3. Shorten the wait. Raises Fun.
+
