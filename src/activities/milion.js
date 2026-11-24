@@ -83,6 +83,7 @@ export default class Milion extends SiteActivity {
       else {
         // A wrong turn walks out, stops short, and retraces its steps.
         const out = route.slice(0, -1);
+        this.hud.message(`${traveler.name} sets off toward the ${ARMS[g.pointer].carving}… that is not where ${traveler.seeks} lie. Watch: he will come back to ask again.`, 4500);
         Object.assign(traveler, { state: 'astray', returning: false, path: out, back: [...out].reverse().slice(1).concat({ x: traveler.x, z: traveler.z }) });
       }
     }

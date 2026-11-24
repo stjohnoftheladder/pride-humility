@@ -316,7 +316,7 @@ export class ChariotRace {
     this.lash = 1; this.boost = 0; this.shake = 0; this.bumpCooldown = 0;
     this.excitement = 0; this.clock = 0; this.gaitAcc = 0;
     this.crashSpot = null;
-    this.lastLap = 1; this.coachAt = 0;
+    this.lastLap = 1; this.coachAt = 0; this.lostFor = 0;
     if (this.beacon) this.beacon.visible = false;
     this.result = null;
   }
@@ -360,6 +360,7 @@ export class ChariotRace {
     this.boost = 3.2;
     this.me.v += 1.4;
     this.audio.lash?.();
+    this.hud.message('Crack! The team surges forward.', 900);
   }
 
   /** E: kneel by the wrecked Blue driver, if the chariot has stopped by him. */
@@ -442,6 +443,12 @@ export class ChariotRace {
 
     const rate = STEER_RATE * (0.35 + 0.65 * Math.min(1, Math.abs(r.v) / 4)) * steer;
     r.heading += rate * dt;
+    // The horses know the course: they lean toward the racing line a few strides
+    // ahead, strongly when the reins are slack, gently when you steer.
+    if (!finishing && r.v > 0.5) {
+      const turn = this.bearingAhead(r);
+      r.heading += THREE.MathUtils.clamp(turn, -1, 1) * (steer ? 0.5 : 1.6) * dt;
+    }
     const load = Math.abs(rate * r.v);
     if (load > GRIP) {
       r.v -= (load - GRIP) * 0.6 * dt;
@@ -654,16 +661,33 @@ export class ChariotRace {
     this.coach();
   }
 
-  /** Off the course or running the wrong way: say which way to steer. */
+  /** Signed angle from the chariot's heading to the racing line a few strides ahead. */
+  bearingAhead(r) {
+    const s = this.track.project(r.x, r.z), lane = THREE.MathUtils.clamp(this.laneOf(r), LANES[0], LANES[LANES.length - 1]);
+    const t = this.track.at(s + 7, lane);
+    const turn = Math.atan2(t.z - r.z, t.x - r.x) - r.heading;
+    return Math.atan2(Math.sin(turn), Math.cos(turn));
+  }
+
+  /** Off the course or running the wrong way: say which way to steer; after a while, the grooms step in. */
   coach() {
     const r = this.me;
-    if (this.phase !== 'running' || Math.abs(r.v) < 1 || this.clock < this.coachAt) return;
+    if (this.phase !== 'running') return;
     const p = this.track.at(this.track.project(r.x, r.z), 0);
     const off = Math.hypot(r.x - p.x, r.z - p.z) > 7.5;
     const along = Math.cos(r.heading) * p.tx + Math.sin(r.heading) * p.tz;
-    if (!off && along > -0.2) return;
-    let turn = Math.atan2(p.tz, p.tx) - r.heading;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const lost = off || along <= -0.2;
+    this.lostFor = lost ? (this.lostFor ?? 0) + 1 / 60 : 0;
+    if (this.lostFor > 4) {
+      // Grooms run out and lead the team back onto the sand, facing the right way.
+      const s = this.track.project(r.x, r.z), q = this.track.at(s, LANES[1]);
+      r.x = q.x; r.z = q.z; r.heading = Math.atan2(q.tz, q.tx); r.v = Math.min(r.v, 2); r.prevS = this.track.project(q.x, q.z);
+      this.lostFor = 0; this.coachAt = this.clock + 2;
+      this.hud.message('The faction’s grooms run out and lead your team back onto the sand. Keep the spina on your left.', 2600);
+      return;
+    }
+    if (!lost || Math.abs(r.v) < 1 || this.clock < this.coachAt) return;
+    const turn = this.bearingAhead(r);
     this.hud.message(`${along <= -0.2 ? 'Wrong way!' : 'Off the course!'} Steer ${turn > 0 ? 'right (D)' : 'left (A)'}, back round the spina.`, 1500);
     this.coachAt = this.clock + 2.5;
   }

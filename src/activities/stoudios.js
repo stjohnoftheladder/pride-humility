@@ -15,7 +15,7 @@ const DESK = { x: 66, z: 195 };
 
 /** Where in the pulse the pilgrim is: 1 is the ring closing on the stroke. */
 export function strokePhase(time) { return (time % BEAT) / BEAT; }
-export function onStroke(time) { const p = strokePhase(time); return p >= 0.82 || p <= 0.08; }
+export function onStroke(time) { const p = strokePhase(time); return p >= 0.76 || p <= 0.1; }
 
 export class StoudiosActivity extends SiteActivity {
   clock = false;
@@ -127,8 +127,8 @@ export class StoudiosActivity extends SiteActivity {
     }
     if (!g.done && g.stroke < STROKES.length && !g.blot?.wet) {
       const [x0, y0] = STROKES[g.stroke], p = strokePhase(g.time);
-      c.strokeStyle = onStroke(g.time) ? '#b8860b' : '#7a2a1a'; c.lineWidth = 3;
-      c.beginPath(); c.arc(x0, y0, 6 + 34 * (1 - p), 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = onStroke(g.time) ? '#d4a017' : '#7a2a1a'; c.lineWidth = onStroke(g.time) ? 7 : 4;
+      c.beginPath(); c.arc(x0, y0, 8 + 60 * (1 - p), 0, Math.PI * 2); c.stroke();
     }
     this.texture.needsUpdate = true;
   }
@@ -155,6 +155,7 @@ export class StoudiosActivity extends SiteActivity {
     return g.stroke >= STROKES.length ? 'E · Present the page' : 'E · Ask Brother Ioannikios';
   }
   resultText(outcome) {
+    if (outcome === 'humble' && this.game.wobbles > 6) return `Ioannikios turns the page to the light and points to the pale repair: “This is the honest part of the page.” Then, gently: “${this.game.wobbles} strokes wavered. The ring will teach your hand.”`;
     if (outcome === 'humble') return 'Ioannikios turns the page to the light and points to the pale repair: “This is the honest part of the page.” He keeps it with the others.';
     if (outcome === 'proud') return 'Ioannikios praises a flawless page. Under the gold, the blot remains, and only you know it.';
     return 'The ink dried over the blot. The page is spoiled; take a fresh sheet and try again.';

@@ -109,7 +109,8 @@ export async function testActivities(browser, newPage, check) {
     const a=window.__game.activities(),count=a.site.group.children.length,hidden=!a.site.purse.visible;
     window.__game.key('KeyR');return hidden&&a.site.purse.visible&&a.site.group.children.length===count;
   }));
-  await page.keyboard.press('r'); await page.keyboard.press('f');
+  await page.keyboard.press('r');   // R returns the pilgrim to where the activity began
+  await page.evaluate(() => window.__game.teleport(30.5, 157.5)); await page.keyboard.press('f');
   check('forum: accusation resolves pride; replay cannot change the saved result', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:forumConstantine'] === 'humble';
   }));

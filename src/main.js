@@ -247,7 +247,7 @@ async function boot() {
     player.clearKeys(); hud.hidePrompt(); hud.showSiteCard(false); hud.setRoom('Hagia Sophia');
     audio.stopAmbient();
     // Say what the church is for, in place of whatever the road last said.
-    hud.message('St. John Chrysostom is preaching from the ambo. Listen; light a candle at the stand on your left (gold marker); leave by the doors behind you with E.', 8000);
+    hud.message('St. John Chrysostom is preaching from the ambo. Listen; light a candle at the stand just to your left (gold marker); leave by the doors behind you with E.', 8000);
     return sophia.enter({ camera, player, homilyId });
   }
   function exitSophia() {
@@ -292,6 +292,7 @@ async function boot() {
       state = 'activity';
       activities.start(stop);
       faceActivity(stop);
+      activityEntry = { x: player.pos.x, z: player.pos.z, yaw: camera.rotation.y };
       hud.setRoom(activities.room ?? module.ROOM);
     } catch (error) {
       state = 'explore';
@@ -301,6 +302,7 @@ async function boot() {
   }
   // Turn the pilgrim toward the court on entry: the sign stands at the road edge,
   // and a direct link (?play=) lands there facing up the road, away from the work.
+  let activityEntry = null;
   function faceActivity(stop) {
     let c = activities.focus ?? activities.center ?? null;
     const a = activities.area;
@@ -656,7 +658,15 @@ async function boot() {
       if(e.code==='KeyJ'){state='journal';player.clearKeys();player.unlock();morning.refreshJournal();morning.journal.style.display='flex';return;}
     }
     if (state === 'cart') { harbourCart.key(e, true); return; }
-    if (state === 'activity') { activities.key(e, true); return; }
+    if (state === 'activity') {
+      // R retries from where the activity began, facing its court again.
+      if (e.code === 'KeyR' && !e.repeat && activityEntry && activities?.active) {
+        player.pos.set(activityEntry.x, 0, activityEntry.z); player.vel.set(0, 0, 0);
+        camera.position.set(activityEntry.x, camera.position.y, activityEntry.z);
+        camera.rotation.set(0, activityEntry.yaw, 0);
+      }
+      activities.key(e, true); return;
+    }
     if (state === 'activityLoading') return;
     if (state === 'market') {
       if (e.repeat) return;

@@ -17,7 +17,7 @@ export class HagiaEireneActivity extends SiteActivity {
   title = 'THE SHARED PHRASE';
   room = 'Hagia Eirene';
   controls = 'WASD walk · E begin · Space sing on your beats · 2 sing out · Q / Esc leave · R retry';
-  intro = 'Stand in your place between Romanos and Kassia. Listen once, then sing his beats and leave her answer to her.';
+  intro = 'Stand in your place between Romanos and Kassia. Listen once, then sing his beats and rest on her two-beat answer. 2 sings out louder: listeners turn to you, but it drowns Kassia if you sing over her.';
   area = { minX: 82, maxX: 99, minZ: 314.5, maxZ: 325 };
   build(group) {
     const lampGeometry = new THREE.SphereGeometry(0.28, 10, 8);

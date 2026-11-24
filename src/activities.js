@@ -161,7 +161,10 @@ export class LocationActivities {
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
     if (e.code === 'KeyR') { this.start(this.active); return; }
     if (this.game.done) return;
-    const target = this.nearest();
+    let target = this.nearest();
+    // E speaks to the keeper even with a gate closer at hand.
+    const keeper = this.site.keeper;
+    if (e.code === 'KeyE' && keeper && Math.hypot(this.player.pos.x - keeper.x, this.player.pos.z - keeper.z) < 2.6) target = keeper;
     if (!target) { if (e.code === 'KeyE') this.hud.message('Nobody close enough. Walk to the gold marker.', 2200); return; }
     if (this.active.id === 'aqueduct') {
       if (e.code === 'KeyE' && target.role === 'keeper') {
@@ -186,6 +189,7 @@ export class LocationActivities {
       const distance = Math.hypot(label.position.x + this.site.group.position.x - this.player.pos.x, label.position.z - this.player.pos.z);
       const scale = THREE.MathUtils.clamp(distance / 4, 0.2, 1);
       label.scale.set(2.4 * scale, 0.3 * scale, 1);
+      label.visible = distance > 1.3;
     }
     const g = this.game, target = this.nearest();
     if (this.active.id === 'aqueduct') {
@@ -213,7 +217,9 @@ export class LocationActivities {
   idlePrompt() {
     const g = this.game;
     if (this.active.id === 'aqueduct') return g.advice ? 'Walk to the gate at the gold marker and hold Space while the needle sits between the marks' : 'Walk to Eudokia the water keeper (gold marker) and ask how the gates work';
-    return g.seen.size < 3 ? 'Walk to the gold marker and hear what happened before anyone decides' : 'Everyone is heard: go back to Leontios the merchant (gold marker) and decide';
+    const next = this.goal();
+    if (next?.role === 'merchant') return 'Every account is in: go back to Leontios the merchant (gold marker) and decide';
+    return next ? `Next: ${next.role === 'purse' ? 'look behind the stall' : `hear ${next.name.split(' ·')[0]}`} (gold marker), before anyone decides` : '';
   }
   finish(outcome) {
     if (this.game.done) return;

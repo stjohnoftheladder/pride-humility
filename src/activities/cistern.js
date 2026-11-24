@@ -30,8 +30,9 @@ export default class CisternActivity extends SiteActivity {
     site.light = new THREE.PointLight(0xffb45a, 0, 9, 1.6);
     group.add(site.lamp, site.light);
     // Echo rings spread on the water beside the missing worker.
-    site.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 24).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0 }));
+    site.ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xf3e2a0, transparent: true, opacity: 0, depthTest: false }));
+    site.ring.renderOrder = 998;
     // The ripple ignores the dark: it is the one thing you can see from the entrance.
     site.ring.material.fog = false;
     site.ring.position.set(10.2, 0.1, 288); group.add(site.ring);
@@ -46,15 +47,15 @@ export default class CisternActivity extends SiteActivity {
     const s = this.site;
     this.place(s.worker, HOME.x, HOME.z); this.place(s.bearer, 44.2, 288.6);
     s.lamp.visible = true; s.vault.visible = true;
-    this.hud.message('A worker has not come back from the far wall. Follow the echoes along the rim. Your lamp holds ninety seconds of oil.', 7000);
+    this.hud.message('A worker has not come back from the far wall. Follow the echoes and the ripples on the water. Your lamp holds under two minutes of oil.', 7000);
     this.darken();
   }
   /** Dim the day while inside; the pause screen may restore it, so this runs every frame. */
   darken() {
     const hemi = this.level.group.children.find(c => c.isHemisphereLight), sun = this.level.group.children.find(c => c.isDirectionalLight);
     this.saved ??= { fog: this.scene.fog && { color: this.scene.fog.color.getHex(), near: this.scene.fog.near, far: this.scene.fog.far }, hemi: hemi?.intensity, sun: sun?.intensity };
-    if (this.scene.fog) { this.scene.fog.color.setHex(0x07090c); this.scene.fog.near = 1; this.scene.fog.far = 16; }
-    if (hemi) hemi.intensity = 0.12;
+    if (this.scene.fog) { this.scene.fog.color.setHex(0x07090c); this.scene.fog.near = 2; this.scene.fog.far = 24; }
+    if (hemi) hemi.intensity = 0.28;
     if (sun) sun.intensity = 0.1;
   }
   cleanup() {
@@ -88,6 +89,8 @@ export default class CisternActivity extends SiteActivity {
     if (code === 'KeyE' && target?.role === 'worker') {
       if (!g.found) { g.found = true; this.hud.message('Theodoros: “My lamp went out at the far wall. I cannot see the kerb, and the water is deep here.”', 6500); }
       else if (!g.sharing) { g.sharing = true; g.trail = [{ x: this.player.pos.x, z: this.player.pos.z }]; this.hud.message('You hold the lamp low between you. He can only walk where its light reaches.', 6000); }
+    } else if (code === 'KeyF' && !this.atExit()) {
+      this.hud.message('That choice is made at the exit by the road.', 2200);
     } else if (code === 'KeyF' && g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) {
       this.finish('proud', 'Ioannes writes in the survey that you explored the cistern alone. Theodoros is still in the dark.');
     }
@@ -114,7 +117,7 @@ export default class CisternActivity extends SiteActivity {
       }
     }
     const pulse = g.found ? 1 : g.echo / 3;
-    s.ring.scale.setScalar(0.4 + pulse * 3.2); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.9;
+    s.ring.scale.setScalar(0.6 + pulse * 4.5); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.9;
     if (g.done === 'humble') {
       // The lamp is passed on: Pelagia takes it and walks down into the dark.
       g.passed = Math.min(1, g.passed + dt * 0.4);
@@ -148,7 +151,8 @@ export default class CisternActivity extends SiteActivity {
     if (target?.role === 'worker' && !g.found) return 'E · Call to Theodoros';
     if (target?.role === 'worker' && !g.sharing) return 'E · Share the lamp with Theodoros';
     if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return 'Go back for Theodoros · [2] Tell Ioannes you explored alone';
-    if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp' : 'Walk at his pace to the exit by the road';
+    if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp (gold marker)' : 'Walk at his pace to the exit by the road (gold marker)';
+    if (g.found) return 'Theodoros waits in the dark: go back to him (gold marker) and press E to share the lamp';
     return `Follow the echo (${this.echoSide()}) to the missing worker · E to call him when you reach him`;
   }
   snapshot() {

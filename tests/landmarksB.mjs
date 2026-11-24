@@ -13,7 +13,7 @@ export async function testLandmarksB(browser, newPage, check) {
   // ----- Basilica Cistern ---------------------------------------------------------
   await enter('cistern');
   check('cistern: E at the road sign lights the lamp in the 3D cistern', await page.locator('#site-activity-hud').isVisible()
-    && await page.evaluate(() => window.__game.level.group.visible && window.__game.scene.fog.far === 16));
+    && await page.evaluate(() => window.__game.level.group.visible && window.__game.scene.fog.far === 24));
   await page.waitForFunction(() => document.getElementById('site-activity-hud').parentElement.id === 'world-play-dock');
   check('cistern: HUD sits in the bottom play dock', true);
   const early = await page.evaluate(() => {

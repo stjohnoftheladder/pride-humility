@@ -5,6 +5,8 @@ import { grantKeepsake } from './inventory.js';
 import { makeBeacon } from './activities/siteKit.js';
 
 const START = { x: 61.5, z: 356.5 };
+// Start angled toward the open lane past the first crates, not straight into them.
+const START_YAW = Math.atan2(61.5 - 54, 356.5 - 361);   // the lane z 358.5-361.5 runs clear to the dock
 const PORTER = { x: 49, z: 354.9 };
 const DOCK = { x: 34, z: 359.5 };
 
@@ -53,13 +55,13 @@ export class HarbourCart {
     this.reset();
   }
   reset() {
-    this.x=START.x;this.z=START.z;this.yaw=Math.PI/2;this.speed=0;this.balance=0;this.cargo=100;this.time=0;
+    this.x=START.x;this.z=START.z;this.yaw=START_YAW;this.speed=0;this.balance=0;this.cargo=100;this.time=0;
     this.helped=false;this.helpTime=0;this.wheelAngle=0;this.result=null;this.lookYaw=0;this.pitch=-0.15;this.keys={};
     this.worker.position.set(PORTER.x,0,PORTER.z);this.porter.x=PORTER.x;this.porter.z=PORTER.z;
     this.syncMeshes();
   }
   canBoard(pos) { return FEATURES.harbour!==false && Math.hypot(pos.x-this.x,pos.z-this.z)<3.4; }
-  start() { this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
+  start() { this.hud.message('The last grain cart must reach the ship before the bell. Push it down the quay; Gregorios the porter is struggling with his load on the way.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
   lookBy(x,y) { this.lookYaw=THREE.MathUtils.clamp(this.lookYaw-x,-1.5,1.5);this.pitch=THREE.MathUtils.clamp(this.pitch-y,-1.1,0.7); }
   key(e,down) {
     const code=({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code] || e.code;
@@ -98,7 +100,7 @@ export class HarbourCart {
         const blocked=this.level.collideCircle(behind.x,behind.z,0.45,{...behind});
         if(!blocked){this.wheelAngle+=Math.hypot(out.x-this.x,out.z-this.z)/0.37;this.x=out.x;this.z=out.z;}
         if(hit||blocked){
-          this.speed*=0.3;this.cargo=Math.max(0,this.cargo-dt*4);this.jamAt=this.time;
+          const hard=this.speed>0.8;this.speed*=0.3;this.cargo=Math.max(0,this.cargo-dt*(hard?4:0.8));this.jamAt=this.time;
           if(this.time>this.bumpAt){this.bumpAt=this.time+3;this.hud.message('Bump! Grain spills while the cart scrapes. Hold S to back off, then steer around.',2200);}
         }
       }

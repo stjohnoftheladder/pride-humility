@@ -109,7 +109,7 @@ export class PalaceActivities {
     this.el.querySelector('strong').textContent = def.id === 'augustaion' ? 'THE PROCESSION' : 'THE SEALED PETITION';
     this.hud.message(def.id === 'augustaion'
       ? 'A small procession crosses the square to the palace. Open a way through the crowd and keep the group together.'
-      : 'You carry a sealed petition. Take your place at the gold ring and wait your turn.', 7000);
+      : 'You carry a sealed petition. While you wait, hear the people ahead of you: one of them cannot write, and the clerk keeps calling past her.', 8000);
     this.update(0);
   }
   inArea() {
@@ -233,7 +233,7 @@ export class PalaceActivities {
     }
     if (g.served >= PETITIONERS.length) return 'Your turn: walk up to the clerk at the gate and press E to present your petition';
     const widow = s.petitioners.find(p => p.neglected);
-    if (!g.helped && !widow.hidden) return g.heard.has(widow.name) ? 'Photeine cannot write her request: go back to her (gold marker) and help' : 'Wait your turn, and hear the people ahead of you in line (gold marker)';
+    if (!g.helped && !widow.hidden) return g.heard.has(widow.name) ? 'Photeine cannot write her request: go back to her (gold marker) and press 1 to help, even after the clerk passes her' : 'Hear the people ahead of you in line (gold marker): someone there needs help';
     return 'Wait your turn at the gold ring';
   }
   updateProcession(dt) {
@@ -297,11 +297,13 @@ export class PalaceActivities {
     if (reward) { this.branch.setFlag(key, outcome); if (outcome === 'humble') this.branch.addGrace(SITE_GRACE); else this.branch.addPride(SITE_PRIDE); this.branch.save(); this.onResult(); }
     const text = this.active.id === 'augustaion'
       ? outcome === 'humble' ? 'The procession reaches the palace together. Gerontios takes your arm for the last step.'
-        : outcome === 'proud' ? 'You arrive first, at the front. Gerontios and Sophronia are still far behind in the square.'
+        : outcome === 'proud' ? (this.site.walkers.some(w => this.site.walkers[0].x - w.x >= 7.5)
+          ? 'You arrive first, at the front. Gerontios and Sophronia are still far behind in the square.'
+          : 'You arrive first, at the front, ahead of the cross. The people you pushed aside watch you pass.')
         : 'The cross arrives, but some of the group were left behind. Try again.'
       : outcome === 'humble' ? 'The clerk breaks your seal and reads both requests. He calls Photeine back to the gate.'
         : outcome === 'proud' ? 'Your petition is taken first. Behind you, Photeine folds her request away.'
-        : 'Your petition is received. Photeine’s request is still unheard.';
+        : 'Your petition is received. Behind you, Photeine walks away from the gate with her request still folded; no one spoke for her.';
     this.hud.message(`${text} ${outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : 'Practice: meters unchanged.'}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
   }
   close({ walkingAway = false } = {}) {

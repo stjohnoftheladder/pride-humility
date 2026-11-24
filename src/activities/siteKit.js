@@ -185,7 +185,9 @@ export class SiteActivity {
     const target = this.nearest();
     this.act(e.code, target, e);
     // E with nothing in reach answers anyway, and points at the marker.
-    if (e.code === 'KeyE' && !target && !this.quietE && this.active && !this.game.done) {
+    // Games with their own reach (a near() of their own) count that too.
+    const reach = target ?? (typeof this.near === 'function' ? this.near() : null);
+    if (e.code === 'KeyE' && !reach && !this.quietE && this.active && !this.game.done) {
       this.hud.message(this.goal() ? 'Nothing to use here. Walk to the gold marker.' : 'Nothing to use here.', 2200);
     }
   }
@@ -199,6 +201,8 @@ export class SiteActivity {
       const world = label.getWorldPosition(label.userData.world ??= new THREE.Vector3());
       const scale = THREE.MathUtils.clamp(Math.hypot(world.x - this.player.pos.x, world.z - this.player.pos.z) / 4, 0.2, 1);
       label.scale.set(2.4 * scale, 0.3 * scale, 1);
+      // A name right at your eyes covers the view: let it go until you step back.
+      label.visible = Math.hypot(world.x - this.player.pos.x, world.z - this.player.pos.z) > 1.3;
     }
     if (!this.game.done && this.clock) {
       this.game.time += dt;

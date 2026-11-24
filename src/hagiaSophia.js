@@ -25,7 +25,7 @@ const PIER = 13;         // pier / colonnade line
 const AMBO = { x: 0, z: -3, r: 2.2, h: 2.6 };
 export const SOPHIA_SPAWN = { x: 0, z: 22.5 };
 const DOOR = { x: 0, z: 25.2 };
-const CANDLE_STAND = { x: -4.5, z: 15.5 };   // just inside the doors, on the left: a sand tray for candles
+const CANDLE_STAND = { x: -2.2, z: 21.3 };   // just inside the doors, on the left, clear of the standing crowd
 const HOMILY_KEY = 'pride-humility:homily';
 
 function canvasTex(w, h, draw, repeat = [1, 1]) {
@@ -405,7 +405,7 @@ export class HagiaSophia {
     this.lit = [];
     makeLabel(g, 'Candles', 0, 1.9, 0);
     this.scene.add(g);
-    this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5);
+    this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5); this.doorBeacon.scale.setScalar(2.2);
     this.candleBeacon = makeBeacon(g);
   }
   /** E at the stand: one more small flame in the sand. Lights the way to quiet, not to a reward. */

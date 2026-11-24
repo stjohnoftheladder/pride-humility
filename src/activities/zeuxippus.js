@@ -40,7 +40,7 @@ export default class ZeuxippusActivity extends SiteActivity {
       const p = new THREE.Mesh(post, stone); p.position.set(x, 0.45, 310.4);
       const w = new THREE.Mesh(wheel, new THREE.MeshLambertMaterial({ color })); w.position.set(x, 0.95, 310.4);
       group.add(p, w); site[role] = w;
-      targets.push({ name, role, x, z: 310.4, range: 1.2 });
+      targets.push({ name, role, x, z: 310.4, range: 1.6 });
       this.label(group, name, x, 1.5, 310.4 - 0.1);
     }
     targets.push({ name: 'The basin', role: 'basin', x: BASIN.x, z: BASIN.z, range: 2 });
@@ -79,7 +79,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (code === 'KeyE' && target.role === 'stack' && !g.carrying) { g.carrying = true; }
     else if (code === 'KeyE' && target.role === 'tile' && g.carrying) {
       g.carrying = false; g.covered[target.index] = true; s.mats[target.index].visible = true; target.ref.hidden = true;
-    } else if (code === 'KeyE' && target.role === 'visitor' && !g.walking) {
+    } else if ((code === 'KeyE' || code === 'KeyH') && target.role === 'visitor' && !g.walking) {
       if (!this.safe()) { g.wobble = 1; this.hud.message('Anastasia steps toward the shining tiles, sways, and sits back down. “One fall at my age ends my bathing.”', 6500); }
       else if (!this.comfortable()) this.hud.message(`Anastasia watches the basin. “${g.warmth > BAND[1] ? 'That steam would scald me.' : 'That water is too cold for my joints.'}”`, 6000);
       else { g.walking = true; this.hud.message('Anastasia rises and crosses on the mats, one careful step at a time.', 6000); }
@@ -94,7 +94,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (!g.done) {
       if (g.flow === 'warm') g.warmth = Math.min(1, g.warmth + dt * 0.22);
       else if (g.flow === 'cool') g.warmth = Math.max(0, g.warmth - dt * 0.22);
-      else g.warmth = Math.max(0.15, g.warmth - dt * 0.006);   // the basin slowly cools
+      else g.warmth = Math.max(0.15, g.warmth - dt * 0.002);   // the basin slowly cools
       if (g.walking) {
         g.along = Math.min(1, g.along + dt * 1.4 / (BENCH.x - BASIN.x - 1.6));
         this.place(s.visitor, BENCH.x - g.along * (BENCH.x - BASIN.x - 1.6), Z);
@@ -122,7 +122,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     const g = this.game, w = Math.round(g.warmth * 100);
     const feel = g.warmth > BAND[1] ? 'steaming' : g.warmth >= BAND[0] ? 'comfortable' : 'cold';
     const bar = Array.from({ length: 10 }, (_, i) => (i / 10 >= BAND[0] && i / 10 < BAND[1] ? (i < g.warmth * 10 ? '▰' : '▱') : (i < g.warmth * 10 ? '■' : '□'))).join('');
-    return `Basin ${bar} ${w}° (${feel}, comfortable ${BAND[0] * 100}–${BAND[1] * 100}) · wet tiles covered ${g.covered.filter(Boolean).length}/${WET.length}${g.carrying ? ' · carrying a mat' : ''}`;
+    return `Basin ${bar} ${w}° (${feel}, comfortable ${BAND[0] * 100}–${BAND[1] * 100}) · attendant drains it in ${Math.max(0, Math.ceil(CLOSING - g.time))}s · wet tiles covered ${g.covered.filter(Boolean).length}/${WET.length}${g.carrying ? ' · carrying a mat' : ''}`;
   }
   prompt(target) {
     const g = this.game;
@@ -135,7 +135,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (target.role === 'warm' || target.role === 'cool') return `${target.name} · Hold Space to run it`;
     if (target.role === 'stack') return g.carrying ? 'You are carrying a mat' : 'E · Take a bath mat';
     if (target.role === 'tile') return g.carrying ? 'E · Lay the mat on the wet tile' : 'Wet tile · fetch a mat from the stack';
-    if (target.role === 'visitor') return g.walking ? 'Anastasia is crossing' : 'E · Offer Anastasia the basin';
+    if (target.role === 'visitor') return g.walking ? 'Anastasia is crossing' : '[1] Offer Anastasia the basin';
     if (target.role === 'basin') return g.walking ? 'The basin is ready for Anastasia' : '[2] Take the basin for yourself';
     return '';
   }
