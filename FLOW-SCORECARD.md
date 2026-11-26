@@ -305,3 +305,139 @@ in some games the proud choice was a button while the humble one was not.
 2. Keep Photeine marked until she is helped. Raises Middle.
 3. Point to the clerk at "Your turn". Raises Friendliness.
 
+
+## Round 2 (partial, 2026-11-26)
+
+Groups B and D only; groups A and C had not reported when the session paused.
+
+### Forum witnesses (`?play=forumConstantine`) · flow round 2 · overall 6.0
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 6 | 6 | 4 | 7 |
+
+**Beat sheet**
+- **Beginning:** The intro names the place, the accusation and the plan ("hear the witnesses, look behind the stall, decide at Leontios: explain, or accuse"); "Next: hear Menas (gold marker)"; no clock. No cue for which way to walk.
+- **Middle:** "n/4 accounts inspected" ticks; the 1/2 buttons at Leontios make the choice a visible moment ("I do not yet know…" for an early 1). The footer kept "E · Hear Menas" after he was heard. I lost the stall's marker behind pillars and used one assist.
+- **End:** Humble: "(+3 grace)" and a fig, as text; the camera faced a pillar. Proud: "The crowd applauds your certainty. Menas protests the accusation." Replay: "Practice: meters unchanged (your first finish here was humble)", which is clear.
+
+- **Friendliness (4):** No direction cue among walls and pillars.
+- **Feedback (7):** Counter, hint and buttons are clear; E answers at once.
+
+**Top 3 fixes**
+1. An arrow toward the next target. Raises Beginning and Friendliness.
+2. Change the prompt once a witness is heard. Raises Middle and Feedback.
+3. A line on what accusing cost Menas. Raises End.
+
+### Pantokrator hospital (`?play=pantokrator`) · flow round 2 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 7 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** Very clear: the intro, the table, the beds and Theophano with a marker in the first view; "Ask Theophano what each patient needs (gold marker)"; no clock.
+- **Middle:** The tray line is the progress bar; the cup rides on the tray; a spill is a clear failure and recovery; the wrong item gets the patient's need line. The credit choice shows as two buttons.
+- **End:** Humble: "Gennadios and Maria were cared for first. Nikolaos thanks Theophano too… (+2 grace)". Proud: "Nikolaos praises you. Theophano says nothing and gathers her bowls." Walking out gave "You walk out of The Pantokrator Monastery with the work unfinished" after a small edge warning.
+
+- **Friendliness (6):** The court edge is close to the table; turning overshoots.
+- **Feedback (8):** Tones, the visible tray, status updates and per-patient lines.
+
+**Top 3 fixes**
+1. Ask before walking out of the court. Raises End and Friendliness.
+2. Face Nikolaos and Theophano at the end. Raises End.
+3. Make serving the patron first visible. Raises Middle.
+
+### Stoudios scriptorium (`?play=stoudios`) · flow round 2 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 8 | 6 | 7 |
+
+**Beat sheet**
+- **Beginning:** "Copy the exemplar onto the page. Lay each stroke as the ring closes on its start." and "Walk to your page at the gold marker"; the clock waits for the strokes. The page sits low, partly behind the HUD.
+- **Middle:** "Strokes n/8 · wavering n", the quill row with NOW, "Too late / Too early" calls. The blot arrives with a sound and two buttons: "Call Brother Ioannikios to see the blot" / "Gild over the blot", with a countdown. Choosing 1 brings his line, then Space lifts the ink.
+- **End:** Humble: "This is the honest part of the page… 16 strokes wavered… (+2 grace)". Proud: "Under the gold, the blot remains, and only you know it." Failure: "The ink dried over the blot. The page is spoiled…".
+
+- **Friendliness (6):** The page is hard to see; presenting needs several short walks.
+- **Feedback (7):** Every Space gets a call and a tone; the blot has its own sound.
+
+**Top 3 fixes**
+1. Show the page larger. Raises Middle and Feedback.
+2. Pause the blot countdown while the choice is open. Raises Friendliness.
+3. Make wavering visible at the end. Raises End.
+
+### Hagia Eirene choir (`?play=hagiaEirene`) · flow round 2 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 8 | 7 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** "Listen once. Then sing with Romanos, and rest while Kassia answers." and "Stand in your place and press E to begin · 2 sings out louder, and turns heads"; the clock waits for E. "Turns heads" sounds like a reward.
+- **Middle:** "Listening", then "Phrase 1/3", the row with the current beat, "REST: Kassia sings" or "sing with Romanos", and calls ("In time", "Early", "Late", "Over Kassia! Her lamp gutters").
+- **End:** Humble: "The three voices resolve together… (+2 grace)". Proud: "Heads turn toward your voice. Kassia falls silent…". Failure: "The phrase fell apart…", without saying what went wrong.
+
+- **Friendliness (6):** The singers sit at the screen edges and the lamp swell covers the view.
+- **Feedback (8):** Sound per tap, lamp swell and color, calls and the row answer at once.
+
+**Top 3 fixes**
+1. Center the singers and shrink the lamp swell. Raises Friendliness and End.
+2. Say what "sing out" costs. Raises Beginning and Middle.
+3. Say on the failure what went wrong. Raises End.
+### Milion route board (`?play=milion`) · flow round 2 · overall 7.6
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 8 | 7 | 7 | 8 |
+
+**Beat sheet**
+- **Beginning:** The banner, 0/3, the pointer, the first traveler's wish and a 120 s clock that waits until the first E or Space; the gold marker is visible.
+- **Middle:** "n/3 on their way" and the live pointer readout; "E turn the pointer, Space point X toward Y". The widow's uncarved request asks you to consult Zosimos or point anyway; his answer fixes it. A wrong point says "Watch: he will come back to ask again" and he does. Right versus wrong is not clear until the traveler arrives.
+- **End:** Humble: "(+2 grace)", Zosimos's chalk and the pilgrim's thanks. Proud: "sets off north on your word. Zosimos watches, unsure". Timeout: "The square empties…" with no warning before it.
+
+- **Friendliness (7):** Four keys on screen; walking between board and porter; labels cut off at the edges.
+- **Feedback (8):** Every E and Space answered within half a second; no silent press.
+
+**Top 3 fixes**
+1. Show right or wrong as soon as Space is pressed. Raises Middle and Feedback.
+2. Face the board after Space and after retry. Raises Friendliness.
+3. Warn 15 s before the clock runs out. Raises End.
+
+### Augustaion procession (`?play=augustaion`) · flow round 2 · overall 6.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 6 | 7 | 6 | 5 | 7 |
+
+**Beat sheet**
+- **Beginning:** Sergios, the crowd and "open a way through the crowd and keep the group together"; distance, together, lane cleared and the next blocker with a marker. "2 Push through" shows from the first moment at the same weight as the humble action.
+- **Middle:** Each asked blocker "steps back with a nod" and the lane count rises; the push pill states its cost ("the slow walkers fall behind"), and "together" falls on the proud path. The view often wedged against the colonnade.
+- **End:** Humble: "reaches the palace together. Gerontios takes your arm… (+2 grace)". Proud: "You arrive first… Gerontios and Sophronia are still far behind (+3 pride)". Walking on past the palace left the court with "You walk out of The Augustaion with the work unfinished" and no ending (twice).
+
+- **Friendliness (5):** Wall-blocked views; walking past the palace exits.
+- **Feedback (7):** Every E answers with a line and a counter.
+
+**Top 3 fixes**
+1. End the game at the palace gate when you arrive first. Raises End.
+2. Keep the view on the lane. Raises Friendliness.
+3. A failure when the group falls apart. Raises Middle.
+
+### Chalke petition (`?play=chalke`) · flow round 2 · overall 6.4
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 6 | 7 | 7 | 5 | 7 |
+
+**Beat sheet**
+- **Beginning:** The queue and "You carry a sealed petition. While you wait, hear the people ahead of you: one of them cannot write…". The first actions shown were "E ask the clerk" (which only says "Wait your turn") and "2 Claim a connection".
+- **Middle:** Each person's story plays on E; "1 Help her state her request" is a clear moment; ignoring her gives "The clerk calls past Photeine. She steps out of line, still holding her request." The queue moves on its own, so I heard 3 of 5.
+- **End:** Humble: "The clerk breaks your seal and reads both requests. He calls Photeine back to the gate." Proud: 2 ended it in 0.6 s, naming Photeine to a player who had not met her. Unhelped: "Photeine walks away… no one spoke for her."
+
+- **Friendliness (5):** The clerk's position was unclear at your turn.
+- **Feedback (7):** Each E and 1 gave a clear line and a HUD change; the queue moved visibly.
+
+**Top 3 fixes**
+1. Mark the clerk at your turn. Raises Friendliness and End.
+2. Offer "2 Claim a connection" only once you have heard someone. Raises Beginning and Middle.
+3. Slow the queue while you listen. Raises Middle.

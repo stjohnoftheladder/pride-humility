@@ -218,6 +218,10 @@ export class SiteActivity {
     if (!this.game.done && this.clock && !this.holdClock?.()) {
       this.game.time += dt;
       if (this.timeLimit && this.game.time >= this.timeLimit) this.finish('unfinished', this.timeoutText());
+      else if (this.timeLimit && !this.game.warned && this.timeLimit - this.game.time <= 15) {
+        this.game.warned = true;
+        this.hud.message('Fifteen seconds left.', 2500); this.audio?._t(523, 0.2, 'triangle', 0.06);
+      }
     }
     const target = this.nearest();
     this.tick(dt, target);

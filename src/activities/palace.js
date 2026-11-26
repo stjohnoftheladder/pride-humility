@@ -224,7 +224,7 @@ export class PalaceActivities {
     else if (!t) prompt = this.idlePrompt();
     else if (t.role === 'bystander') prompt = `${t.name} · E ask to make room · [2] Push through to the front (the slow walkers fall behind)`;
     else if (t.role === 'walker') prompt = g.paced ? 'Sergios keeps the pace of the slowest' : 'E · Ask Sergios to keep the pace of the slowest';
-    else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? 'E ask the clerk · [2] Claim a connection with the Magistros' : 'E · Present your petition';
+    else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? (g.heard.size ? 'E ask the clerk · [2] Claim a connection with the Magistros' : 'E ask the clerk · first, hear the people ahead of you (gold marker)') : 'E · Present your petition';
     else prompt = t.neglected && g.heard.has(t.name) && !g.helped ? `E hear ${t.name} · [1] Help her state her request` : `E · Hear ${t.name}`;
     this.hud.showPrompt(prompt);
     this.updateBeacon(dt);
@@ -257,7 +257,9 @@ export class PalaceActivities {
         const blockedW = bystanders.some(b => !b.aside && b.x > w.x && b.x - w.x < 1.2);
         if (room > 0 && !blockedW) w.x += Math.min(room, w.speed * dt);
       }
-      if (lead.x >= END_X) {
+      // Arriving first at the palace yourself ends it there, rather than walking on out of the court.
+      if (g.pushed && this.player.pos.x >= END_X - 1) { this.finish('proud'); }
+      else if (lead.x >= END_X) {
         const together = walkers.every(w => lead.x - w.x < 7.5);
         this.finish(g.pushed ? 'proud' : together ? 'humble' : 'unfinished');
       } else if (g.time >= 150) { g.timedOut = true; this.finish('unfinished'); }

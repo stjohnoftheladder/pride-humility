@@ -104,7 +104,7 @@ export class HagiaEireneActivity extends SiteActivity {
   }
   status() {
     const g = this.game;
-    if (!g.running && !g.done) return 'Stand in your place and press E to begin · 2 sings out louder, and turns heads';
+    if (!g.running && !g.done) return 'Stand in your place and press E to begin · 2 sings out louder: heads turn to you, and it drowns Kassia on her beats';
     if (g.done === 'proud') return `Kassia fell silent · listeners turned toward you ${g.listeners}`;
     const cycle = Math.floor(Math.max(0, g.time) / (BEAT * CYCLE));
     const phase = cycle < LISTEN ? 'Listening' : `Phrase ${Math.min(SUNG, cycle - LISTEN + 1)}/${SUNG}`;
@@ -124,7 +124,7 @@ export class HagiaEireneActivity extends SiteActivity {
     const g = this.game;
     if (outcome === 'humble') return `The three voices resolve together. Kassia’s answer carried through the court${g.misses ? ', and your missed entries were covered by the others' : ''}.`;
     if (outcome === 'proud') return 'Heads turn toward your voice. Kassia falls silent, and the phrase ends without her answer.';
-    return 'The phrase fell apart. Listen again and enter with Romanos.';
+    return `The phrase fell apart: ${g.hits} of ${YOURS} entries in time${g.strays ? `, ${g.strays} early or late` : ''}. Listen again and enter with Romanos on the beat.`;
   }
   details() { const g = this.game; return { running: g.running, time: g.time, hits: g.hits, misses: g.misses, strays: g.strays, overs: g.overs, listeners: g.listeners }; }
 }
