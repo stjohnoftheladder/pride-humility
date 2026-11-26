@@ -12,7 +12,7 @@ const LANES = [[14, 280], [20, 281], [26, 280], [32, 281], [14, 296], [20, 295],
 
 export default class CisternActivity extends SiteActivity {
   constructor(options) {
-    super(options, { room: 'The Basilica Cistern', title: 'THE LAMP IN THE CISTERN',
+    super(options, { room: 'The Basilica Cistern', title: 'THE LAMP IN THE CISTERN', waitForStart: true,
       controls: 'WASD walk · E call / share the lamp · 2 claim at the exit · Q / Esc leave · R retry' });
     this.scene = this.level.scene;
   }
@@ -107,7 +107,7 @@ export default class CisternActivity extends SiteActivity {
     s.light.position.copy(s.lamp.position).setY(1.6);
     s.light.intensity = g.oil > 0 ? 6 + 10 * Math.min(1, g.oil / 20) + Math.sin(g.time * 13) * 0.6 : 0;
     if (!g.done) {
-      g.oil = Math.max(0, g.oil - dt);
+      if (g.started) g.oil = Math.max(0, g.oil - dt);   // the lamp burns from your first step, not while you read
       if (!g.found) {
         // The echo: a ripple on the water every few seconds, and whether it grew louder.
         g.echo += dt;

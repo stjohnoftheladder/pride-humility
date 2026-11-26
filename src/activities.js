@@ -157,6 +157,7 @@ export class LocationActivities {
     this.player.onKey(e, down);
     if (!this.inArea()) { this.close({ walkingAway: true }); return; }
     this.keys[e.code] = down;
+    if (down && this.game && ['KeyW','KeyA','KeyS','KeyD','KeyE','Space','Digit1','Digit2','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) this.game.started = true;   // the clock waits for the first action
     if (['Space','KeyE','KeyF','KeyH','KeyQ','KeyR','Escape'].includes(e.code)) e.preventDefault();
     if (!down || e.repeat) return;
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
@@ -200,7 +201,8 @@ export class LocationActivities {
     if (this.active.id === 'aqueduct') {
       const pressure = (Math.sin(g.time * 1.8)+1)/2;
       if (!g.done) {
-        g.time += dt; g.selected = target?.role === 'gate' ? target.index : -1;
+        if (g.started) g.time += dt;
+        g.selected = target?.role === 'gate' ? target.index : -1;
         if (this.keys.Space && g.selected >= 0 && g.filled[g.selected] < 18) {
           const amount = Math.min(g.water, dt*4, (18-g.filled[g.selected])/0.55);
           g.water -= amount; g.filled[g.selected] = Math.min(18, g.filled[g.selected]+amount*(pressure>0.3&&pressure<0.8?1:g.advice?0.8:0.55));

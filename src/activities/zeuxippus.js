@@ -13,7 +13,7 @@ const COLD = new THREE.Color(0x3f7fb0), HOT = new THREE.Color(0xd0704a);
 
 export default class ZeuxippusActivity extends SiteActivity {
   constructor(options) {
-    super(options, { room: 'The Baths of Zeuxippus', title: 'THE WARM BASIN',
+    super(options, { room: 'The Baths of Zeuxippus', title: 'THE WARM BASIN', waitForStart: true,
       controls: 'WASD walk · hold Space at a tap · E mats / tiles / Anastasia · 2 take the basin · Q / Esc leave · R retry' });
   }
   build(group, site) {

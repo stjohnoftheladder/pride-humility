@@ -49,7 +49,7 @@ export const RACE_RESULTS = {
     pride: 3,
   },
   helped: {
-    title: 'THE RACE NOT FINISHED',
+    title: 'A GREEN STOPPED FOR A BLUE',
     text: () => 'You rein in the Greens’ horses beside the wreck and climb down into the sand. The stands howl: a Green has stopped for a Blue. The driver’s leg is broken, but he is alive, and he grips your hand while the other chariots thunder past and the race goes on without you both.',
     verse: '“If anyone would be first, he must be last of all and servant of all.” – Mark 9:35',
     grace: 5, flag: 'helpedCharioteer',

@@ -187,6 +187,8 @@ export class SiteActivity {
     this.player.onKey(e, down);
     if (!this.inArea()) { this.close({ walkingAway: true }); return; }
     this.keys[e.code] = down;
+    // The first real action starts the clock in games that wait for it (waitForStart).
+    if (down && this.game && ['KeyW','KeyA','KeyS','KeyD','KeyE','Space','Digit1','Digit2','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) this.game.started = true;
     if (KEYS.includes(e.code)) e.preventDefault?.();
     if (!down || e.repeat) return;
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
@@ -215,7 +217,7 @@ export class SiteActivity {
       label.visible = Math.hypot(world.x - this.player.pos.x, world.z - this.player.pos.z) > 1.3;
     }
     // holdClock() lets a game keep its clock still until the player begins.
-    if (!this.game.done && this.clock && !this.holdClock?.()) {
+    if (!this.game.done && this.clock && !this.holdClock?.() && !(this.waitForStart && !this.game.started)) {
       this.game.time += dt;
       if (this.timeLimit && this.game.time >= this.timeLimit) this.finish('unfinished', this.timeoutText());
       else if (this.timeLimit && !this.game.warned && this.timeLimit - this.game.time <= 15) {

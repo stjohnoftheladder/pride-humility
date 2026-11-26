@@ -261,7 +261,14 @@ async function boot() {
     hud.setRoom(roomLabel());
     audio.startAmbient();
     if (sophiaArrival) { sophiaArrival = false; morning.arrive(); }
-    else if (sophiaViaLink) hud.message(sophiaHeardAll ? 'You step out of Hagia Sophia with the homily still in your ears.' : 'You step out of Hagia Sophia before the homily ends.', 5000);
+    else if (sophiaViaLink) {
+      const lit = sophia.lit?.length ?? 0, candles = lit ? ` You lit ${lit === 1 ? 'a candle' : `${lit} candles`} in the sand.` : '';
+      state = 'ending'; player.clearKeys(); player.unlock();
+      hud.showEnding(sophiaHeardAll ? 'THE WORD RECEIVED' : 'STEPPED OUT EARLY',
+        sophiaHeardAll ? `You stood with the congregation while St. John Chrysostom preached, and heard him to the end.${candles} The doors open onto the city again.`
+          : `You left Hagia Sophia while St. John Chrysostom was still preaching.${candles} He will preach again on your next visit.`,
+        '“Blessed are those who hear the word of God and keep it.” – Luke 11:28', true);
+    }
     sophiaViaLink = false;
   }
   const harbourCart = new HarbourCart({ level, player, camera, branch, hud,

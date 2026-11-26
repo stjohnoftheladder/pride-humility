@@ -858,7 +858,7 @@ async function runInteractionRegressions(browser) {
       && raceRun.driving.speed > 4 && raceRun.driving.progress > 1 && !raceRun.off.idleBlocking,
     JSON.stringify({ prompt: raceRun.prompt, started: raceRun.started, off: raceRun.off.phase, driving: raceRun.driving }));
   check('race: stopping for the wrecked Blue ends the race with grace, once',
-    raceRun.helped.state === 'raceResult' && raceRun.helped.title === 'THE RACE NOT FINISHED'
+    raceRun.helped.state === 'raceResult' && raceRun.helped.title === 'A GREEN STOPPED FOR A BLUE'
       && raceRun.helped.grace === 5 && raceRun.helped.pride === 0 && raceRun.helped.flag
       && raceRun.home.state === 'explore' && raceRun.home.snap.phase === 'idle' && raceRun.home.snap.idleBlocking,
     JSON.stringify({ helped: raceRun.helped, home: raceRun.home.state, phase: raceRun.home.snap.phase }));

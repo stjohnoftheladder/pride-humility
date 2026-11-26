@@ -74,12 +74,12 @@ export default class MosaicPeristyle extends SiteActivity {
       border: 0, loose: -1, press: 0, repaired: false, last: -1 };
   }
   intro() { return 'Kosmas: “Set the eight tiles around the medallion. Melania sets the border.” Match each gold quarter to the red line on the bed.'; }
-  timeoutText() { return 'The mortar sets before the floor is finished. Try again.'; }
+  timeoutText() { return `The mortar sets with ${this.aligned()} of ${PIECES.length} of your tiles meeting the red line. Try again.`; }
   get focus() { return CENTER; }
   goal() {
     const g = this.game, p = this.player.pos;
     if (this.complete() && !g.repaired) return PIECES[g.loose];
-    if (this.complete()) return g.border >= BORDER.length ? this.master : null;
+    if (this.complete()) return this.master;
     const open = PIECES.filter((piece, i) => g.rotation[i] !== piece.target);
     return open.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b), open[0]) ?? null;
   }
