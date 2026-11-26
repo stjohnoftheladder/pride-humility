@@ -14,23 +14,23 @@ Played on rainbow's GPU through `tools/critic/session.mjs --gpu`.
 
 ## Summary
 
-| Game | Link | Baseline |
-| --- | --- | --- |
-| Hippodrome chariot race | `?hippodrome` | 7.2 |
-| Hagia Sophia homily | `?sophia` | 6.2 |
-| Harbour grain cart | `?play=harbour` | 6.4 |
-| Aqueduct water gates | `?play=aqueduct` | 5.0 |
-| Forum witnesses | `?play=forumConstantine` | 6.0 |
-| Pantokrator hospital | `?play=pantokrator` | 7.4 |
-| Stoudios scriptorium | `?play=stoudios` | 6.6 |
-| Hagia Eirene choir | `?play=hagiaEirene` | 7.0 |
-| Basilica Cistern lamp | `?play=cistern` | 6.0 |
-| Baths of Zeuxippus | `?play=zeuxippus` | 6.4 |
-| Mosaic Peristyle | `?play=mosaicPeristyle` | 6.8 |
-| Milion route board | `?play=milion` | 6.4 |
-| Augustaion procession | `?play=augustaion` | 6.0 |
-| Chalke petition | `?play=chalke` | 7.0 |
-| **Mean** | | **6.5** |
+| Game | Link | Baseline | Round 2 | Round 3 |
+| --- | --- | --- | --- | --- |
+| Hippodrome chariot race | `?hippodrome` | 7.2 | 6.4 | 7.2 |
+| Hagia Sophia homily | `?sophia` | 6.2 | 5.2 | 7.0 |
+| Harbour grain cart | `?play=harbour` | 6.4 | 6.6 | 4.8 |
+| Aqueduct water gates | `?play=aqueduct` | 5.0 | 5.0 | 5.6 |
+| Forum witnesses | `?play=forumConstantine` | 6.0 | 6.0 | 6.8 |
+| Pantokrator hospital | `?play=pantokrator` | 7.4 | 7.2 | 7.4 |
+| Stoudios scriptorium | `?play=stoudios` | 6.6 | 7.2 | 7.2 |
+| Hagia Eirene choir | `?play=hagiaEirene` | 7.0 | 7.2 | 7.6 |
+| Basilica Cistern lamp | `?play=cistern` | 6.0 | 6.2 | 5.8 |
+| Baths of Zeuxippus | `?play=zeuxippus` | 6.4 | 6.6 | 6.6 |
+| Mosaic Peristyle | `?play=mosaicPeristyle` | 6.8 | 7.6 | 6.8 |
+| Milion route board | `?play=milion` | 6.4 | 7.6 | 7.2 |
+| Augustaion procession | `?play=augustaion` | 6.0 | 6.2 | 7.0 |
+| Chalke petition | `?play=chalke` | 7.0 | 6.4 | 6.8 |
+| **Mean** | | **6.5** | **6.5** | **6.7** |
 
 ## Round 1: flow baseline (2026-11-26)
 
@@ -441,3 +441,274 @@ Round 2 means 6.5 (same as the baseline). Groups A and C scored: Hippodrome 6.4,
 1. Mark the clerk at your turn. Raises Friendliness and End.
 2. Offer "2 Claim a connection" only once you have heard someone. Raises Beginning and Middle.
 3. Slow the queue while you listen. Raises Middle.
+
+## Round 3 (2026-11-26)
+
+Fixes before this round: clocks wait for the first action (cistern oil, bath drain, aqueduct day, Milion); a card for a direct Hagia Sophia visit; the race's humble card renamed; the Mosaic marker moves to Kosmas and a timeout counts the tiles; Augustaion ends at the palace gate; Chalke offers 2 only after a hearing; a 15-second warning. Since this round (unscored): only 2 (sing out) counts as pride at Hagia Eirene; E and 1/2 on the Forum controls line; Pantokrator points to Nikolaos beside a served patient; "step back to your page" at Stoudios; Sergios named in the Augustaion opening and a falling-apart warning; a bell at your Chalke turn.
+
+### Hippodrome chariot race (`?hippodrome`) · flow round 3 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 8 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** Place, goal ("seven laps, spina on your left") and stakes in one card; "THE MAPPA FALLS IN 2" is a clear start moment. The key line is cramped, and "SHIFT · lash Q Q · step down" reads as if Q were the lash.
+- **Middle:** Lap n/7, position and the faction order; the lash bar and "NAUFRAGIUM!" carry the drama. "Rein in now (S) to stop for him, or race on" names the choice but is easy to miss. The wrong-way hint flipped between left and right; the grooms put you back.
+- **End:** Humble: "A GREEN STOPPED FOR A BLUE" (+5 grace, ribbon, Mark 9:35). Proud: "THE DUST OF THE TRACK" (+3 pride, 20 gold, Ecclesiastes 1:2). Both clear. Q twice stepped down with only "You hand back the reins".
+
+- **Friendliness (6):** Q next to the lash hint; contradictory steering hints.
+- **Feedback (8):** Wrong-way text, the wreck line, lap banners and position all answer at once.
+
+**Top 3 fixes**
+1. Split the key hint into "Shift: lash" and "Q twice: leave". Raises Friendliness.
+2. A centered banner when the fallen driver is ahead. Raises Middle.
+3. A short card when you hand back the reins. Raises End.
+
+### Hagia Sophia homily (`?sophia`) · flow round 3 · overall 7.0
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 6 | 7 | 6 | 6 |
+
+**Beat sheet**
+- **Beginning:** Who is preaching, what to do (listen, light a candle on your left, leave by the doors behind you with E); the homily starts by itself. The markers were not in the first view.
+- **Middle:** The homily highlights as it is spoken, about 40 s. The candle answers with a line. No choice moment and no meter change.
+- **End:** Heard to the end: "THE WORD RECEIVED" (Luke 11:28) with working buttons. Early: "STEPPED OUT EARLY… He will preach again on your next visit." A slow second E repeated the confirm instead of leaving. Neither card shows a cost or gain; the old "homily has ended" line stayed up in the city.
+
+- **Friendliness (6):** The congregation blocks the view; the leave confirm window is short.
+- **Feedback (6):** Candle and exit answer in text; listening seems to count for nothing.
+
+**Top 3 fixes**
+1. Markers on the candles and doors in the first view. Raises Beginning.
+2. Clear the stale "homily has ended" line in the city. Raises End.
+3. A longer leave-confirm window. Raises Friendliness.
+
+### Harbour grain cart (`?play=harbour`) · flow round 3 · overall 4.8
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 4 | 5 | 3 | 5 |
+
+**Beat sheet**
+- **Beginning:** The goal, keys and first action are clear. The bell runs while you read; the title banner is cropped.
+- **Middle:** Grain, speed, ship distance with a direction word, and the bell. Gregorios's prompt appears when you are already on top of him. The cart jammed 15-18 paces from the ship against the quay edge, bollards and barrels in all four tries.
+- **End:** Never delivered. Timeout: "The bell rings before your delivery. Try again; the meters are unchanged." as one line, with no reason.
+
+- **Friendliness (3):** The cart wedges with no hint where the open lane is.
+- **Feedback (5):** The numbers update; stuck versus free shows only in speed.
+
+**Top 3 fixes**
+1. Fix the quay collisions near the ship and prompt "Hold S to back out" when stuck. Raises Friendliness and Middle.
+2. A guide line from the cart to the ship. Raises Middle.
+3. A timeout that says what happened. Raises End.
+
+### Aqueduct water gates (`?play=aqueduct`) · flow round 3 · overall 5.6
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 6 | 6 | 6 | 4 | 6 |
+
+**Beat sheet**
+- **Beginning:** The goal card is clear, with the gauge, reservoir, supplied n/3 and the clock. E at Eudokia answered "Nobody close enough"; the title banner is cropped.
+- **Middle:** Holding Space fills a gate and the counts move. It is not clear the needle matters. Lane positions did not match guesses; the fountain filled with no count of its own.
+- **End:** Proud: "The patron praises his fountain. Households still wait. (+4 pride)". Failure: "The reservoir ran short. Ask the keeper and try again." Humble not reached. Both one-line.
+
+- **Friendliness (4):** Hard to find gates and the keeper.
+- **Feedback (6):** Fills show in the numbers; the band text is readable.
+
+**Top 3 fixes**
+1. A ring and label on each gate and on Eudokia. Raises Beginning and Friendliness.
+2. Name the patron's fountain as a choice when it is opened. Raises Middle.
+3. Endings as cards. Raises End.
+
+### Forum witnesses (`?play=forumConstantine`) · flow round 3 · overall 6.8
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 6 | 7 | 5 | 7 |
+
+**Beat sheet**
+- **Beginning:** The square and the people in view with a marker over Menas; the opening gives the goal and the choice; "Next: hear Menas". The controls line lists WASD but not E.
+- **Middle:** "n/4 accounts inspected" and a new "Next:" line after each account. 1 and 2 pressed away from Leontios say nothing. Four assists to reach Anna, the stall and Leontios.
+- **End:** Humble: "You return the purse… +3 grace" as text. Proud: "The crowd applauds your certainty… the purse still lies behind the stall", fair and clear.
+
+- **Friendliness (5):** E not on the controls line; easy to lose the marker.
+- **Feedback (7):** Every E answered with text and a new hint.
+
+**Top 3 fixes**
+1. Put E on the controls line, and answer 1/2 away from Leontios. Raises Beginning and Friendliness.
+2. Help find Anna and the stall. Raises Middle.
+3. Show the people reacting at the end. Raises End.
+
+### Pantokrator hospital (`?play=pantokrator`) · flow round 3 · overall 7.4
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 8 | 7 | 8 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** The patients and the table in view; "Ask Theophano"; E on the controls line. A good start.
+- **Middle:** Needs fill in, steadiness shows, each patient answers. The credit choice shows both options. Standing by a served patient, the prompt said "E · Ask Lord Andronikos" instead of pointing to Nikolaos.
+- **End:** Humble: "Gennadios and Maria were cared for first… +2 grace". Proud: "Nikolaos praises you. Theophano says nothing and gathers her bowls. +3 pride". Text only; the people were out of view.
+
+- **Friendliness (6):** The stale patient prompt and an easy walk-out.
+- **Feedback (8):** Pickup, serve and wrong-need cases answered at once.
+
+**Top 3 fixes**
+1. Point to Nikolaos once all three are cared for, even beside a patient. Raises Middle.
+2. Larger item labels on the table. Raises Friendliness.
+3. Show the reaction at the end. Raises End.
+
+### Stoudios scriptorium (`?play=stoudios`) · flow round 3 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 8 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** The exemplar and desk in view; "Walk to your page at the gold marker"; the quill meter reads clearly at the desk; no clock until the first action.
+- **Middle:** "Strokes n/8" and a call per stroke; misses add "wavering" but do not stop progress. The blot brings both named choices and a countdown; 1 brings Ioannikios. A step off the desk hides the meter.
+- **End:** Humble: "This is the honest part of the page… 39 strokes wavered… +2 grace". Proud: "Under the gold, the blot remains, and only you know it." Both clear and fair.
+
+- **Friendliness (6):** A tight window and a small desk zone.
+- **Feedback (8):** Every Space gets a call; the wet-ink timer and tags.
+
+**Top 3 fixes**
+1. A larger ring readable from any angle. Raises Friendliness.
+2. Say "step back to your page" when off it. Raises Friendliness.
+3. A closing line pointing to Ioannikios after the last stroke. Raises End.
+
+### Hagia Eirene choir (`?play=hagiaEirene`) · flow round 3 · overall 7.6
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 9 | 7 | 8 | 7 | 7 |
+
+**Beat sheet**
+- **Beginning:** The best start of the four: both singers, your place, "Listen once. Then sing with Romanos, and rest while Kassia answers", and what 2 does and costs. The clock waits for E.
+- **Middle:** The beat cursor, "Phrase n/3", "REST: Kassia sings", "in time n/18". Mistimed Space taps on Kassia's beats counted as singing over her, so a timing slip ended proud.
+- **End:** Humble: "The three voices resolve together…". Proud: "Heads turn toward your voice. Kassia falls silent… +3 pride". Unfinished: "The phrase fell apart: 0 of 18 entries in time…". After R the view faced a wall.
+
+- **Friendliness (7):** Friendly listen cycle; a tight window, and slips read as pride.
+- **Feedback (7):** Each tap gets "In time", "Late" or "Over Kassia!"; lamps gutter.
+
+**Top 3 fixes**
+1. Count only 2 (sing out) as pride; a plain Space on her rest gets a gentle cue. Raises Middle and Friendliness.
+2. Face the singers again after R. Raises End.
+3. A slightly wider window. Raises Friendliness.
+
+### Basilica Cistern lamp (`?play=cistern`) · flow round 3 · overall 5.8
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 6 | 6 | 6 | 4 | 7 |
+
+**Beat sheet**
+- **Beginning:** The goal, the oil and the keys are named; a dark hall with nothing marked, so the first move is a guess. The nearness bar stayed at 1 of 10 for about 15 s of walking.
+- **Middle:** Nearness and the echo side worked once found; E called Theodoros and a second E shared the lamp. "Theodoros has lost your light. Go back to him", with a marker over him, explains the mistake. At the exit the choice is a real moment. The humble path ran out of oil 20 to 40 s short in five tries; pillars stopped me dead.
+- **End:** Failure: "The lamp gutters out. Ioannes brings a torch…", with R and Q. Proud (by assist): +3 pride, with the "lost your light" line still showing. Humble not reached.
+
+- **Friendliness (4):** Glare at walls, no sliding along pillars, a tight oil budget.
+- **Feedback (7):** The nearness bar, echo text and "lost your light" are good; 2 before finding him is silent.
+
+**Top 3 fixes**
+1. More oil, or a slower burn while sharing. Raises Friendliness and End.
+2. Cap the glare near walls. Raises Friendliness.
+3. Clear the status line at the end. Raises End.
+
+### Baths of Zeuxippus (`?play=zeuxippus`) · flow round 3 · overall 6.6
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 7 | 5 | 7 |
+
+**Beat sheet**
+- **Beginning:** Anastasia on her bench, a marker on the mat stack, "Cover the wet tiles first"; the clock waits for the first move.
+- **Middle:** "wet tiles covered n/3", the basin bar with its band, "drains in N s"; the marker moves to the next target; mistakes are explained. Space at the cool tap while cold did nothing and said nothing.
+- **End:** Humble: Anastasia crosses on the mats and lowers herself into the water, "+2 grace", a flask of oil. Failure: "The attendant drains the basin…". Proud not reached (2 away from the basin is silent).
+
+- **Friendliness (5):** The taps sit close together and look alike; tight reach.
+- **Feedback (7):** Strong prompts and counters; 2 away from the basin is silent.
+
+**Top 3 fixes**
+1. Label and separate the taps. Raises Friendliness.
+2. Answer 2 away from the basin. Raises Feedback.
+3. Make the next wet tile glow. Raises Friendliness.
+
+### Mosaic Peristyle (`?play=mosaicPeristyle`) · flow round 3 · overall 6.8
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 8 | 5 | 7 |
+
+**Beat sheet**
+- **Beginning:** Kosmas's line says what to do; a marker over the first tile and E named. The mortar clock and Melania's border start while you read.
+- **Middle:** The counters show progress; "The tile turns. 3 more turns to meet the red line" and "Gold meets the red line. 1 of 8 set." are great feedback. The rocking tile is a good twist, and both final options are named. Stuck at 7/8 once when the marker seemed to vanish.
+- **End:** Failure: "The mortar sets with 7 of 8 of your tiles meeting the red line." Humble: "One floor, two hands", +2 grace. Proud not reached.
+
+- **Friendliness (5):** Hard to tell which tile is left; standing between tiles gives the neighbor's message.
+- **Feedback (7):** Good, except the vanishing marker.
+
+**Top 3 fixes**
+1. Mark set tiles and keep the marker on the last one. Raises Middle and Friendliness.
+2. Say where the next tile is when E hits a set one. Raises Friendliness.
+3. Show Melania reacting at the end. Raises End.
+
+### Milion route board (`?play=milion`) · flow round 3 · overall 7.2
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 8 | 6 | 8 |
+
+**Beat sheet**
+- **Beginning:** The goal at once, the first traveler's wish and a gold marker; the clock waited for the first input. The board and pointer are barely in view, and labels crop at the screen edges.
+- **Middle:** "n/3 on their way", a line per arrival, and the action named in the HUD. The widow's uncarved request becomes a noticed choice ("Ask Zosimos, or press Space again to point anyway"). E beside Zosimos still turned the board.
+- **End:** Humble: "All three found their way… (+2 grace)", Zosimos's chalk, the pilgrim's thanks. Proud: "Widow sets off north on your word. Zosimos watches, unsure", with a clear replay note. Timeout: "The square empties…". All three clear.
+
+- **Friendliness (6):** An awkward first view; E near Zosimos turns the board instead.
+- **Feedback (8):** Each E and Space answered within 0.4 s.
+
+**Top 3 fixes**
+1. Let E ask Zosimos whenever he is the nearer of the two. Raises Friendliness and Middle.
+2. Keep the board and its labels in view. Raises Beginning.
+3. Pause the clock outside the square. Raises Friendliness.
+
+### Augustaion procession (`?play=augustaion`) · flow round 3 · overall 7.0
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 7 | 8 | 5 | 8 |
+
+**Beat sheet**
+- **Beginning:** "A small procession crosses the square to the palace. Open a way through the crowd and keep the group together" with distance, together, lane cleared and the next blocker. The procession moves while you read.
+- **Middle:** Both options named at each blocker ("E ask to make room" / "2 Push through to the front (the slow walkers fall behind)"); the Sergios ask appears after the first blocker. Falling apart shows only in "together n/6".
+- **End:** Proud: "You arrive first, at the front… (+3 pride)". Failure: "The cross arrives, but some of the group were left behind." Humble: "reaches the palace together. Gerontios takes your arm for the last step", with a clear replay note. About 35 s of waiting before the end.
+
+- **Friendliness (5):** A short window to reach Sergios in a moving group.
+- **Feedback (8):** Every E and 2 answered with a line and a state change.
+
+**Top 3 fixes**
+1. Hold the procession until the first action, and name Sergios in the opening. Raises Beginning and Friendliness.
+2. A warning when the group falls behind. Raises Feedback and Middle.
+3. Something to do during the walk. Raises Middle.
+
+### Chalke petition (`?play=chalke`) · flow round 3 · overall 6.8
+
+| Beginning | Middle | End | Friendliness | Feedback |
+| --- | --- | --- | --- | --- |
+| 7 | 6 | 8 | 5 | 8 |
+
+**Beat sheet**
+- **Beginning:** The queue and gate in view; the opening names the widow who cannot write, and "E ask the clerk, first hear the people ahead of you". The queue advances on its own.
+- **Middle:** "n ahead · n/5 heard"; each E hears the next person. At Photeine, "1 Help her state her request", then the clerk's "2 Claim a connection", both named plainly. Easy to walk past the queue or miss the clerk.
+- **End:** Humble: "The clerk breaks your seal and reads both requests. He calls Photeine back to the gate (+2 grace)". Proud: "Your petition is taken first. Behind you, Photeine folds her request away." Unhelped: "Photeine walks away… no one spoke for her." No nudge when you idle at "Your turn".
+
+- **Friendliness (5):** Tight reach both ways along the queue.
+- **Feedback (8):** Each press answered within 0.5 s; 2 with no choice offered is silent.
+
+**Top 3 fixes**
+1. Mark Photeine from the start. Raises Friendliness and Middle.
+2. Widen the reach along the queue. Raises Friendliness.
+3. A bell and a nudge at "Your turn". Raises End.
+

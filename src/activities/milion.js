@@ -61,7 +61,7 @@ export default class Milion extends SiteActivity {
   arrived() { return this.game.travelers.filter(t => ['arrived', 'thanking', 'thanked'].includes(t.state)).length; }
   /** The square's clock waits until you first use the board or ask Zosimos. */
   holdClock() { return !this.game.started; }
-  near() { return this.nearest(1.9, [{ role: 'board', ...BOARD }, { role: 'porter', ...PORTER }]); }
+  near() { return this.nearest(2.4, [{ role: 'board', ...BOARD }, { role: 'porter', ...PORTER }]); }
   act(code) {
     const g = this.game, t = this.near(), traveler = this.traveler();
     if (!t) { if (code === 'Space') this.hud.message('Walk back to the route board (gold marker) to point the way.', 2200); return; }

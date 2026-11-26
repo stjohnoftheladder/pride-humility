@@ -145,6 +145,7 @@ export class StoudiosActivity extends SiteActivity {
       const p = strokePhase(g.time), fill = Math.round(p * 10), now = onStroke(g.time);
       ring = ` · Quill ${'●'.repeat(Math.min(10, fill))}${'○'.repeat(Math.max(0, 10 - fill))} ${now ? 'NOW' : ''}`;
     }
+    if (!ring && !g.done && g.stroke < STROKES.length && !g.blot?.wet && g.stroke > 0) ring = ' · Step back to your page (gold marker) to keep writing';
     const call = g.call && g.time - g.call.at < 1 ? ` · ${g.call.text}` : '';
     return `Strokes ${Math.min(g.stroke, STROKES.length)}/${STROKES.length} · wavering ${g.wobbles}${blot}${ring}${call}`;
   }

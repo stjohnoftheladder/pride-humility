@@ -62,6 +62,12 @@ export class HagiaEireneActivity extends SiteActivity {
       g.call = { text: g.hit.has(index) ? 'Once per beat' : delta < 0 ? 'Early' : 'Late', at: g.time };
       return;
     }
+    if (part === 'kassia' && !loud) {
+      // A plain Space on her answer is a slip, not pride: only singing out (2) drowns her.
+      g.strays++; g.hit.add(index); g.glow.you = -1;
+      g.call = { text: 'Rest: Kassia sings this beat', at: g.time };
+      return;
+    }
     if (part === 'kassia') {
       g.call = { text: 'Over Kassia! Her lamp gutters', at: g.time };
       g.overs++; g.listeners += loud ? 3 : 2; g.drowned = 1.2; g.hit.add(index);

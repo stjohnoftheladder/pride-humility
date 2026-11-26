@@ -123,7 +123,7 @@ export async function testLandmarksA(browser, newPage, check) {
       if (index < 8 || Math.abs(delta) > 0.03 || sung.has(index)) continue;
       const part = PART[index % 8];
       if (mode === 'silent' || part === 'kassia' && mode !== 'proud') continue;
-      sung.add(index); g.key('Space');
+      sung.add(index); g.key(part === 'kassia' ? 'KeyF' : 'Space');   // only singing out (2) drowns Kassia
       if (part === 'kassia') { a.update(1 / 60); kassiaDark ||= a.lamps.kassia.material.opacity < 0.35; }
     }
     return { ...a.snapshot(), kassiaDark, grace: g.branch.grace, pride: g.branch.pride };

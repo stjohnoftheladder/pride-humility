@@ -132,6 +132,9 @@ export class LocationActivities {
     this.el.style.display = 'block'; this.el.querySelector('strong').textContent = def.id === 'aqueduct' ? 'THE WATER KEEPER' : 'THE PURSE IN THE SQUARE';
     this.hud.message(def.id === 'aqueduct' ? 'Fill the mill, hospital and homes. A patron wants his fountain filled first.' : 'The merchant accuses Menas, and the crowd wants a verdict. Hear the witnesses and look behind the stall, then decide at Leontios: explain, or accuse.', 7000);
     if (this.site.purse) this.site.purse.visible = true;
+    this.el.lastElementChild.textContent = def.id === 'aqueduct'
+      ? 'WASD walk · E ask the keeper · hold Space at a gate · Q / Esc leave · R retry'
+      : 'WASD walk · E hear / inspect · 1 / 2 decide at Leontios · Q / Esc leave · R retry';
     this.update(0);
   }
   inArea() {
@@ -176,6 +179,8 @@ export class LocationActivities {
       if (e.code === 'KeyE' && target.role === 'keeper') {
         this.game.advice = true; this.hud.message('Eudokia: “Open while the pressure sits between the marks. Each neighborhood needs eighteen measures.”', 6500);
       }
+    } else if ((e.code === 'KeyF' || e.code === 'KeyH') && target.role !== 'merchant') {
+      this.hud.message('Decide at Leontios the merchant: walk to him, then 1 or 2.', 2400);
     } else if (e.code === 'KeyE') {
       const index = ['merchant','porter','sweeper','purse'].indexOf(target.role);
       this.game.seen.add(`Digit${index+1}`); this.hud.message(TESTIMONY[index], 6500);

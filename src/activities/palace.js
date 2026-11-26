@@ -108,7 +108,7 @@ export class PalaceActivities {
     this.el.style.display = 'block';
     this.el.querySelector('strong').textContent = def.id === 'augustaion' ? 'THE PROCESSION' : 'THE SEALED PETITION';
     this.hud.message(def.id === 'augustaion'
-      ? 'A small procession crosses the square to the palace. Open a way through the crowd and keep the group together.'
+      ? 'A small procession crosses the square to the palace. Open a way through the crowd, and ask Sergios, the cross bearer, to keep the pace of the slowest walkers.'
       : 'You carry a sealed petition. While you wait, hear the people ahead of you: one of them cannot write, and the clerk keeps calling past her.', 8000);
     this.update(0);
   }
@@ -267,6 +267,7 @@ export class PalaceActivities {
     const lead = walkers[0];
     this.site.cross.position.set(lead.x, 1.9, lead.z); this.site.bar.position.set(lead.x, 2.1, lead.z);
     const together = walkers.filter(w => lead.x - w.x < 7.5).length;
+    if (!g.done && together < 4 && !g.warnedApart) { g.warnedApart = true; this.hud.message('The group is coming apart: Gerontios and Sophronia are falling behind.', 3500); }
     const left = bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x);
     const lane = left.length ? `lane cleared ${bystanders.length - left.length}/${bystanders.length} · next: ${left[0].name.toLowerCase()}` : 'lane open';
     const bells = !g.done && g.time > 90 ? ` · the bells ring in ${Math.ceil(150 - g.time)}s` : '';
@@ -283,6 +284,7 @@ export class PalaceActivities {
         if (front.neglected && !g.helped) { front.aside = true; this.hud.message('The clerk calls past Photeine. She steps out of line, still holding her request.', 4500); }
         else front.hidden = true;
         g.served++;
+        if (g.served >= PETITIONERS.length) this.hud.message('The clerk calls your name. Your turn: walk up to the gate (gold marker) and press E.', 4000);
       }
     }
     let place = 0;

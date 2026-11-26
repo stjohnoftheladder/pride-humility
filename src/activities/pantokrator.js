@@ -145,6 +145,8 @@ export class PantokratorActivity extends SiteActivity {
   }
   prompt(target) {
     const g = this.game;
+    // A patient already cared for has nothing more to ask; show the next step instead.
+    if (target?.role === 'patient' && g.served.includes(target.id)) target = null;
     if (!target) {
       const goal = this.goal();
       if (!goal) return '';
