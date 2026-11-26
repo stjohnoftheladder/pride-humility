@@ -308,7 +308,7 @@ in some games the proud choice was a button while the humble one was not.
 
 ## Round 2 (partial, 2026-11-26)
 
-Groups B and D only; groups A and C had not reported when the session paused.
+Round 2 means 6.5 (same as the baseline). Groups A and C scored: Hippodrome 6.4, Hagia Sophia 5.2, Harbour 6.6, Aqueduct 5.0, Cistern 6.2, Zeuxippus 6.6, Mosaic 7.6 (full blocks not recorded). Main asks from them: start the cistern oil, bath drain and aqueduct clocks at the first action; an ending card for Hagia Sophia; rename the race's humble card; keep the Mosaic marker on the next unset tile; a timeout reason on Mosaic. Groups B and D in full below; their fixes are in 01ba569.
 
 ### Forum witnesses (`?play=forumConstantine`) · flow round 2 · overall 6.0
 
