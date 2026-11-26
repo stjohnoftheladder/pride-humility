@@ -305,7 +305,7 @@ async function boot() {
   }
   // Turn the pilgrim toward the court on entry: the sign stands at the road edge,
   // and a direct link (?play=) lands there facing up the road, away from the work.
-  let activityEntry = null;
+  let activityEntry = null, raceQuitAt = 0, sophiaLeaveAt = 0;
   function faceActivity(stop) {
     let c = activities.focus ?? activities.center ?? null;
     const a = activities.area;
@@ -681,7 +681,11 @@ async function boot() {
       return;
     }
     if (state === 'sophia') {
-      if (e.code === 'KeyE' && !e.repeat && sophia.nearDoor(player.pos)) exitSophia();
+      if (e.code === 'KeyE' && !e.repeat && sophia.nearDoor(player.pos)) {
+        // While the homily is still read, ask once before walking out on it.
+        if (sophiaHeardAll || !sophia.speaking || performance.now() - sophiaLeaveAt < 3000) { sophiaLeaveAt = 0; exitSophia(); }
+        else { sophiaLeaveAt = performance.now(); hud.message('The homily is still being read. Leave now? Press E again.', 3000); }
+      }
       else if (e.code === 'KeyE' && !e.repeat && sophia.nearCandles(player.pos)) {
         const n = sophia.lightCandle(); audio._t?.(880, 0.25, 'sine', 0.05);
         hud.message(n === 1 ? 'You light a candle and set it in the sand. Its small flame joins the others.' : 'Another small flame stands in the sand.', 4000);
@@ -696,7 +700,11 @@ async function boot() {
     }
     if (state === 'race') {
       if (e.code === 'KeyE') race.help();
-      else if (e.code === 'KeyQ') race.abandon();
+      else if (e.code === 'KeyQ' && !e.repeat) {
+        // Q sits next to the lash on the key line: ask once before handing back the reins.
+        if (performance.now() - raceQuitAt < 2500) { raceQuitAt = 0; race.abandon(); }
+        else { raceQuitAt = performance.now(); hud.message('Step down and leave the race? Press Q again.', 2500); }
+      }
       else race.onKey(e, true);
       return;
     }

@@ -214,7 +214,8 @@ export class SiteActivity {
       // A name right at your eyes covers the view: let it go until you step back.
       label.visible = Math.hypot(world.x - this.player.pos.x, world.z - this.player.pos.z) > 1.3;
     }
-    if (!this.game.done && this.clock) {
+    // holdClock() lets a game keep its clock still until the player begins.
+    if (!this.game.done && this.clock && !this.holdClock?.()) {
       this.game.time += dt;
       if (this.timeLimit && this.game.time >= this.timeLimit) this.finish('unfinished', this.timeoutText());
     }
@@ -252,15 +253,17 @@ export class SiteActivity {
       if (outcome === 'humble') this.branch.addGrace(SITE_GRACE); else this.branch.addPride(SITE_PRIDE);
       this.branch.save(); this.onResult();
     }
-    const tail = outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : 'Practice: meters unchanged.';
+    const tail = outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : `Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`;
     this.hud.message(`${text} ${tail}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 8000);
   }
   close({ walkingAway = false } = {}) {
+    const place = this.room, unfinished = this.game && !this.game.done;
     this.keys = {};
     if (!walkingAway) this.player.clearKeys();
     this.active = null; this.el.style.display = 'none'; this.hud.hidePrompt();
     this.cleanup?.();
-    if (walkingAway) this.hud.message('', 0);
+    // Walking out ends the activity: say so, rather than ending in silence.
+    if (walkingAway) this.hud.message(unfinished ? `You walk out of ${place ?? 'the court'} with the work unfinished. Its sign by the road starts it again.` : '', unfinished ? 4500 : 0);
     this.leave({ walkingAway });
   }
   snapshot() {

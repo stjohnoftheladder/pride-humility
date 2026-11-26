@@ -86,8 +86,10 @@ export class HarbourCart {
       else {
         const turn=(this.keys.KeyA?1:0)-(this.keys.KeyD?1:0);
         // S brakes; just after a bump it also backs the cart up slowly, so a jam against a crate can be cleared.
-        const jammed=this.time-(this.jamAt??-9)<2.5, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
-        this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*2.8:this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
+        // Held S also backs up once the cart has stopped (after a short hold, so braking to turn does not reverse).
+        this.sHeld=this.keys.KeyS&&!this.keys.KeyW&&this.speed<=0.05?(this.sHeld??0)+dt:0;
+        const jammed=this.time-(this.jamAt??-9)<2.5||this.sHeld>0.6, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
+        this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<6&&this.speed>1.6?0:2.8):this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
         this.yaw+=turn*dt*(0.45+0.45*Math.min(1,Math.abs(this.speed)/2));   // gentle at a crawl, fuller at speed
         this.balance=(this.balance+turn*this.speed*dt*0.48)*Math.exp(-dt*(this.helped?3:1.2));
         if(Math.abs(this.balance)>0.9)this.cargo=Math.max(0,this.cargo-dt*8);

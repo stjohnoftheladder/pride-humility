@@ -79,7 +79,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (code === 'KeyE' && target.role === 'stack' && !g.carrying) { g.carrying = true; }
     else if (code === 'KeyE' && target.role === 'tile' && g.carrying) {
       g.carrying = false; g.covered[target.index] = true; s.mats[target.index].visible = true; target.ref.hidden = true;
-    } else if ((code === 'KeyE' || code === 'KeyH') && target.role === 'visitor' && !g.walking) {
+    } else if (((code === 'KeyE' || code === 'KeyH') && target.role === 'visitor' || code === 'KeyH' && target.role === 'basin') && !g.walking) {
       if (!this.safe()) { g.wobble = 1; this.hud.message('Anastasia steps toward the shining tiles, sways, and sits back down. “One fall at my age ends my bathing.”', 6500); }
       else if (!this.comfortable()) this.hud.message(`Anastasia watches the basin. “${g.warmth > BAND[1] ? 'That steam would scald me.' : 'That water is too cold for my joints.'}”`, 6000);
       else { g.walking = true; this.hud.message('Anastasia rises and crosses on the mats, one careful step at a time.', 6000); }
@@ -136,7 +136,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (target.role === 'stack') return g.carrying ? 'You are carrying a mat' : 'E · Take a bath mat';
     if (target.role === 'tile') return g.carrying ? 'E · Lay the mat on the wet tile' : 'Wet tile · fetch a mat from the stack';
     if (target.role === 'visitor') return g.walking ? 'Anastasia is crossing' : '[1] Offer Anastasia the basin';
-    if (target.role === 'basin') return g.walking ? 'The basin is ready for Anastasia' : '[2] Take the basin for yourself';
+    if (target.role === 'basin') return g.walking ? 'The basin is ready for Anastasia' : '[1] Offer it to Anastasia · [2] Take the basin for yourself';
     return '';
   }
   snapshot() {

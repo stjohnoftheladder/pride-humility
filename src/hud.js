@@ -252,7 +252,7 @@ export class Hud {
       }).join('');
       this.el.raceCall.textContent = help
         ? 'A Blue driver lies in the sand. S to rein in, then E to help him.'
-        : 'W · drive on   S · rein in   A / D · steer   SHIFT · lash   Q · step down';
+        : 'W · drive on   S · rein in   A / D · steer   SHIFT · lash   Q Q · step down';
       this.el.raceCall.classList.toggle('urgent', !!help);
     }
     this.el.raceLash.style.width = `${Math.round(lash * 100)}%`;

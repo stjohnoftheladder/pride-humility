@@ -840,7 +840,7 @@ async function runInteractionRegressions(browser) {
     // Third: Q hands the reins back mid-race, with no result screen.
     await board();
     g.race.tick(200);
-    g.key('KeyQ');
+    g.key('KeyQ'); g.key('KeyQ');   // the first Q asks; the second hands back the reins
     g.race.tick(2);
     const abandoned = { state: g.state(), screen: getComputedStyle(document.getElementById('race-screen')).display,
       phase: g.race.snapshot().phase };
@@ -1151,7 +1151,7 @@ try {
   await choice.page.waitForFunction(() => window.__game.state() === 'explore');
   const after = await choice.page.evaluate(() => getComputedStyle(document.getElementById('choice-card')).display);
   check('choices: the forum asks 1 explain / 2 accuse on a card, 1 waits for the evidence, a click on 2 accuses, and the card leaves with the activity',
-    card.prompt === 'E hear merchant' && card.shown === 'flex' && /^1Explain/.test(card.buttons[0]) && /^2Accuse Menas/.test(card.buttons[1])
+    card.prompt.startsWith('E hear merchant') && card.shown === 'flex' && /^1Explain/.test(card.buttons[0]) && /^2Accuse Menas/.test(card.buttons[1])
       && early === null && chosen.outcome === 'proud' && chosen.flag === 'proud' && after === 'none',
     JSON.stringify({ card, early, chosen, after }));
   check('choices: no page errors', choice.errors.length === 0, JSON.stringify(choice.errors));

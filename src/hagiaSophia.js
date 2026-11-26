@@ -403,7 +403,7 @@ export class HagiaSophia {
     g.add(post, tray, bed);
     this.candleSpots = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = i ? 0.18 + (i % 3) * 0.1 : 0; return [Math.cos(a) * r, Math.sin(a) * r]; });
     this.lit = [];
-    makeLabel(g, 'Candles', 0, 1.9, 0);
+    makeLabel(g, 'Candles', 0, 1.7, 0).scale.set(1.1, 0.14, 1);
     this.scene.add(g);
     this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5); this.doorBeacon.scale.setScalar(2.2);
     this.candleBeacon = makeBeacon(g);

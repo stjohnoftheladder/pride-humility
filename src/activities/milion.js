@@ -58,10 +58,14 @@ export default class Milion extends SiteActivity {
     if (!t || t.state !== 'waiting') return null;
     return this.unsure() ? PORTER : BOARD;
   }
-  arrived() { return this.game.travelers.filter(t => t.state === 'arrived').length; }
+  arrived() { return this.game.travelers.filter(t => ['arrived', 'thanking', 'thanked'].includes(t.state)).length; }
+  /** The square's clock waits until you first use the board or ask Zosimos. */
+  holdClock() { return !this.game.started; }
   near() { return this.nearest(1.9, [{ role: 'board', ...BOARD }, { role: 'porter', ...PORTER }]); }
   act(code) {
-    const g = this.game, t = this.near(), traveler = this.traveler(); if (!t) return;
+    const g = this.game, t = this.near(), traveler = this.traveler();
+    if (!t) { if (code === 'Space') this.hud.message('Walk back to the route board (gold marker) to point the way.', 2200); return; }
+    if (code === 'KeyE' || code === 'Space') g.started = true;
     if (t.role === 'porter' && code === 'KeyE') {
       if (!traveler || traveler.state !== 'waiting') { this.hud.message('Zosimos: “Wait for the next traveler to step up.”', 3500); return; }
       traveler.asked = true;
@@ -79,7 +83,10 @@ export default class Milion extends SiteActivity {
         return;
       }
       traveler.chosen = g.pointer;
-      if (right || guessed) { traveler.state = guessed ? 'guessed' : 'walking'; traveler.path = route; g.current++; }
+      if (right || guessed) {
+        traveler.state = guessed ? 'guessed' : 'walking'; traveler.path = route; g.current++;
+        if (!guessed) this.hud.message(`You point ${traveler.name} toward the ${ARMS[g.pointer].carving}. Off they go.`, 2500);
+      }
       else {
         // A wrong turn walks out, stops short, and retraces its steps.
         const out = route.slice(0, -1);

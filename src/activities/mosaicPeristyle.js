@@ -93,6 +93,8 @@ export default class MosaicPeristyle extends SiteActivity {
     const g = this.game, t = this.near(); if (!t) return;
     if (t.role === 'tile' && code === 'KeyE') {
       if (this.complete()) { this.hud.message(t.index === g.loose && !g.repaired ? 'That tile rocks under your hand. Hold Space to press it into the bed.' : 'The tile is set.', 3500); return; }
+      const left = (PIECES[t.index].target - g.rotation[t.index] + 4) % 4;
+      if (left) this.hud.message(`The tile turns. ${left} more turn${left > 1 ? 's' : ''} to meet the red line.`, 1500);
       if (g.rotation[t.index] === PIECES[t.index].target) { this.hud.message('This tile already meets the red line. Walk to the gold marker for the next one.', 2500); return; }
       g.rotation[t.index] = (g.rotation[t.index] + 1) % 4; g.last = t.index;
       if (g.rotation[t.index] === PIECES[t.index].target) {

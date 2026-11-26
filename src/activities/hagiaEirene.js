@@ -17,7 +17,7 @@ export class HagiaEireneActivity extends SiteActivity {
   title = 'THE SHARED PHRASE';
   room = 'Hagia Eirene';
   controls = 'WASD walk · E begin · Space sing on your beats · 2 sing out · Q / Esc leave · R retry';
-  intro = 'Stand in your place between Romanos and Kassia. Listen once, then sing his beats and rest on her two-beat answer. 2 sings out louder: listeners turn to you, but it drowns Kassia if you sing over her.';
+  intro = 'Listen once. Then sing with Romanos, and rest while Kassia answers.';
   area = { minX: 82, maxX: 99, minZ: 314.5, maxZ: 325 };
   build(group) {
     const lampGeometry = new THREE.SphereGeometry(0.28, 10, 8);
@@ -104,7 +104,8 @@ export class HagiaEireneActivity extends SiteActivity {
   }
   status() {
     const g = this.game;
-    if (!g.running && !g.done) return 'Stand in your place and press E to begin';
+    if (!g.running && !g.done) return 'Stand in your place and press E to begin · 2 sings out louder, and turns heads';
+    if (g.done === 'proud') return `Kassia fell silent · listeners turned toward you ${g.listeners}`;
     const cycle = Math.floor(Math.max(0, g.time) / (BEAT * CYCLE));
     const phase = cycle < LISTEN ? 'Listening' : `Phrase ${Math.min(SUNG, cycle - LISTEN + 1)}/${SUNG}`;
     const now = ((Math.round(g.time / BEAT) % CYCLE) + CYCLE) % CYCLE;

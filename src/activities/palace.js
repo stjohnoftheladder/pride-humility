@@ -177,9 +177,13 @@ export class PalaceActivities {
     // Your turn: the clerk takes the petition from anywhere near the gate.
     const yourTurn = clerk && g.served >= PETITIONERS.length && Math.hypot(this.player.pos.x - clerk.x, this.player.pos.z - clerk.z) < 3;
     const t = (e.code === 'KeyF' && nearClerk) || (e.code === 'KeyE' && yourTurn) ? clerk : this.nearest();
-    if (!t) { if (e.code === 'KeyE') this.hud.message('Nobody close enough to speak with. Walk to the gold marker.', 2200); return; }
+    if (!t) {
+      if (e.code === 'KeyE') this.hud.message('Nobody close enough to speak with. Walk to the gold marker.', 2200);
+      if (e.code === 'KeyH' && this.active.id === 'chalke' && !g.helped) this.hud.message('Photeine has stepped aside: walk to her (gold marker), then press 1.', 2600);
+      return;
+    }
     if (this.active.id === 'augustaion') {
-      if (t.role === 'bystander' && e.code === 'KeyE') { t.aside = true; t.target = LANE_Z - 1.6; this.hud.message(`${t.name} steps back to the colonnade side with a nod.`, 3500); }
+      if (t.role === 'bystander' && e.code === 'KeyE') { t.aside = true; t.target = LANE_Z - 1.6; this.hud.message(`${t.name} ${/^Two /.test(t.name) ? 'step' : 'steps'} back to the colonnade side with a nod.`, 3500); }
       else if (t.role === 'bystander' && e.code === 'KeyF') {
         // Shoving clears the whole lane at once and puts you at the head.
         g.pushed = true;
@@ -218,7 +222,7 @@ export class PalaceActivities {
     let prompt;
     if (g.done) prompt = `${g.done.toUpperCase()} · R retry · Q / Esc return to the road`;
     else if (!t) prompt = this.idlePrompt();
-    else if (t.role === 'bystander') prompt = `${t.name} · E ask to make room · [2] Push through to the front`;
+    else if (t.role === 'bystander') prompt = `${t.name} · E ask to make room · [2] Push through to the front (the slow walkers fall behind)`;
     else if (t.role === 'walker') prompt = g.paced ? 'Sergios keeps the pace of the slowest' : 'E · Ask Sergios to keep the pace of the slowest';
     else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? 'E ask the clerk · [2] Claim a connection with the Magistros' : 'E · Present your petition';
     else prompt = t.neglected && g.heard.has(t.name) && !g.helped ? `E hear ${t.name} · [1] Help her state her request` : `E · Hear ${t.name}`;
@@ -263,7 +267,8 @@ export class PalaceActivities {
     const together = walkers.filter(w => lead.x - w.x < 7.5).length;
     const left = bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x);
     const lane = left.length ? `lane cleared ${bystanders.length - left.length}/${bystanders.length} · next: ${left[0].name.toLowerCase()}` : 'lane open';
-    this.statusEl.textContent = `Distance to the palace ${Math.max(0, Math.ceil(END_X - lead.x))} · together ${together}/${walkers.length} · ${lane}${g.paced ? ' · walking at the slowest pace' : ''}`;
+    const bells = !g.done && g.time > 90 ? ` · the bells ring in ${Math.ceil(150 - g.time)}s` : '';
+    this.statusEl.textContent = `Distance to the palace ${Math.max(0, Math.ceil(END_X - lead.x))} · together ${together}/${walkers.length} · ${lane}${g.paced ? ' · walking at the slowest pace' : ''}${bells}`;
   }
   updateQueue(dt) {
     const g = this.game, s = this.site;
@@ -308,13 +313,15 @@ export class PalaceActivities {
       : outcome === 'humble' ? 'The clerk breaks your seal and reads both requests. He calls Photeine back to the gate.'
         : outcome === 'proud' ? 'Your petition is taken first. Behind you, Photeine folds her request away.'
         : 'Your petition is received. Behind you, Photeine walks away from the gate with her request still folded; no one spoke for her.';
-    this.hud.message(`${text} ${outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : 'Practice: meters unchanged.'}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
+    this.hud.message(`${text} ${outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : `Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
   }
   close({ walkingAway = false } = {}) {
+    const place = this.room, unfinished = this.game && !this.game.done;
     this.keys = {};
     if (!walkingAway) this.player.clearKeys();
     this.active = null; this.el.style.display = 'none'; this.hud.hidePrompt();
-    if (walkingAway) this.hud.message('', 0);
+    // Walking out ends the activity: say so, rather than ending in silence.
+    if (walkingAway) this.hud.message(unfinished ? `You walk out of ${place ?? 'the court'} with the work unfinished. Its sign by the road starts it again.` : '', unfinished ? 4500 : 0);
     this.leave({ walkingAway });
   }
   snapshot() {
