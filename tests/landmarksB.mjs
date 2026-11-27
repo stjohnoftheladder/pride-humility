@@ -77,6 +77,9 @@ export async function testLandmarksB(browser, newPage, check) {
   // ----- Baths of Zeuxippus -------------------------------------------------------
   await enter('zeuxippus');
   check('baths: E at the road sign opens the basin activity', await page.locator('#site-activity-hud').isVisible());
+  check('baths: the opening leaves the route to discovery instead of prescribing steps',await page.evaluate(()=>{
+    const a=window.__game.siteActivity();return a.goal()===null&&!a.beacon.visible&&!a.status().includes('patches covered')&&a.prompt(null).includes('watches')&&a.prompt(a.site.visitor)==='E · Speak with Anastasia';
+  }));
   const unsafe = await page.evaluate(() => {
     const g = window.__game, a = g.siteActivity();
     g.teleport(21.8, 312.2); g.key('KeyF');
@@ -89,6 +92,14 @@ export async function testLandmarksB(browser, newPage, check) {
     return a.game.warmth <= 0.15;
   });
   check('baths: taps only run when you stand at them', remote);
+  check('baths: Anastasia visibly tests the wet walk and returns to her bench',await page.evaluate(()=>{
+    const a=window.__game.siteActivity();a.update(2.5);const ventured=a.site.visitor.x<35;a.update(5);return ventured&&a.site.visitor.x===38&&!a.game.walking;
+  }));
+  check('baths: taking a woven mat reveals where it can be used; laying it covers the puddle',await page.evaluate(()=>{
+    const g=window.__game,a=g.siteActivity();g.teleport(37.5,309.7);g.key('KeyE');const guided=a.game.carrying&&a.goal()?.role==='tile';g.teleport(32.5,312.2);g.key('KeyE');a.update(0.6);
+    const covered=!a.site.puddles[0].visible&&a.site.mats[0].visible&&a.site.mats[0].scale.x===1;
+    g.key('KeyR');return guided&&covered&&a.site.puddles.every(p=>p.visible)&&a.site.mats.every(m=>!m.visible);
+  }));
   const prepared = await page.evaluate(() => {
     const g = window.__game, a = g.siteActivity();
     for (const x of [32.5, 26.5, 23.5]) { g.teleport(37.5, 309.7); g.key('KeyE'); g.teleport(x, 312.2); g.key('KeyE'); }
