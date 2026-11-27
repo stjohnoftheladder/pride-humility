@@ -155,6 +155,13 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { results.push({ error: String(e.message ?? e) }); }
   if (errors.length) results.push({ pageErrors: errors.splice(0) });
   res.setHeader('content-type', 'application/json');
-  res.end(JSON.stringify(results, null, 1) + '\n');
+  try {
+    res.end(JSON.stringify(results, null, 1) + '\n');
+  } catch (e) {
+    // An assist can return a Three.js object with circular references. Report
+    // the tool error without losing the browser and the ongoing playthrough.
+    res.statusCode = 500;
+    res.end(JSON.stringify([{ error: `Could not serialize step results: ${e.message}` }]) + '\n');
+  }
 });
 server.listen(PORT, '127.0.0.1', () => console.log(`critic session on http://127.0.0.1:${PORT}/run · screenshots in ${OUT}`));
