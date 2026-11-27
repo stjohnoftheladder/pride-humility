@@ -21,7 +21,7 @@ const SPEED = 2.6;
 export default class Milion extends SiteActivity {
   constructor(options) {
     super(options, { room: ROOM, title: 'MILE ZERO', center: BOARD, radius: 13, timeLimit: 120,
-      controls: 'WASD walk · E turn the board / ask · Space point the way · Q / Esc leave · R retry' });
+      controls: 'WASD walk · E turn the board / ask · Space point the way · 2 wave them on as if you knew · Q / Esc leave · R retry' });
   }
   build(group) {
     this.group = group;
@@ -48,7 +48,7 @@ export default class Milion extends SiteActivity {
     const travelers = TRAVELERS.map((t, i) => ({ ...t, state: 'waiting', x: 61.6 - i * 1.1, z: 319.4 + i * 0.7, path: null, asked: false, pause: 0 }));
     return { pointer: 0, shown: 0, current: 0, travelers, thanks: null };
   }
-  intro() { return 'Three travelers ask the way at mile zero. Turn the board until its pointer matches what they seek, then point the way.'; }
+  intro() { return 'Three travelers ask the way at mile zero, and the square is watching. Wave one on as if you knew the city by heart (2 at the board) and they admire the sure guide; or turn the board until its pointer matches what they seek, then point (Space).'; }
   timeoutText() { return 'The square empties before every traveler finds the way. Try again.'; }
   traveler() { return this.game.travelers[this.game.current] ?? null; }
   /** The worn arm has no carving to read: that traveler needs someone who knows. */
@@ -72,6 +72,11 @@ export default class Milion extends SiteActivity {
       this.hud.message(`Zosimos: “${traveler.seeks[0].toUpperCase()}${traveler.seeks.slice(1)}? Turn the pointer ${ARMS[traveler.arm].name}${traveler.arm === 2 ? ', down the road to the sea walls. That arm wore smooth years ago' : ''}.”`, 6500);
     } else if (t.role === 'board' && code === 'KeyE') {
       g.pointer = (g.pointer + 1) % 4;
+    } else if (t.role === 'board' && code === 'KeyF' && traveler?.state === 'waiting') {
+      // Pride: answer at once, without the board or Zosimos, to look like the one who knows.
+      traveler.chosen = g.pointer; traveler.state = 'guessed'; traveler.path = ARMS[g.pointer].route.map(([x, z]) => ({ x, z })); g.current++;
+      this.audio?._t(523, 0.3, 'triangle', 0.08); this.audio?._t(784, 0.4, 'triangle', 0.07, 0.1);
+      this.hud.message(`You wave ${traveler.name} ${ARMS[g.pointer].name} without a glance at the board. People in the square nod at the sure guide.`, 4000);
     } else if (t.role === 'board' && code === 'Space' && traveler?.state === 'waiting') {
       const right = g.pointer === traveler.arm, route = ARMS[g.pointer].route.map(([x, z]) => ({ x, z }));
       // A confident guess at the worn arm sends the traveler off for good.
@@ -79,7 +84,7 @@ export default class Milion extends SiteActivity {
       // The first time, say plainly that this is a guess; a second Space points anyway.
       if (guessed && !traveler.warned) {
         traveler.warned = true;
-        this.hud.message(`You do not know where ${traveler.seeks} lie, and no carving says. Ask Zosimos the porter (gold marker), or press Space again to point anyway.`, 6500);
+        this.hud.message(`You do not know where ${traveler.seeks} lie, and no carving says. Ask Zosimos the porter (gold marker), or press Space again (or 2) to point anyway, as if you knew.`, 6500);
         return;
       }
       traveler.chosen = g.pointer;
@@ -114,7 +119,12 @@ export default class Milion extends SiteActivity {
           t.path = [{ x: 61.6, z: 319.4 }]; this.move(t, dt);
         } else if (t.state === 'walking' || t.state === 'guessed') {
           if (this.move(t, dt)) {
-            if (t.state === 'guessed') { t.state = 'gone'; this.finish('proud', `${t.name} sets off ${ARMS[t.chosen].name} on your word. Zosimos watches, unsure where the road will take her.`); }
+            if (t.state === 'guessed') {
+              t.state = 'gone';
+              this.finish('proud', t.chosen === t.arm
+                ? `${t.name} sets off ${ARMS[t.chosen].name} on your word, the right way this time, by luck. The square admired a guide who never asked.`
+                : `${t.name} sets off ${ARMS[t.chosen].name} on your word, the wrong road for ${t.seeks}. The square admired your sure answer; Zosimos shakes his head.`);
+            }
             else {
               t.state = 'arrived';
               this.hud.message(`${t.name} reaches ${t.seeks}. ${this.arrived()} of ${TRAVELERS.length} on their way.`, 3500);
@@ -158,7 +168,7 @@ export default class Milion extends SiteActivity {
     if (!traveler) return 'All three travelers are on their way';
     if (traveler.state !== 'waiting') return `${traveler.name} is walking…`;
     const hint = this.unsure() ? ' · not sure? ask Zosimos (gold marker)' : '';
-    return `E · turn the pointer · Space · point ${traveler.name} toward the ${ARMS[this.game.pointer].carving}${hint}`;
+    return `[2] Wave ${traveler.name} on as if you knew · E turn the pointer · Space point toward the ${ARMS[this.game.pointer].carving}${hint}`;
   }
   snapshot() {
     if (!this.active) return null; const g = this.game;

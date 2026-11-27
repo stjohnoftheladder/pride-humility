@@ -29,8 +29,8 @@ const PETITIONERS = [
 
 /** Augustaion procession and Chalke petition queue, built once per site on first entry. */
 export class PalaceActivities {
-  constructor({ level, player, branch, parent, hud, leave, onResult }) {
-    Object.assign(this, { level, player, branch, hud, leave, onResult });
+  constructor({ level, player, branch, parent, hud, audio, leave, onResult }) {
+    Object.assign(this, { level, player, branch, hud, audio, leave, onResult });
     this.keys = {}; this.active = null; this.sites = new Map();
     this.el = document.createElement('div'); this.el.id = 'palace-activity-hud'; this.el.className = 'panel';
     this.el.style.cssText = 'display:none;top:72px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;font-size:11px;line-height:1.7;pointer-events:none';
@@ -107,9 +107,12 @@ export class PalaceActivities {
     }
     this.el.style.display = 'block';
     this.el.querySelector('strong').textContent = def.id === 'augustaion' ? 'THE PROCESSION' : 'THE SEALED PETITION';
+    this.el.lastElementChild.textContent = def.id === 'augustaion'
+      ? 'WASD walk · 2 shove to the front · E ask / speak · Q / Esc leave · R retry'
+      : 'WASD walk · 2 at the clerk: claim the Magistros · E hear / ask · Q / Esc leave · R retry';
     this.hud.message(def.id === 'augustaion'
-      ? 'A small procession crosses the square to the palace. Open a way through the crowd, and ask Sergios, the cross bearer, to keep the pace of the slowest walkers.'
-      : 'You carry a sealed petition. While you wait, hear the people ahead of you: one of them cannot write, and the clerk keeps calling past her.', 8000);
+      ? 'A small procession crosses the square to the palace, and the crowd is in the way. Shove through and lead the cross yourself (2), or ask people to make room and ask Sergios, the cross bearer, to keep the pace of the slowest walkers.'
+      : 'You carry a sealed petition, and the line is long. Walk up to the clerk and claim a connection with the Magistros (2) to go first, or wait and hear the people ahead of you: one of them cannot write.', 8000);
     this.update(0);
   }
   inArea() {
@@ -177,6 +180,8 @@ export class PalaceActivities {
     // Your turn: the clerk takes the petition from anywhere near the gate.
     const yourTurn = clerk && g.served >= PETITIONERS.length && Math.hypot(this.player.pos.x - clerk.x, this.player.pos.z - clerk.z) < 3;
     const t = (e.code === 'KeyF' && nearClerk) || (e.code === 'KeyE' && yourTurn) ? clerk : this.nearest();
+    if (!t && e.code === 'KeyF' && this.active.id === 'augustaion' && !g.pushed) { this.shove(); return; }
+    if (!t && e.code === 'KeyF' && this.active.id === 'chalke') { this.hud.message('Walk up to the clerk at the gate, then press 2 to claim your connection.', 2600); return; }
     if (!t) {
       if (e.code === 'KeyE') this.hud.message('Nobody close enough to speak with. Walk to the gold marker.', 2200);
       if (e.code === 'KeyH' && this.active.id === 'chalke' && !g.helped) this.hud.message('Photeine has stepped aside: walk to her (gold marker), then press 1.', 2600);
@@ -184,17 +189,12 @@ export class PalaceActivities {
     }
     if (this.active.id === 'augustaion') {
       if (t.role === 'bystander' && e.code === 'KeyE') { t.aside = true; t.target = LANE_Z - 1.6; this.hud.message(`${t.name} ${/^Two /.test(t.name) ? 'step' : 'steps'} back to the colonnade side with a nod.`, 3500); }
-      else if (t.role === 'bystander' && e.code === 'KeyF') {
-        // Shoving clears the whole lane at once and puts you at the head.
-        g.pushed = true;
-        for (const b of this.site.bystanders) Object.assign(b, { aside: true, target: LANE_Z - 2, tilt: 0.45 });
-        this.hud.message('You shove through and stride ahead of the cross. People stumble out of your way.', 4500);
-      } else if (t.role === 'walker' && e.code === 'KeyE') {
+      else if (e.code === 'KeyF' && !g.pushed) this.shove(); else if (t.role === 'walker' && e.code === 'KeyE') {
         g.paced = true; this.hud.message('Sergios: “Yes. We walk at Gerontios’s pace, and Sophronia’s.” He slows the cross.', 5000);
       }
     } else if (t.role === 'clerk') {
       if (e.code === 'KeyF' && g.served < PETITIONERS.length) {
-        g.jumped = true;
+        g.jumped = true; this.fanfare();
         this.hud.message('“The Magistros knows my family.” The clerk takes your seal ahead of everyone. The line turns to watch.', 5000);
         this.finish('proud');
       } else if (e.code === 'KeyE') {
@@ -224,23 +224,31 @@ export class PalaceActivities {
     else if (!t) prompt = this.idlePrompt();
     else if (t.role === 'bystander') prompt = `${t.name} · E ask to make room · [2] Push through to the front (the slow walkers fall behind)`;
     else if (t.role === 'walker') prompt = g.paced ? 'Sergios keeps the pace of the slowest' : 'E · Ask Sergios to keep the pace of the slowest';
-    else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? (g.heard.size ? 'E ask the clerk · [2] Claim a connection with the Magistros' : 'E ask the clerk · first, hear the people ahead of you (gold marker)') : 'E · Present your petition';
+    else if (t.role === 'clerk') prompt = g.served < PETITIONERS.length ? '[2] Claim a connection with the Magistros · E ask the clerk' : 'E · Present your petition';
     else prompt = t.neglected && g.heard.has(t.name) && !g.helped ? `E hear ${t.name} · [1] Help her state her request` : `E · Hear ${t.name}`;
     this.hud.showPrompt(prompt);
     this.updateBeacon(dt);
   }
+  /** Shoving clears the whole lane at once and puts you at the head. */
+  shove() {
+    this.game.pushed = true; this.fanfare();
+    for (const b of this.site.bystanders) Object.assign(b, { aside: true, target: LANE_Z - 2, tilt: 0.45 });
+    this.hud.message('You shove through and stride ahead of the cross. People stumble out of your way, and heads turn to the one leading the procession.', 4500);
+  }
+  /** A short bright rise for a proud act: you are noticed. */
+  fanfare() { this.audio?._t?.(523, 0.3, 'triangle', 0.08); this.audio?._t?.(784, 0.4, 'triangle', 0.07, 0.1); }
   idlePrompt() {
     const g = this.game, s = this.site;
     if (this.active.id === 'augustaion') {
       if (g.pushed) return 'You are at the front. Walk on to the palace';
       const next = s.bystanders.filter(b => !b.aside).sort((a, b) => a.x - b.x)[0];
-      if (next) return `${next.name} blocks the lane ahead of the cross: walk to the gold marker and ask them to make room`;
+      if (next) return `[2] Shove through to the front · or walk to ${next.name} (gold marker) and ask them to make room`;
       return g.paced ? 'The lane is open and the cross keeps the slowest pace: walk with them to the palace' : 'The lane is open. Gerontios and Sophronia walk slowly: ask Sergios, the cross bearer, to keep their pace (gold marker)';
     }
     if (g.served >= PETITIONERS.length) return 'Your turn: walk up to the clerk at the gate and press E to present your petition';
     const widow = s.petitioners.find(p => p.neglected);
     if (!g.helped && !widow.hidden) return g.heard.has(widow.name) ? 'Photeine cannot write her request: go back to her (gold marker) and press 1 to help, even after the clerk passes her' : 'Hear the people ahead of you in line (gold marker): someone there needs help';
-    return 'Wait your turn at the gold ring';
+    return 'Wait your turn at the gold ring · or go to the clerk and press 2 to go first';
   }
   updateProcession(dt) {
     const g = this.game, { walkers, bystanders } = this.site;

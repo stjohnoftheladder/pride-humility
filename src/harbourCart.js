@@ -56,7 +56,7 @@ export class HarbourCart {
   }
   reset() {
     this.x=START.x;this.z=START.z;this.yaw=START_YAW;this.speed=0;this.balance=0;this.cargo=100;this.time=0;
-    this.helped=false;this.helpTime=0;this.wheelAngle=0;this.result=null;this.lookYaw=0;this.pitch=-0.15;this.keys={};
+    this.helped=false;this.nearPorter=false;this.cheered=false;this.helpTime=0;this.wheelAngle=0;this.result=null;this.lookYaw=0;this.pitch=-0.15;this.keys={};
     this.worker.position.set(PORTER.x,0,PORTER.z);this.porter.x=PORTER.x;this.porter.z=PORTER.z;
     this.syncMeshes();
   }
@@ -70,8 +70,8 @@ export class HarbourCart {
     if(!down||e.repeat)return;
     if(code==='KeyQ'||code==='Escape')this.close();
     else if(code==='KeyR')this.start();
-    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5&&this.speed>=0.7)this.hud.message('Stop the cart first (S), then E.',1800);
-    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5&&this.speed<0.7){
+    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<7&&this.speed>=0.7)this.hud.message('Stop the cart first (S), then E.',1800);
+    else if(code==='KeyE'&&!this.result&&!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<7&&this.speed<0.7){
       this.helped=true;this.helpTime=2.5;this.speed=0;
       this.hud.message('Gregorios: “Thank you. Let me steady your grain while we walk.”',3500);
     }
@@ -91,6 +91,8 @@ export class HarbourCart {
         const jammed=this.time-(this.jamAt??-9)<2.5||this.sHeld>0.6, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
         this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<6&&this.speed>1.6?0:2.8):this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
         this.yaw+=turn*dt*(0.45+0.45*Math.min(1,Math.abs(this.speed)/2));   // gentle at a crawl, fuller at speed
+        // On the last stretch the dockhands guide the shafts: with no A/D held, the cart eases toward the ship.
+        if(!turn&&this.keys.KeyW&&Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<10){let off=Math.atan2(this.x-DOCK.x,this.z-DOCK.z)-this.yaw;off=Math.atan2(Math.sin(off),Math.cos(off));this.yaw+=THREE.MathUtils.clamp(off,-dt*0.8,dt*0.8);}
         this.balance=(this.balance+turn*this.speed*dt*0.48)*Math.exp(-dt*(this.helped?3:1.2));
         if(Math.abs(this.balance)>0.9)this.cargo=Math.max(0,this.cargo-dt*8);
         const nx=this.x-Math.sin(this.yaw)*this.speed*dt,nz=this.z-Math.cos(this.yaw)*this.speed*dt;
@@ -121,7 +123,12 @@ export class HarbourCart {
         this.worker.position.set(this.x+Math.cos(this.yaw)*1.5,0,this.z-Math.sin(this.yaw)*1.5);
         this.porter.x=this.worker.position.x;this.porter.z=this.worker.position.z;
       }
-      if(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<1.6&&this.speed<0.8)this.finish(this.helped?'humble':'proud');
+      // Passing Gregorios without stopping: the foreman on the ship cheers you on.
+      const porterGap=Math.hypot(this.x-PORTER.x,this.z-PORTER.z);
+      if(!this.helped&&porterGap<5)this.nearPorter=true;
+      else if(!this.helped&&this.nearPorter&&!this.cheered&&porterGap>8){this.cheered=true;this.hud.message('The foreman shouts from the ship: “That is my fastest cart! Keep it coming!” Behind you, Gregorios struggles on alone.',3500);}
+      // Dockhands catch the cart anywhere in the gold ring, as long as it is not crashing in.
+      if(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<2.6&&this.speed<2.6){this.speed=0;this.finish(this.helped?'humble':'proud');}
       else if(this.time>=100||this.cargo<=0)this.finish('unfinished',this.cargo<=0?'The last sack spills onto the quay. Try again, and slow down on the turns.':`The bell rings with the cart ${Math.round(Math.hypot(this.x-DOCK.x,this.z-DOCK.z))} paces short of the ship. Try again.`);
     }
     this.syncMeshes();this.followCamera();this.status();
@@ -153,7 +160,7 @@ export class HarbourCart {
     const key='activity:harbour',reward=outcome!=='unfinished'&&!this.branch.flags[key];
     const kept=reward?grantKeepsake(this.branch.inventory,'harbour',outcome):null;
     if(reward){this.branch.setFlag(key,outcome);if(outcome==='humble')this.branch.addGrace(3);else this.branch.addPride(4);this.branch.save();this.hud.revealMeters();this.hud.setMeters(this.branch.pride,this.branch.grace);}
-    const text=outcome==='humble'?'You bring the grain aboard together. The foreman thanks you both.' : outcome==='proud'?'You take the foreman’s praise. Gregorios is still struggling back on the quay.' : `${why??'The bell rings before your delivery. Try again.'} The meters are unchanged.`;
+    const text=outcome==='humble'?'You bring the grain aboard together. The foreman thanks you both.' : outcome==='proud'?'The foreman claps you on the back before the whole crew: the fastest cart of the day. Gregorios is still struggling back on the quay.' : `${why??'The bell rings before your delivery. Try again.'} The meters are unchanged.`;
     this.hud.message(`${text}${outcome==='unfinished'?'':reward?outcome==='humble'?' (+3 grace)':' (+4 pride)':' (Practice: meters unchanged.)'}${kept ? ` Added to your satchel: ${kept}.` : ''}`,6500);
   }
   status() {
@@ -167,9 +174,9 @@ export class HarbourCart {
     this.el.querySelector('.cart-status').textContent=this.result?`${this.result==='unfinished'?'DELIVERY UNFINISHED':'DELIVERY COMPLETE'} · grain ${Math.round(this.cargo)}% · R retry / Q step away`:`Grain ${Math.round(this.cargo)}% · speed ${this.speed.toFixed(1)} · ship ${distance} paces ${ship} · bell ${Math.max(0,Math.ceil(100-this.time))}s`;
     if(this.result)this.hud.showPrompt('R · another delivery     Q / Esc · step away');
     else if(this.helpTime>0)this.hud.showPrompt('You help Gregorios steady his load…');
-    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');
-    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<9)this.hud.showPrompt('Gregorios the porter is struggling with his load ahead (gold marker) · stop beside him to help, or push on to the ship');
-    else if(distance<3)this.hud.showPrompt('Gold ring: S to stop at the ship’s loading point');
+    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<7)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');
+    else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<11)this.hud.showPrompt('Gregorios the porter is struggling with his load ahead (gold marker) · stop beside him to help, or push on to the ship');
+    else if(distance<5)this.hud.showPrompt('Gold ring: roll in and the dockhands catch the cart');
     else if((this.stuckFor??0)>1.2)this.hud.showPrompt('Stuck: hold S to back out, then turn toward the ship ('+ship+')');
     else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
   }

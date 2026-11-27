@@ -38,13 +38,13 @@ const PLACES = ['first', 'second', 'third', 'fourth'];
 export const RACE_RESULTS = {
   won: {
     title: 'THE VICTOR’S WREATH',
-    text: () => 'You cross the line first, beneath the Kathisma. A herald sets the victor’s wreath on your head, and the Greens’ side of the stands chants your name until the stones ring. By the time you walk back out through the gates, they are chanting for the driver of the next race.',
+    text: (_place, passed) => `You cross the line first, beneath the Kathisma. A herald sets the victor’s wreath on your head, and the Greens’ side of the stands chants your name until the stones ring.${passed ? ' The Blue driver still lay in the sand by the turning post as you rode past him.' : ''} By the time you walk back out through the gates, they are chanting for the driver of the next race.`,
     verse: '“How can you believe, when you receive glory from one another and do not seek the glory that comes from the only God?” – John 5:44',
     pride: 6, flag: 'wonRace',
   },
   placed: {
     title: 'THE DUST OF THE TRACK',
-    text: (place) => `You finish ${PLACES[place - 1]}. The roar that carried you round the spina is already arguing about the next race. Saint John Chrysostom grieved that this city emptied its churches for the races; with the dust still in your mouth, you understand why. It is very hard to think of anything else.`,
+    text: (place, passed) => `You finish ${PLACES[place - 1]}.${passed ? ' You rode past the fallen Blue driver to do it.' : ''} The roar that carried you round the spina is already arguing about the next race. Saint John Chrysostom grieved that this city emptied its churches for the races; with the dust still in your mouth, you understand why. It is very hard to think of anything else.`,
     verse: '“Vanity of vanities, says the Preacher; all is vanity.” – Ecclesiastes 1:2',
     pride: 3,
   },
@@ -315,7 +315,7 @@ export class ChariotRace {
     for (const c of this.idleColliders) c.off = false;
     this.lash = 1; this.boost = 0; this.shake = 0; this.bumpCooldown = 0;
     this.excitement = 0; this.clock = 0; this.gaitAcc = 0;
-    this.crashSpot = null;
+    this.crashSpot = null; this.passedWreck = false;
     this.lastLap = 1; this.coachAt = 0; this.lostFor = 0; this.warnAt = 0;
     if (this.beacon) this.beacon.visible = false;
     this.result = null;
@@ -369,7 +369,7 @@ export class ChariotRace {
     const r = this.me;
     const near = Math.min(Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z),
       Math.hypot(this.front(r).x - this.crashSpot.x, this.front(r).z - this.crashSpot.z));
-    if (near > 6) { this.hud.message('Closer: rein in beside the fallen driver (gold marker), then E.', 1800); return false; }
+    if (near > 10) { this.hud.message('Closer: rein in beside the fallen driver (gold marker), then E.', 1800); return false; }
     if (Math.abs(r.v) > 4) { this.hud.message('Rein in first (S), or you will run him down.', 1600); return false; }
     this.result = { outcome: 'helped', place: 0 };
     this.audio.raceStop?.();
@@ -417,7 +417,7 @@ export class ChariotRace {
       this.score();
       if (this.phase === 'finish' && this.clock >= this.finishAt) {
         const { mine } = this.place();
-        this.result = { outcome: mine === 1 ? 'won' : 'placed', place: mine };
+        this.result = { outcome: mine === 1 ? 'won' : 'placed', place: mine, passed: !!this.passedWreck };
         this.audio.raceStop?.();
       }
     }
@@ -649,7 +649,7 @@ export class ChariotRace {
       lap, laps: RACE_LAPS, place: mine,
       order: order.map((r) => ({ name: r.team.name, color: r.team.color, me: r.me, out: r.crashed })),
       lash: this.lash,
-      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 6.5,
+      help: !!this.crashSpot && Math.hypot(this.me.x - this.crashSpot.x, this.me.z - this.crashSpot.z) < 10.5,
       countdown: this.phase === 'countdown' ? Math.max(1, Math.ceil(COUNTDOWN - this.clock)) : 0,
     });
     this.audio.setRaceMix?.(Math.abs(this.me.v) / MAX_SPEED, this.excitement);
@@ -660,6 +660,7 @@ export class ChariotRace {
     }
     this.coach();
     this.warnAhead();
+    this.notePassing();
   }
 
   /** Signed angle from the chariot's heading to the racing line a few strides ahead. */
@@ -670,13 +671,24 @@ export class ChariotRace {
     return Math.atan2(Math.sin(turn), Math.cos(turn));
   }
 
+  /** Racing on past the fallen driver is the proud choice: the stands make sure you feel it. */
+  notePassing() {
+    if (!this.crashSpot || this.passedWreck || this.phase !== 'running') return;
+    const r = this.me, d = Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z);
+    if (d < 7) this.nearWreck = true;
+    else if (this.nearWreck && d > 12) {
+      this.passedWreck = true; this.audio.cheer?.(); this.excitement = Math.min(1, this.excitement + 0.4);
+      this.hud.message('You thunder past the fallen Blue driver. The Greens’ stands roar your name.', 2600);
+    }
+  }
+
   /** Coming up on the fallen driver: say so while there is still room to stop. */
   warnAhead() {
     if (!this.crashSpot || this.phase !== 'running' || this.clock < (this.warnAt ?? 0)) return;
     const r = this.me, d = Math.hypot(r.x - this.crashSpot.x, r.z - this.crashSpot.z);
     const toward = Math.cos(r.heading) * (this.crashSpot.x - r.x) + Math.sin(r.heading) * (this.crashSpot.z - r.z) > 0;
     if (d > 9 && d < 26 && toward) {
-      this.hud.message('The Blue driver lies by the turning post ahead (gold marker). Rein in now (S) to stop for him, or race on.', 2600);
+      this.hud.message('The Blue driver lies by the turning post ahead (gold marker). Rein in now (S) to stop for him, or race on.', 5000);
       this.warnAt = this.clock + 20;
     }
   }

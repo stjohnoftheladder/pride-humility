@@ -8,7 +8,7 @@ const TILES = [35.5, 32.5, 29.5, 26.5, 23.5];
 const WET = [1, 3, 4];
 const BENCH = { x: 38, z: Z }, BASIN = { x: 20, z: Z };
 const BAND = [0.45, 0.65];                         // comfortable warmth
-const CLOSING = 150;                               // seconds until the basin is drained
+const CLOSING = 210;                               // seconds until the basin is drained (room for the mats)
 const COLD = new THREE.Color(0x3f7fb0), HOT = new THREE.Color(0xd0704a);
 
 export default class ZeuxippusActivity extends SiteActivity {
@@ -66,9 +66,12 @@ export default class ZeuxippusActivity extends SiteActivity {
   goal() {
     const g = this.game, s = this.site;
     if (g.walking) return null;
-    const open = s.targets.find(t => t.role === 'tile' && !t.hidden);
-    if (open) return g.carrying ? open : s.targets.find(t => t.role === 'stack');
-    if (!this.comfortable()) return s.targets.find(t => t.role === (g.warmth > BAND[1] ? 'cool' : 'warm'));
+    const open = s.targets.find(t => t.role === 'tile' && !t.hidden), tap = () => s.targets.find(t => t.role === (g.warmth > BAND[1] ? 'cool' : 'warm'));
+    // The marker leads the easy way first: warm the basin and take it. Once you start on the mats, it follows that work.
+    if (g.carrying) return open;
+    if (!g.covered.some(Boolean)) return this.comfortable() ? s.targets.find(t => t.role === 'basin') : tap();
+    if (open) return s.targets.find(t => t.role === 'stack');
+    if (!this.comfortable()) return tap();
     return s.visitor;
   }
   safe() { return this.game.covered.every(Boolean); }
@@ -88,7 +91,8 @@ export default class ZeuxippusActivity extends SiteActivity {
       else if (!this.comfortable()) this.hud.message(`Anastasia watches the basin. “${g.warmth > BAND[1] ? 'That steam would scald me.' : 'That water is too cold for my joints.'}”`, 6000);
       else { g.walking = true; this.hud.message('Anastasia rises and crosses on the mats, one careful step at a time.', 6000); }
     } else if (code === 'KeyF' && target.role === 'basin' && !g.walking) {
-      if (this.comfortable()) this.finish('proud', 'You settle into the warm basin and tell the attendant it is taken. Anastasia waits on the bench.');
+      if (this.comfortable()) { this.audio?._t(523, 0.3, 'triangle', 0.08); this.audio?._t(784, 0.4, 'triangle', 0.07, 0.1); s.visitor.figure.rotation.y = Math.PI / 2; }
+      if (this.comfortable()) this.finish('proud', 'You settle into the warm basin and tell the attendant it is taken. Anastasia looks away and waits on the bench with her cane.');
       else this.hud.message(g.warmth > BAND[1] ? 'Steam rises off the water. It is too hot to sit in.' : 'The water is cold. Warm it first.', 4000);
     }
   }
@@ -99,7 +103,7 @@ export default class ZeuxippusActivity extends SiteActivity {
       if (g.flow === 'warm') g.warmth = Math.min(1, g.warmth + dt * 0.12);
       else if (g.flow === 'cool') g.warmth = Math.max(0, g.warmth - dt * 0.12);
       else g.warmth = Math.max(0.15, g.warmth - dt * 0.002);   // the basin slowly cools
-      if (!g.warmNoted && this.comfortable() && !g.walking) { g.warmNoted = true; this.hud.message(this.safe() ? 'The water is right. Offer it to Anastasia (1), or take it yourself (2 at the basin).' : 'The water is right. Take it yourself now (2 at the basin), or cover the wet tiles so Anastasia can come.', 5500); }
+      if (!g.warmNoted && this.comfortable() && !g.walking) { g.warmNoted = true; this.audio?._t(660, 0.12, 'triangle', 0.06); this.audio?._t(990, 0.18, 'triangle', 0.05, 0.08); this.hud.message(this.safe() ? 'The water is right. Offer it to Anastasia (1), or take it yourself (2 at the basin).' : 'The water is right: stop here. Take it yourself now (2 at the basin, gold marker), or cover the wet tiles so Anastasia can come.', 5500); }
       if (g.walking) {
         g.along = Math.min(1, g.along + dt * 1.4 / (BENCH.x - BASIN.x - 1.6));
         this.place(s.visitor, BENCH.x - g.along * (BENCH.x - BASIN.x - 1.6), Z);
@@ -133,7 +137,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     const g = this.game;
     if (!target) {
       if (g.carrying) return 'Carry the mat to the gold marker: a shining wet tile';
-      if (!this.safe()) return this.comfortable() ? 'Take the basin yourself (2 at the basin), or cover the wet tiles for Anastasia (gold marker)' : 'Cover the wet tiles for Anastasia (mats at the gold marker), or warm the basin at the warm tap and take it yourself';
+      if (!this.safe()) return this.comfortable() ? 'Take the basin yourself (2 at the basin, gold marker) · or cover the wet tiles for Anastasia' : 'Warm the basin at the warm tap (gold marker), then take it yourself (2 at the basin) · or cover the wet tiles for Anastasia';
       if (!this.comfortable()) return `Now ${g.warmth > BAND[1] ? 'cool' : 'warm'} the basin: hold Space at the ${g.warmth > BAND[1] ? 'cool' : 'warm'} tap (gold marker)`;
       return 'The walk is safe and the water is right: offer Anastasia the basin';
     }
@@ -141,7 +145,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     if (target.role === 'stack') return g.carrying ? 'You are carrying a mat' : 'E · Take a bath mat';
     if (target.role === 'tile') return g.carrying ? 'E · Lay the mat on the wet tile' : 'Wet tile · fetch a mat from the stack';
     if (target.role === 'visitor') return g.walking ? 'Anastasia is crossing' : '[1] Offer Anastasia the basin';
-    if (target.role === 'basin') return g.walking ? 'The basin is ready for Anastasia' : '[1] Offer it to Anastasia · [2] Take the basin for yourself';
+    if (target.role === 'basin') return g.walking ? 'The basin is ready for Anastasia' : '[2] Take the basin for yourself · [1] Offer it to Anastasia';
     return '';
   }
   snapshot() {

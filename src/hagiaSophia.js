@@ -14,7 +14,7 @@
 // about 1200. His preaching here is a deliberate, timeless fiction, and the
 // Hagia Sophia card on the road says so (HAGIA_NOTE in city.js).
 import * as THREE from 'three';
-import { makeBeacon, makeLabel } from './activities/siteKit.js';
+import { makeBeacon, makeLabel, makePerson } from './activities/siteKit.js';
 
 const R = 12;            // dome radius = half the central square
 const SPRING = 22;       // where the dome springs from the window ring
@@ -401,12 +401,58 @@ export class HagiaSophia {
     const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.12, 16), gold); tray.position.y = 1.0;
     const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16), sand); bed.position.y = 1.07;
     g.add(post, tray, bed);
-    this.candleSpots = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = i ? 0.18 + (i % 3) * 0.1 : 0; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    this.candleSpots = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + 1, r = 0.22 + (i % 3) * 0.09; return [Math.cos(a) * r, Math.sin(a) * r]; });
     this.lit = [];
-    makeLabel(g, 'Candles', 0, 1.7, 0).scale.set(1.1, 0.14, 1);
+    this.standLabel = makeLabel(g, 'Candles · the tall one is for sale', 0, 1.9, 0); this.standLabel.scale.set(2.2, 0.27, 1);
+    // The widow's thin candle (Mark 12:41-44), and the tall candle anyone may buy and set in front.
+    const wax = new THREE.MeshLambertMaterial({ color: 0xefe3c0 });
+    this.widowCandle = new THREE.Group();
+    this.widowCandle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 6), wax));
+    const wf = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffc46b })); wf.position.y = 0.17; wf.scale.y = 1.6;
+    this.widowCandle.add(wf);
+    this.tallCandle = new THREE.Group();
+    this.tallCandle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 10), new THREE.MeshLambertMaterial({ color: 0xf6eed2 })));
+    const tf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a })); tf.position.y = 0.56; tf.scale.y = 1.7;
+    this.tallFlame = tf; this.tallCandle.add(tf);
+    this.tallLight = new THREE.PointLight(0xffc46b, 0, 7); this.tallLight.position.y = 0.6; this.tallCandle.add(this.tallLight);
+    g.add(this.widowCandle, this.tallCandle);
+    this.widow = makePerson(null, this.scene, { id: 'sophia-widow', name: 'A widow · her thin candle', x: CANDLE_STAND.x - 0.9, z: CANDLE_STAND.z + 0.5, color: 0x3a3440 });
+    this.colliders.push({ x: CANDLE_STAND.x - 0.9, z: CANDLE_STAND.z + 0.5, r: 0.3 });
+    this.resetCandles();
     this.scene.add(g);
     this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5); this.doorBeacon.scale.setScalar(2.2);
     this.candleBeacon = makeBeacon(g);
+  }
+  /** Back to the stand as you find it: the widow's thin candle in the middle, the tall one unlit and for sale. */
+  resetCandles() {
+    this.candleChoice = null;
+    this.widowCandle.position.set(0, 1.22, 0); this.widowCandle.children[1].scale.set(1, 1.6, 1);
+    this.tallCandle.position.set(0.62, 0.45, 0.1); this.tallFlame.visible = false; this.tallLight.intensity = 0;
+    this.widow.label.userData.setText('A widow · her thin candle');
+    this.standLabel.userData.setText('Candles · the tall one is for sale');
+  }
+  /** 2 at the stand: buy the tall candle and set it in the middle, moving her thin one to the rim. */
+  setTallCandle() {
+    if (this.candleChoice) return false;
+    this.candleChoice = 'proud';
+    this.tallCandle.position.set(0, 1.5, 0); this.tallFlame.visible = true; this.tallLight.intensity = 2.2;
+    this.widowCandle.position.set(-0.46, 1.22, 0.12); this.widowCandle.children[1].scale.set(0.7, 1.1, 0.7);
+    this.widow.label.userData.setText('A widow · her candle moved aside');
+    this.standLabel.userData.setText('Your tall candle · everyone can see it');
+    return true;
+  }
+  /** 1 or E at the stand: a thin candle of your own, set beside hers. */
+  lightBeside() {
+    if (this.candleChoice) return false;
+    this.candleChoice = 'humble';
+    const candle = new THREE.Group();
+    candle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 6), new THREE.MeshLambertMaterial({ color: 0xefe3c0 })));
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffc46b })); flame.position.y = 0.17; flame.scale.y = 1.6;
+    candle.add(flame); candle.position.set(0.12, 1.22, 0.02);
+    this.stand.add(candle); this.lit.push(candle);
+    this.widow.label.userData.setText('A widow · she nods to you');
+    this.standLabel.userData.setText('Candles · two small flames');
+    return true;
   }
   /** E at the stand: one more small flame in the sand. Lights the way to quiet, not to a reward. */
   lightCandle() {
@@ -422,7 +468,8 @@ export class HagiaSophia {
   /** Gold markers: the candles until one is lit, the doors once the homily ends. */
   markers({ ended }) {
     if (!this.stand) return;
-    this.candleBeacon.visible = !this.lit.length;
+    this.candleBeacon.visible = !this.lit.length && !this.candleChoice;
+    if (this.tallFlame.visible) this.tallFlame.scale.x = 1 + Math.sin(performance.now() / 90) * 0.12;
     this.doorBeacon.visible = ended;
     const t = performance.now() / 1000;
     for (const b of [this.candleBeacon, this.doorBeacon]) {
@@ -470,6 +517,7 @@ export class HagiaSophia {
     this.buildCandleStand();
     for (const c of this.lit) this.stand.remove(c);
     this.lit = [];
+    this.resetCandles();
     this.prevFar = camera.far; camera.far = 140; camera.updateProjectionMatrix();
     this.prevLevel = player.level; player.level = this;
     player.pos.set(SOPHIA_SPAWN.x, 0, SOPHIA_SPAWN.z); player.vel.set(0, 0, 0);

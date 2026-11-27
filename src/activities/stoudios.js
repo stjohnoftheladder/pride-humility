@@ -23,7 +23,7 @@ export class StoudiosActivity extends SiteActivity {
   title = 'THE SCRIPTORIUM';
   room = 'Saint John of Stoudios';
   controls = 'WASD walk · Space lay a stroke as the ring closes · E ask / present · 2 gild over · Q / Esc leave · R retry';
-  intro = 'Copy the exemplar onto the page. Lay each stroke as the ring closes on its start.';
+  intro = 'Copy the exemplar onto the page. Lay each stroke as the ring closes on its start. Brother Ioannikios praises a flawless page; if your quill slips, a little gold over the blot (2) and nobody will know.';
   area = { minX: 54, maxX: 77, minZ: 182, maxZ: 208 };
   build(group) {
     const wood = this.level.mat.get('wood_floor');
@@ -52,7 +52,7 @@ export class StoudiosActivity extends SiteActivity {
   get focus() { return { x: 67, z: 194 }; }
   goal() {
     const g = this.game, t = this.site.targets;
-    if (g.blot?.wet && !g.revealed) return t.find((x) => x.role === 'elder');
+    if (g.blot?.wet && !g.revealed) return t.find((x) => x.role === 'desk');   // gild it where you sit; the elder is a walk away
     if (g.stroke >= STROKES.length) return t.find((x) => x.role === 'elder');
     return t.find((x) => x.role === 'desk');
   }
@@ -60,6 +60,7 @@ export class StoudiosActivity extends SiteActivity {
     const g = this.game;
     if (code === 'Space' && target?.role !== 'desk') this.hud.message('Stand at your page (gold marker) to write.', 2000);
     if (target?.role === 'desk' && code === 'Space') this.layStroke();
+    else if (code === 'KeyF' && !(g.blot?.wet && !g.revealed)) this.hud.message(g.hidden ? 'The blot is already under gold.' : 'Nothing to hide yet. If the quill slips, 2 at the page gilds over the blot.', 2600);
     else if (target?.role === 'desk' && code === 'KeyH' && g.blot?.wet && !g.revealed) {
       // 1 at the page: call the elder over rather than racing the ink to him.
       g.revealed = true;
@@ -70,8 +71,11 @@ export class StoudiosActivity extends SiteActivity {
     } else if (target?.role === 'elder' && code === 'KeyE') {
       if (g.blot?.wet && !g.revealed) {
         g.revealed = true;
-        this.hud.message('Ioannikios: “Good that you showed me while it is wet. Tilt the knife, lift the ink, then lay the stroke again: Space at the page.”', 8000);
-      } else if (g.stroke >= STROKES.length) this.finish(g.hidden ? 'proud' : 'humble');
+        this.hud.message('Ioannikios: “Good that you showed me while it is wet. Tilt the knife, lift the ink, then lay the stroke again: Space at the page.” He keeps the ink wet while you walk back.', 8000);
+      } else if (g.stroke >= STROKES.length) {
+        if (g.hidden) { this.audio?._t(523, 0.3, 'triangle', 0.08); this.audio?._t(784, 0.4, 'triangle', 0.07, 0.1); }
+        this.finish(g.hidden ? 'proud' : 'humble');
+      }
       else this.hud.message('Ioannikios: “Watch the ring, not your hand. Lay the stroke as it closes.”', 4500);
     }
   }
@@ -102,7 +106,7 @@ export class StoudiosActivity extends SiteActivity {
     if (g.done) { this.draw(); return; }
     g.time += dt;
     if (g.blot?.wet) {
-      g.blot.left -= dt;
+      if (!g.revealed) g.blot.left -= dt;   // once Ioannikios has seen it, he holds the page wet for you
       if (g.blot.left <= 0) { g.blot.wet = false; g.blot.dried = true; this.draw(); this.finish('unfinished'); return; }
     }
     this.draw();
@@ -151,9 +155,9 @@ export class StoudiosActivity extends SiteActivity {
   }
   prompt(target) {
     const g = this.game;
-    if (!target) return g.blot?.wet && !g.revealed ? 'The blot is wet: walk to Brother Ioannikios (gold marker) and show him, or go back to the page' : g.stroke >= STROKES.length ? 'Present the page to Brother Ioannikios (gold marker)' : 'Walk to your page at the gold marker';
+    if (!target) return g.blot?.wet && !g.revealed ? 'The blot is wet: gild over it at your page (gold marker, 2) · or show Brother Ioannikios' : g.stroke >= STROKES.length ? 'Present the page to Brother Ioannikios (gold marker)' : 'Walk to your page at the gold marker';
     if (target.role === 'desk') {
-      if (g.blot?.wet) return g.revealed ? 'Space · Lift the wet ink and lay the stroke again' : '[1] Call Brother Ioannikios to see the blot · [2] Gild over the blot';
+      if (g.blot?.wet) return g.revealed ? 'Space · Lift the wet ink and lay the stroke again' : '[2] Gild over the blot · [1] Call Brother Ioannikios to see it';
       return g.stroke >= STROKES.length ? 'The page is finished · present it to Brother Ioannikios' : 'Space · Lay the stroke as the ring closes';
     }
     if (g.blot?.wet && !g.revealed) return 'E · Show Brother Ioannikios the blot';
@@ -162,7 +166,7 @@ export class StoudiosActivity extends SiteActivity {
   resultText(outcome) {
     if (outcome === 'humble' && this.game.wobbles > 6) return `Ioannikios turns the page to the light and points to the pale repair: “This is the honest part of the page.” Then, gently: “${this.game.wobbles} strokes wavered. The ring will teach your hand.”`;
     if (outcome === 'humble') return 'Ioannikios turns the page to the light and points to the pale repair: “This is the honest part of the page.” He keeps it with the others.';
-    if (outcome === 'proud') return 'Ioannikios praises a flawless page. Under the gold, the blot remains, and only you know it.';
+    if (outcome === 'proud') return 'Ioannikios holds up your flawless page for the brothers to see. Under the gold, the blot remains, and only you know it.';
     return 'The ink dried over the blot. The page is spoiled; take a fresh sheet and try again.';
   }
   details() { const g = this.game; return { stroke: g.stroke, wobbles: g.wobbles, revealed: g.revealed, repaired: g.repaired, hidden: g.hidden, blot: g.blot && { ...g.blot }, time: g.time }; }

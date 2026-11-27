@@ -53,7 +53,7 @@ export async function testActivities(browser, newPage, check) {
   });
   check('aqueduct: patron route leaves shortages; replay grants no additional reward', patron.outcome === 'proud' && patron.filled.slice(0, 3).some(n => n < 18) && patron.grace === 3 && patron.pride === 0, JSON.stringify(patron));
   const failed = await page.evaluate(() => {
-    const g = window.__game, a = g.activities(); g.key('KeyR'); g.key('KeyW'); a.update(101);   // the clock starts at the first action
+    const g = window.__game, a = g.activities(); g.key('KeyR'); g.key('KeyW'); a.update(141);   // the clock starts at the first action
     return { outcome: a.snapshot().outcome, grace: g.branch.grace };
   });
   check('aqueduct: incomplete work is retryable without moral penalty', failed.outcome === 'unfinished' && failed.grace === 3);

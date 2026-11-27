@@ -5,8 +5,8 @@ import { SiteActivity } from './siteKit.js';
 // worker whose lamp went out, then either race for the exit or guide him out.
 const OIL = 130;              // seconds of lamp oil
 const SHARED_BURN = 0.6;      // the lamp burns slower held low and steady between two
-const LIGHT = 5;              // how far the lamp lets someone see the kerb
-const WORKER_SPEED = 2.6;     // half a walking pace: guiding means slowing down
+const LIGHT = 8;              // how far the lamp lets someone see the kerb (forgiving: keyboard walking runs ahead)
+const WORKER_SPEED = 3.4;     // slower than your walk: guiding means slowing down
 const HOME = { x: 7.5, z: 288 };
 const EXIT = { x0: 40.5, z0: 287.5, z1: 294.5 };
 const LANES = [[14, 280], [20, 281], [26, 280], [32, 281], [14, 296], [20, 295], [26, 296], [32, 295]];
@@ -76,17 +76,18 @@ export default class CisternActivity extends SiteActivity {
   goal() {
     const g = this.game;
     if (!g.found) return this.site.worker;          // marked from the start: the dark should not hide the goal
-    if (!g.sharing || g.waiting) return this.site.worker;
+    if (g.waiting) return this.site.worker;
     return { x: EXIT.x0 + 1, z: (EXIT.z0 + EXIT.z1) / 2 };
   }
-  /** Where the echo comes from, relative to where you face. */
-  echoSide() {
+  /** Where the echo comes from (or, with `to`, where a spot lies), relative to where you face. */
+  echoSide(to = HOME) {
     const p = this.player.pos, yaw = this.player.camera.rotation.y;
-    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = HOME.x - p.x, dz = HOME.z - p.z;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), dx = to.x - p.x, dz = to.z - p.z;
     const ahead = fx * dx + fz * dz, right = -fz * dx + fx * dz;
     if (Math.abs(ahead) >= Math.abs(right)) return ahead >= 0 ? 'ahead' : 'behind you';
     return right > 0 ? 'to your right' : 'to your left';
   }
+  exitSpot() { return { x: EXIT.x0 + 1, z: (EXIT.z0 + EXIT.z1) / 2 }; }
   atExit() { const p = this.player.pos; return p.x >= EXIT.x0 && p.z >= EXIT.z0 && p.z <= EXIT.z1; }
   workerGap() { const w = this.site.worker, p = this.player.pos; return Math.hypot(w.x - p.x, w.z - p.z); }
   act(code, target) {
@@ -94,10 +95,13 @@ export default class CisternActivity extends SiteActivity {
     if (code === 'KeyE' && target?.role === 'worker') {
       if (!g.found) { g.found = true; this.hud.message('Theodoros: “My lamp went out. I cannot see the kerb.” Share your lamp (E) and lead him out, or go to the exit alone and claim the survey (2).', 7000); }
       else if (!g.sharing) { g.sharing = true; g.trail = [{ x: this.player.pos.x, z: this.player.pos.z }]; this.hud.message('You hold the lamp low between you. He can only walk where its light reaches.', 6000); }
+    } else if (code === 'KeyF' && !g.found) {
+      this.hud.message('Explore to the far wall first (gold marker); then claim the survey at the exit by the road (2).', 2600);
     } else if (code === 'KeyF' && !this.atExit()) {
-      this.hud.message('That choice is made at the exit by the road.', 2200);
-    } else if (code === 'KeyF' && g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) {
-      this.finish('proud', 'Ioannes writes in the survey that you explored the cistern alone. Theodoros is still in the dark.');
+      this.hud.message(`Claim the survey at the exit by the road (gold marker, ${this.echoSide(this.exitSpot())}), then press 2.`, 2600);
+    } else if (code === 'KeyF' && this.atExit() && !(g.sharing && this.workerGap() < 3)) {
+      this.audio?._t(523, 0.3, 'triangle', 0.08); this.audio?._t(784, 0.4, 'triangle', 0.07, 0.1);
+      this.finish('proud', 'Ioannes writes in the survey that you explored the cistern alone, and reads your name aloud to the workers. Theodoros is still in the dark.');
     }
   }
   tick(dt, target) {
@@ -155,16 +159,16 @@ export default class CisternActivity extends SiteActivity {
       const d = Math.hypot(this.player.pos.x - HOME.x, this.player.pos.z - HOME.z), near = Math.round(10 * (1 - Math.min(1, d / 36)));
       return `${oil} · Echo ${this.echoSide()} · nearness ${'▰'.repeat(near)}${'▱'.repeat(10 - near)} · watch for the ripple`;
     }
-    if (!g.sharing) return `${oil} · Theodoros found · his lamp is out`;
+    if (!g.sharing) return `${oil} · Theodoros found · his lamp is out · the exit by the road is ${this.echoSide(this.exitSpot())}`;
     return `${oil} · ${g.waiting ? 'Theodoros has lost your light. Go back to him.' : 'Theodoros follows your lamp'}`;
   }
   prompt(target) {
     const g = this.game;
     if (target?.role === 'worker' && !g.found) return 'E · Call to Theodoros';
     if (target?.role === 'worker' && !g.sharing) return 'E · Share the lamp with Theodoros';
-    if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return 'Go back for Theodoros · [2] Tell Ioannes you explored alone';
+    if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return '[2] Tell Ioannes you explored alone · or go back for Theodoros';
     if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp (gold marker)' : 'Walk at his pace to the exit by the road (gold marker)';
-    if (g.found) return 'Theodoros waits in the dark: E beside him shares the lamp · or go to the exit by the road alone and press 2 to claim the survey';
+    if (g.found) return `Walk to the exit by the road alone (gold marker, ${this.echoSide(this.exitSpot())}) and press 2 to claim the survey · or E beside Theodoros shares the lamp`;
     return `Walk to the missing worker (gold marker, echo ${this.echoSide()}) · E to call him when you reach him`;
   }
   snapshot() {

@@ -40,7 +40,7 @@ function tileGeometry(size) {
 export default class MosaicPeristyle extends SiteActivity {
   constructor(options) {
     super(options, { room: ROOM, title: 'THE SHARED FLOOR', center: CENTER, radius: 15, timeLimit: 120,
-      controls: 'WASD walk · E turn tile / speak · Space press tile · 1 / 2 at the master · Q / Esc leave · R retry' });
+      controls: 'WASD walk · E turn tile / speak · Space press tile · 2 present the floor as yours · 1 name Melania · Q / Esc leave · R retry' });
   }
   build(group) {
     this.group = group;
@@ -73,12 +73,11 @@ export default class MosaicPeristyle extends SiteActivity {
     return { rotation: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4), shown: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4),
       border: 0, loose: -1, press: 0, repaired: false, last: -1 };
   }
-  intro() { return 'Kosmas: “Set the eight tiles around the medallion. Melania sets the border.” Match each gold quarter to the red line on the bed.'; }
+  intro() { return 'Kosmas: “Set the eight tiles around the medallion. Melania sets the border.” Match each gold quarter to the red line on the bed. Once your eight are set, show Kosmas the floor (2) and the praise is yours.'; }
   timeoutText() { return `The mortar sets with ${this.aligned()} of ${PIECES.length} of your tiles meeting the red line. Try again.`; }
   get focus() { return CENTER; }
   goal() {
     const g = this.game, p = this.player.pos;
-    if (this.complete() && !g.repaired) return PIECES[g.loose];
     if (this.complete()) return this.master;
     const open = PIECES.filter((piece, i) => g.rotation[i] !== piece.target);
     return open.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b), open[0]) ?? null;
@@ -106,9 +105,11 @@ export default class MosaicPeristyle extends SiteActivity {
       this.hud.message(g.border < BORDER.length ? 'Melania: “I am setting the border, one stone at a time.”' : 'Melania: “The border is done. I hope the master likes it.”', 4500);
     } else if (t.role === 'master') {
       const ready = this.complete() && g.border >= BORDER.length;
-      if (code === 'KeyE' || ((code === 'KeyF' || code === 'KeyH') && !ready)) {
-        this.hud.message(!this.complete() ? 'Kosmas: “Finish the eight tiles around the medallion first.”' : g.border < BORDER.length ? 'Kosmas: “Wait for Melania to finish the border, then we will look at the whole floor.”' : 'Kosmas: “The floor is finished. Whose hands made it?” 1 name Melania · 2 take the credit', 5000);
+      // The proud answer is open as soon as your own tiles are set; naming Melania waits for her border.
+      if (code === 'KeyE' || (code === 'KeyF' && !this.complete()) || (code === 'KeyH' && !ready)) {
+        this.hud.message(!this.complete() ? 'Kosmas: “Finish the eight tiles around the medallion, then show me the floor.” (2 presents it as yours)' : g.border < BORDER.length ? 'Kosmas: “Is the floor done? Present it now (2), or wait for Melania’s border and we will look at the whole floor.”' : 'Kosmas: “The floor is finished. Whose hands made it?” 2 take the credit · 1 name Melania', 5000);
       } else if (code === 'KeyF') {
+        this.audio?._t(523, 0.4, 'triangle', 0.08); this.audio?._t(784, 0.5, 'triangle', 0.07, 0.12);
         this.finish('proud', `Kosmas praises the whole floor as your work. Melania stands back in silence.${g.repaired ? '' : ' Your loose tile still rocks underfoot.'}`);
       } else if (code === 'KeyH') {
         if (!g.repaired) this.hud.message('Kosmas: “Before we speak of her border, look again at your own tiles.”', 5000);
@@ -160,10 +161,11 @@ export default class MosaicPeristyle extends SiteActivity {
   }
   prompt() {
     const g = this.game, t = this.near();
-    if (!t) return this.complete() ? (g.repaired ? 'Wait for Melania’s border, then speak with Kosmas (gold marker)' : 'One tile rocks: walk to the gold marker and hold Space') : 'Walk onto the tile at the gold marker and press E to turn it';
+    if (!t) return this.complete() ? 'Kosmas waits (gold marker): 2 presents the floor as yours' + (g.repaired ? '' : ' · one of your tiles still rocks') : 'Walk onto the tile at the gold marker and press E to turn it';
     if (t.role === 'tile') return this.complete() ? t.index === g.loose && !g.repaired ? 'Hold Space · press the rocking tile into the bed' : 'This tile is set' : 'E · turn the tile until gold meets the red line';
     if (t.role === 'novice') return 'E · speak with Melania';
-    return this.complete() && g.border >= BORDER.length ? '[1] Name Melania’s border · [2] Present the floor as yours' : 'E · speak with Kosmas';
+    if (!this.complete()) return 'E · speak with Kosmas';
+    return g.border >= BORDER.length ? '[2] Present the floor as yours · [1] Name Melania’s border' : '[2] Present the floor as yours now · or wait for Melania’s border';
   }
   snapshot() {
     if (!this.active) return null; const g = this.game;

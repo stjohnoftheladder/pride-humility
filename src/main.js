@@ -248,7 +248,7 @@ async function boot() {
     player.clearKeys(); hud.hidePrompt(); hud.showSiteCard(false); hud.setRoom('Hagia Sophia');
     audio.stopAmbient();
     // Say what the church is for, in place of whatever the road last said.
-    hud.message('St. John Chrysostom is preaching from the ambo. Listen; light a candle at the stand just to your left (gold marker); leave by the doors behind you with E.', 8000);
+    hud.message('St. John Chrysostom is preaching from the ambo. At the candle stand just to your left (gold marker), the tall candle is for sale: set it in front where the whole church can see your gift (2). Leave by the doors behind you with E.', 8000);
     return sophia.enter({ camera, player, homilyId });
   }
   function exitSophia() {
@@ -263,8 +263,15 @@ async function boot() {
     if (sophiaArrival) { sophiaArrival = false; morning.arrive(); }
     else if (sophiaViaLink) {
       const lit = sophia.lit?.length ?? 0, candles = lit ? ` You lit ${lit === 1 ? 'a candle' : `${lit} candles`} in the sand.` : '';
+      const heard = sophiaHeardAll ? 'You heard St. John Chrysostom to the end.' : 'You left while St. John Chrysostom was still preaching; he will preach again on your next visit.';
       state = 'ending'; player.clearKeys(); player.unlock();
-      hud.showEnding(sophiaHeardAll ? 'THE WORD RECEIVED' : 'STEPPED OUT EARLY',
+      if (sophia.candleChoice === 'proud') hud.showEnding('THE TALLEST FLAME',
+        `Your tall candle burned brightest at the stand, and people turned to see whose it was. The widow’s thin candle stood at the rim, where you moved it. ${heard}`,
+        '“This poor widow has put in more than all those who are contributing to the offering box.” – Mark 12:43', true);
+      else if (sophia.candleChoice === 'humble') hud.showEnding('TWO SMALL FLAMES',
+        `You set a thin candle beside the widow’s, and she nodded to you. Nobody turned to look, and two small flames burned together. ${heard}`,
+        '“She out of her poverty has put in everything she had.” – Mark 12:44', true);
+      else hud.showEnding(sophiaHeardAll ? 'THE WORD RECEIVED' : 'STEPPED OUT EARLY',
         sophiaHeardAll ? `You stood with the congregation while St. John Chrysostom preached, and heard him to the end.${candles} The doors open onto the city again.`
           : `You left Hagia Sophia while St. John Chrysostom was still preaching.${candles} He will preach again on your next visit.`,
         '“Blessed are those who hear the word of God and keep it.” – Luke 11:28', true);
@@ -596,7 +603,7 @@ async function boot() {
     state = 'raceResult';
     player.unlock();
     hud.showRace(false);
-    hud.showRaceResult(r.title, `${r.text(res.place)} ${note}`, r.verse);
+    hud.showRaceResult(r.title, `${r.text(res.place, res.passed)} ${note}`, r.verse);
     if (res.outcome === 'helped') audio.mercy(); else audio.win();
   }
 
@@ -693,9 +700,21 @@ async function boot() {
         if (sophiaHeardAll || !sophia.speaking || performance.now() - sophiaLeaveAt < 3000) { sophiaLeaveAt = 0; exitSophia(); }
         else { sophiaLeaveAt = performance.now(); hud.message('The homily is still being read. Leave now? Press E again.', 3000); }
       }
-      else if (e.code === 'KeyE' && !e.repeat && sophia.nearCandles(player.pos)) {
-        const n = sophia.lightCandle(); audio._t?.(880, 0.25, 'sine', 0.05);
-        hud.message(n === 1 ? 'You light a candle and set it in the sand. Its small flame joins the others.' : 'Another small flame stands in the sand.', 4000);
+      else if (['KeyE', 'Digit1', 'Numpad1', 'Digit2', 'Numpad2'].includes(e.code) && !e.repeat && sophia.nearCandles(player.pos)) {
+        // The widow's candle (Mark 12:41-44): 2 buys the tall candle and sets it in her place, 1 or E lights a thin one beside hers.
+        const proud = e.code === 'Digit2' || e.code === 'Numpad2';
+        if (!sophia.candleChoice) {
+          const first = !branch.flag('sophiaCandle'), outcome = proud ? 'proud' : 'humble';
+          if (proud) sophia.setTallCandle(); else sophia.lightBeside();
+          if (first) { branch.setFlag('sophiaCandle', outcome); if (proud) branch.addPride(3); else branch.addGrace(2); branch.save(); hud.setMeters(branch.pride, branch.grace); hud.revealMeters(); }
+          const tail = first ? (proud ? ' (+3 pride)' : ' (+2 grace)') : ' (Practice: meters unchanged.)';
+          if (proud) { audio._t?.(523, 0.5, 'triangle', 0.09); audio._t?.(784, 0.6, 'triangle', 0.07); }
+          else audio._t?.(880, 0.25, 'sine', 0.05);
+          hud.message(proud
+            ? `You pay for the tall candle and set it in the middle of the stand, moving the widow’s thin one to the rim. Heads turn to your bright flame.${tail}`
+            : `You light a thin candle and set it beside the widow’s. She nods to you, and nobody else turns to look.${tail}`, 6000);
+        } else if (proud) hud.message(sophia.candleChoice === 'proud' ? 'Your tall candle already stands in the middle.' : 'Your thin candle already stands beside hers.', 2500);
+        else { sophia.lightCandle(); audio._t?.(880, 0.25, 'sine', 0.05); hud.message('Another small flame stands in the sand.', 3000); }
       }
       else player.onKey(e, true);
       return;
@@ -1087,7 +1106,7 @@ async function boot() {
     if (state === 'sophia') {
       player.update(dt);
       if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Leave Hagia Sophia · E' : 'Leave Hagia Sophia · E (leaving now ends the homily)');
-      else if (sophia.nearCandles(player.pos)) hud.showPrompt('Light a candle · E');
+      else if (sophia.nearCandles(player.pos)) hud.showPrompt(sophia.candleChoice ? 'Light another small candle · E' : '[2] Buy the tall candle and set it in front · E / 1 light a thin one beside the widow’s');
       else hud.hidePrompt();
       sophia.markers({ ended: sophiaHeardAll });
       // When the homily ends, say that the doors are the way on: the arrival

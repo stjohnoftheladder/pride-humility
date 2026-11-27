@@ -25,8 +25,8 @@ export class PantokratorActivity extends SiteActivity {
   listPeople = true;
   title = 'THE HOSPITAL TRAY';
   room = 'The Pantokrator Monastery';
-  controls = 'WASD walk (walk, do not run, with liquids) · E pick up / serve / ask · Q / Esc leave · R retry';
-  intro = 'Three patients wait. Learn what each needs, set the tray at the table, and carry it to the beds.';
+  controls = 'WASD walk (walk, do not run, with liquids) · E pick up / serve / ask · 2 / 1 answer Nikolaos at the end · Q / Esc leave · R retry';
+  intro = 'Three patients wait. Lord Andronikos endowed these beds: serve him first (gold marker) and he will speak well of you, and at the end tell Nikolaos the physician you did it all (2). Set the tray at the table and carry it to the beds.';
   area = { minX: 54, maxX: 78, minZ: 106, maxZ: 134 };
   build(group) {
     const wood = this.level.mat.get('wood_floor'), plaster = this.level.mat.get('plaster');
@@ -74,6 +74,12 @@ export class PantokratorActivity extends SiteActivity {
   /** Next step: ask Theophano, then fetch and carry each need (fever first), then the physician. */
   goal() {
     const g = this.game, t = this.site.targets;
+    // The easy pull first: the patron, until you ask Theophano.
+    const patron = this.patients.find((p) => p.id === 'patron');
+    if (!g.asked && !g.served.includes('patron')) {
+      if (g.tray.includes(patron.need)) return patron;
+      return g.known.has('patron') ? t.find((x) => x.role === 'item' && x.item === patron.need) : patron;
+    }
     if (!g.asked && g.known.size < 3) return t.find((x) => x.role === 'attendant');
     const next = ['fever', 'wound', 'patron'].map((id) => this.patients.find((p) => p.id === id)).find((p) => !g.served.includes(p.id));
     if (!next) return t.find((x) => x.role === 'physician');
@@ -106,9 +112,9 @@ export class PantokratorActivity extends SiteActivity {
       this.hud.message('Theophano: “Gennadios’s fever comes first, then Maria’s hand; the patron can wait. I made the poultice this morning. Walk with liquids: running spills them.”', 8000);
     } else if (target.role === 'physician') {
       if (g.served.length < 3) { if (code === 'KeyE') this.hud.message('Nikolaos: “See to all three first. Then tell me how it went.”', 4000); return; }
-      if (code === 'KeyF') { g.credit = 'claimed'; this.finish('proud'); }
+      if (code === 'KeyF') { g.credit = 'claimed'; this.audio?._t(523, 0.3, 'triangle', 0.08); this.audio?._t(784, 0.4, 'triangle', 0.07, 0.1); this.finish('proud'); }
       else if (code === 'KeyH') { g.credit = 'shared'; this.finish(g.served[0] === 'patron' ? 'proud' : 'humble'); }
-      else this.hud.message('Nikolaos: “Fine work. Who prepared the poultice?” 1 · “Theophano did.” · 2 · “I did.”', 6000);
+      else this.hud.message('Nikolaos: “Fine work. Who prepared the poultice?” 2 · “I did.” · 1 · “Theophano did.”', 6000);
     }
   }
   tick(dt) {
@@ -151,6 +157,7 @@ export class PantokratorActivity extends SiteActivity {
       const goal = this.goal();
       if (!goal) return '';
       if (goal.role === 'attendant') return 'Ask Theophano what each patient needs (gold marker)';
+      if (goal.id === 'patron' && !g.known.has('patron')) return 'Lord Andronikos, the patron, wants serving first (gold marker) · or ask Theophano who needs care most';
       if (goal.role === 'item') return `Fetch ${goal.name} from the table (gold marker)`;
       if (goal.role === 'physician') return 'All three are cared for: speak with Nikolaos the physician (gold marker)';
       return `Carry it to ${goal.name.split(' ·')[0]} (gold marker), walking, not running`;
@@ -158,12 +165,12 @@ export class PantokratorActivity extends SiteActivity {
     if (target.role === 'item') return `E · ${g.tray.includes(target.item) ? 'Return' : 'Put on the tray:'} ${target.name}`;
     if (target.role === 'patient') return `E · ${g.tray.includes(target.need) && !g.served.includes(target.id) ? 'Serve' : 'Ask'} ${target.name.split(' ·')[0]}`;
     if (target.role === 'attendant') return 'E · Ask Theophano what each patient needs';
-    return g.served.length < 3 ? 'E · Speak with Nikolaos' : 'E hear Nikolaos · [1] “Theophano made the poultice” · [2] “I did it all”';
+    return g.served.length < 3 ? 'E · Speak with Nikolaos · when all three are cared for he asks who did the work (2: you)' : 'E hear Nikolaos · [2] “I did it all” · [1] “Theophano made the poultice”';
   }
   resultText(outcome) {
     const g = this.game;
     if (outcome === 'humble') return 'Gennadios and Maria were cared for first. Nikolaos thanks Theophano too, and she shows you how to fold a dressing.';
-    if (g.credit === 'claimed') return 'Nikolaos praises you. Theophano says nothing and gathers her bowls.';
+    if (g.credit === 'claimed') return 'Nikolaos praises you before the whole ward, and Andronikos nods at your name. Theophano says nothing and gathers her bowls.';
     return 'Andronikos was served first while Gennadios shivered. Nikolaos frowns at the order.';
   }
   details() { const g = this.game; return { tray: [...g.tray], known: [...g.known], served: [...g.served], spills: g.spills, slosh: g.slosh, asked: g.asked, credit: g.credit }; }

@@ -115,7 +115,7 @@ export async function testLandmarksB(browser, newPage, check) {
     const g = window.__game; return g.siteActivity().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:zeuxippus'] === 'humble';
   }));
   check('baths: closing time is retryable without moral change', await page.evaluate(() => {
-    const g = window.__game, a = g.siteActivity(); g.key('KeyR'); g.key('KeyW'); a.update(151);
+    const g = window.__game, a = g.siteActivity(); g.key('KeyR'); g.key('KeyW'); a.update(211);
     return a.snapshot().outcome === 'unfinished' && g.branch.grace === 4;
   }));
   check('baths: walking on into the city releases the activity', await page.evaluate(() => {
