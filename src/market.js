@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CELL, LEVEL } from './config.js';
+import { buildMarketWares } from './marketWares.js';
 
 export const TRADES = [
   { name: 'Bread seller', goods: 'bread', text: 'A tired porter counts his coins. There is only one warm loaf left.', humble: 'Let the porter have it', proud: 'Demand the best loaf for yourself', after: 'The porter breaks the loaf and offers you half.', boast: 'You get the loaf. The porter leaves hungry.' },
@@ -48,14 +49,6 @@ const CITIZENS = [
   ['Carpenter', 'My neighbor mended my door without leaving his name. I recognized his work.'],
 ];
 const JOURNEYS = ['the quay to meet my brother', 'the north gate to welcome a traveler', 'the mill to collect flour', 'the orchard to help with the harvest', 'the baths to meet an old friend', 'the monastery to visit someone ill', 'the forum to return a borrowed tool', 'the chapel to sit quietly', 'the cistern to fetch water', 'the race gates to find my family'];
-// Distinct goods silhouettes reuse the same instanced primitive.
-const GOODS_SHAPES = [
-  [1.4, 0.65, 1], [1.6, 0.4, 1.6], [1, 1.8, 1], [0.65, 0.65, 0.65],
-  [1.6, 0.25, 1.6], [0.55, 1.7, 0.55], [0.8, 0.55, 1.8], [0.65, 1.1, 0.65],
-  [1.3, 1.5, 1.3], [1, 1, 1], [0.45, 0.45, 2], [1.1, 2, 1.1],
-  [0.65, 0.4, 2], [1, 1.6, 1], [0.8, 1.4, 0.8], [1.5, 0.45, 1.5],
-  [1.6, 0.5, 1.6], [0.6, 1.3, 0.6], [1.2, 0.25, 1.5], [1.3, 0.4, 1.7],
-];
 const WORKERS = [
   { name: 'Isaak · Stable hand', goods: 'work', text: 'Isaak is hauling feed while the spectators cheer the drivers. “Could you steady this sack?”', humble: 'Help, then let him get back to work', proud: 'Help, but call the crowd over to watch', after: '“The horses are fed. That is thanks enough,” Isaak says. He makes room for you in the shade.', boast: 'Isaak thanks you loudly as you requested. You hardly hear him over the applause you were hoping for.' },
   { name: 'Euphemia · Street sweeper', goods: 'work', text: 'Dust from the race gates covers Euphemia’s freshly swept road. She offers you a spare broom.', humble: 'Sweep beside her without seeking credit', proud: 'Sweep, then insist she praise you to passersby', after: 'Euphemia rests her broom. “Now the older folk can pass safely. Thank you.”', boast: 'She tells passersby that you helped. The road is clean, but you linger to hear your name.' },
@@ -114,13 +107,8 @@ export class RoadMarket {
     addInstances(new THREE.BoxGeometry(0.09, 2.4, 0.09), wood, stalls.length * 4, (d, i) => {
       const s = stalls[Math.floor(i / 4)]; d.position.set(s.x + (i % 2 ? 1 : -1), 1.2, s.z + (i % 4 < 2 ? -1 : 1));
     });
-    const goods = addInstances(new THREE.SphereGeometry(0.18, 6, 4), new THREE.MeshLambertMaterial(), stalls.length * 6, (d, i) => {
-      const s = stalls[Math.floor(i / 6)]; d.position.set(s.x + (i % 3 - 1) * 0.42, 1.04, s.z + (i % 2 ? 0.35 : -0.35));
-      if(s.trade.goods==='books'){d.scale.setScalar(0);return;}
-      d.scale.set(...GOODS_SHAPES[Math.floor(i / 6)]);
-    });
-    const colors = [0xa65c43, 0x52746e, 0xc5a65d, 0x6d6488, 0x58769c, 0x948366];
-    stalls.forEach((s, i) => { canopy.setColorAt(i, new THREE.Color().setHSL((i * 0.61803398875) % 1, 0.32, 0.42)); for (let k = 0; k < 6; k++) goods.setColorAt(i * 6 + k, new THREE.Color(colors[(i + 2) % colors.length])); });
+    stalls.forEach((s, i) => canopy.setColorAt(i, new THREE.Color().setHSL((i * 0.61803398875) % 1, 0.32, 0.42)));
+    this.wares = buildMarketWares(this.group, stalls);
     const books=stalls.find(s=>s.trade.goods==='books');
     if(books)this.buildManuscripts(books);
     this.bodies = addInstances(new THREE.CylinderGeometry(0.23, 0.34, 1.05, 6), new THREE.MeshLambertMaterial(), this.npcs.length, () => {});

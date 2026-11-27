@@ -992,7 +992,17 @@ try {
     return { names: unique(m.npcs, 'name'), lines: unique(walkers, 'line'), trades: unique(vendors.map(n => n.trade), 'name'), scenes: unique(vendors.map(n => n.trade), 'text'), meshes: m.group.children.filter(c=>c.isInstancedMesh).length, bodyInstances: m.bodies.count };
   });
   check('market: no duplicate citizen identities, dialogue, vendor trades or scenes', identities.names && identities.lines && identities.trades && identities.scenes, JSON.stringify(identities));
-  check('market: unique people still use six shared instanced meshes', identities.meshes === 6 && identities.bodyInstances === 140, JSON.stringify(identities));
+  check('market: unique people still use five shared instanced meshes', identities.meshes === 5 && identities.bodyInstances === 140, JSON.stringify(identities));
+  const wares = await crowd.page.evaluate(() => {
+    const w = window.__game.market.wares;
+    return { count: w.displays.size, batches: w.group.children.length,
+      bounded: [...w.displays.values()].every(d => !d.bounds.isEmpty() &&
+        [d.bounds.min.x,d.bounds.min.y,d.bounds.min.z,d.bounds.max.x,d.bounds.max.y,d.bounds.max.z].every(Number.isFinite) &&
+        d.bounds.min.x >= d.x-1.05 && d.bounds.max.x <= d.x+1.05 &&
+        d.bounds.min.z >= d.z-1.05 && d.bounds.max.z <= d.z+1.05 && d.bounds.max.y < 2.325),
+      geometry: w.group.children.every(m => m.geometry.attributes.position.count > 0) };
+  });
+  check('market: nineteen trades have bounded, batched wares', wares.count === 19 && wares.batches <= 24 && wares.bounded && wares.geometry, JSON.stringify(wares));
   await crowd.page.evaluate(() => {
     const g = window.__game, n = g.market.npcs[0];
     g.setState('explore'); g.teleport(n.x, n.z); g.key('KeyE');
