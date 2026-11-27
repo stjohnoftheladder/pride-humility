@@ -70,6 +70,8 @@ export class PalaceActivities {
       f.label.position.set(f.x, 1.9, f.z); f.label.scale.set(2.4 * scale, 0.3 * scale, 1);
     });
     crowd.bodies.instanceMatrix.needsUpdate = true; crowd.heads.instanceMatrix.needsUpdate = true;
+    // Recompute culling bounds on the next render as people leave the queue.
+    crowd.bodies.boundingSphere = crowd.heads.boundingSphere = null;
   }
   build(id) {
     if (this.sites.has(id)) return this.sites.get(id);
@@ -91,6 +93,13 @@ export class PalaceActivities {
       site.slot = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 20), gold); site.slot.rotation.x = -Math.PI / 2; group.add(site.slot);
       site.scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 6), new THREE.MeshLambertMaterial({ color: 0xe8dcb5 }));
       site.scroll.rotation.z = Math.PI / 2; group.add(site.scroll);
+      site.widowPaper = new THREE.Group();
+      const paper = new THREE.MeshBasicMaterial({color:0xe8dcb5,side:THREE.DoubleSide});
+      site.paperFlap = new THREE.Group();
+      for (const [parent,x] of [[site.widowPaper,-0.1],[site.paperFlap,0.1]]) {
+        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.3),paper); leaf.position.set(x,0,parent===site.paperFlap?0.005:0); parent.add(leaf);
+      }
+      site.widowPaper.add(site.paperFlap); group.add(site.widowPaper);
     }
     site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
@@ -105,6 +114,8 @@ export class PalaceActivities {
       s.cross.visible = s.bar.visible = true;
       s.bystanders.forEach(b => Object.assign(b, { z: LANE_Z + (b.x % 2 ? 0.3 : -0.3), aside: false, target: LANE_Z, tilt: 0 }));
     } else {
+      this.petitionAftermath = null;
+      s.clerk.tilt = 0; s.paperFlap.rotation.y = 0;
       s.petitioners.forEach((p, i) => Object.assign(p, { x: FRONT_X + i * STEP, z: QUEUE_Z, hidden: false, aside: false }));
     }
     this.el.style.display = 'block';
@@ -267,6 +278,10 @@ export class PalaceActivities {
     site.cross.visible = site.bar.visible = !lead.hidden;
   }
   updateAftermath(dt) {
+    const petition = this.petitionAftermath;
+    if (petition && !(this.active?.id === 'chalke' && this.game === petition.game)) {
+      this.advancePetitionAftermath(dt, petition.game, petition.site); this.place(petition.site.crowd);
+    }
     const d = this.departure;
     if (!d || (this.active?.id === 'augustaion' && this.game === d.game)) return;
     this.advanceDeparture(dt, d.game, d.site); this.place(d.site.crowd);
@@ -306,6 +321,12 @@ export class PalaceActivities {
   }
   updateQueue(dt) {
     const g = this.game, s = this.site;
+    if (g.done) {
+      this.advancePetitionAftermath(dt,g,s);
+      this.statusEl.textContent=g.done==='humble'?'Photeine returns to have her request heard':'Photeine folds her unheard request and leaves';
+      this.el.querySelector('.world-keys').textContent='R retry · Q / Esc return to the road';
+      return;
+    }
     if (!g.done && g.served < PETITIONERS.length) {
       g.timer += dt;
       if (g.timer >= CALL_SECONDS) {
@@ -327,6 +348,8 @@ export class PalaceActivities {
     }
     // Photeine stays beside the gate until her request is carried with yours.
     if (g.helped) for (const p of s.petitioners) if (p.aside) p.hidden = true;
+    const widow=s.petitioners.find(p=>p.neglected);
+    s.widowPaper.position.set(widow.x,1.05,widow.z-0.3);s.widowPaper.visible=!widow.hidden;
     const sx = FRONT_X + place * STEP;
     s.slot.position.set(sx, 0.16, QUEUE_Z);
     s.scroll.position.set(this.player.pos.x, 1.0, this.player.pos.z);
@@ -334,8 +357,29 @@ export class PalaceActivities {
     this.el.querySelector('.world-keys')?.replaceChildren(document.createTextNode(g.served >= PETITIONERS.length ? 'WASD walk · E present at the clerk / hear · 1 help Photeine · Q / Esc leave · R retry' : 'WASD walk · 2 at the clerk: claim the Magistros · E hear / ask · Q / Esc leave · R retry'));
     this.statusEl.textContent = `${waiting ? `${waiting} ahead of you` : 'Your turn'} · ${g.heard.size}/${PETITIONERS.length} heard · ${g.helped ? 'Photeine’s need is in your petition' : 'Your petition carries only your request'}`;
   }
+  advancePetitionAftermath(dt,g,s) {
+    if((g.aftermath??0)>=10)return;
+    g.aftermath=Math.min(10,(g.aftermath??0)+dt);
+    const t=g.aftermath,w=s.petitioners.find(p=>p.neglected),from=g.petitionFrom;
+    const humble=g.done==='humble';
+    const progress=Math.min(1,Math.max(0,t-(humble?0:1.5))/(humble?2:8));
+    w.x=from.x+((humble?GATE_X+1.4:68)-from.x)*progress;
+    w.z=from.z+((humble?QUEUE_Z-0.3:324)-from.z)*progress;
+    w.tilt=humble?Math.sin(Math.min(1,t/2)*Math.PI)*0.16:t<1.5?0.16:0;
+    w.hidden=!humble&&progress===1;
+    s.clerk.tilt=Math.sin(Math.min(1,t/2)*Math.PI)*0.15;
+    s.paperFlap.rotation.y=humble?0:Math.min(1,t/1.5)*Math.PI;
+    s.widowPaper.position.set(w.x,1.05,w.z-0.3);s.widowPaper.visible=!w.hidden;
+    s.scroll.position.set(GATE_X+0.3,1.05,QUEUE_Z);
+  }
   finish(outcome) {
     if (this.game.done) return;
+    if(this.active.id==='chalke') {
+      const widow=this.site.petitioners.find(p=>p.neglected);
+      widow.hidden=false;
+      this.game.petitionFrom={x:widow.x,z:widow.z};
+      this.petitionAftermath={game:this.game,site:this.site};
+    }
     if (this.active.id === 'augustaion') this.departure = {game:this.game,site:this.site};
     this.game.done = outcome; this.keys = {}; this.player.clearKeys();
     const key = `activity:${this.active.id}`, reward = outcome !== 'unfinished' && !this.branch.flags[key];

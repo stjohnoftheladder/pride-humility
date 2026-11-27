@@ -65,6 +65,11 @@ export async function testPalace(browser, newPage, check) {
     return { ...a.snapshot(), grace: g.branch.grace, pride: g.branch.pride };
   });
   check('chalke: keeping your place and carrying Photeine’s need resolves humbly', kept.outcome === 'humble' && kept.heard === 5 && kept.helped && kept.grace === 4, JSON.stringify(kept));
+  check('chalke: helped widow returns visibly to the clerk with her open request',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),w=a.site.petitioners.find(p=>p.neglected),before=w.x;
+    a.update(1);
+    return !w.hidden&&w.x<before&&a.site.widowPaper.visible&&a.site.paperFlap.rotation.y===0&&a.site.clerk.tilt>0&&g.branch.grace===4;
+  }));
   await page.keyboard.press('r');
   const alone = await page.evaluate(() => {
     const g = window.__game, a = g.activities();
@@ -74,10 +79,22 @@ export async function testPalace(browser, newPage, check) {
     return { ...a.snapshot(), skipped, grace: g.branch.grace, pride: g.branch.pride };
   });
   check('chalke: the clerk passes Photeine over; a petition for yourself alone changes no meters', alone.outcome === 'unfinished' && alone.skipped && alone.grace === 4 && alone.pride === 0, JSON.stringify(alone));
+  check('chalke: unheard widow folds her paper and leaves after you return to the road',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),w=a.site.petitioners.find(p=>p.neglected);g.key('KeyQ');a.updateAftermath(10);
+    return w.hidden&&!a.site.widowPaper.visible&&a.site.paperFlap.rotation.y===Math.PI&&g.branch.grace===4&&g.branch.pride===0;
+  }));
+  await enter('chalke');
+  check('chalke: retry restores the queue and unfolds the request',await page.evaluate(()=>{
+    const a=window.__game.activities();return a.site.petitioners.every(p=>!p.hidden&&!p.aside)&&a.site.paperFlap.rotation.y===0&&a.site.clerk.tilt===0;
+  }));
   await page.keyboard.press('r');
   await page.evaluate(() => { const g = window.__game; g.teleport(74.6, 321.6); g.key('KeyF'); });
   check('chalke: claiming a connection jumps the queue; replay keeps the saved result', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:chalke'] === 'humble';
+  }));
+  check('chalke: queue jumping visibly sends Photeine away without extra rewards',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),w=a.site.petitioners.find(p=>p.neglected),x=w.x;a.update(2);
+    return w.x<x&&a.site.paperFlap.rotation.y===Math.PI&&g.branch.pride===0&&g.branch.grace===4;
   }));
   check('chalke: walking back to the road releases the activity', await page.evaluate(() => {
     const g = window.__game; g.teleport(40, 300); g.activities().update(0); return g.state() === 'explore' && g.activities().snapshot() === null;
