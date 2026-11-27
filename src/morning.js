@@ -1,8 +1,8 @@
-import { SITES, HARBOURS } from './config.js';
+import { SITES, HARBOURS, HAGIA_ENTRANCE } from './config.js';
 import { HAGIA_NOTE } from './city.js';
 import { pictogram } from './pictograms.js';
 import { repairNotes, repairFinished, REPAIR_SUMMARIES } from './repentance.js';
-export const CHURCH_STEPS = { x: 52.5, z: 310.5 };
+export const CHURCH_STEPS = { x:HAGIA_ENTRANCE.x, z:HAGIA_ENTRANCE.z };
 const SERVICE = 720, CLOSE = 900;
 // What the arrival card remembers of each landmark, in road order: [humble, proud].
 const ARRIVAL_FACTS={

@@ -792,7 +792,7 @@ async function runInteractionRegressions(browser) {
     // the pilgrimage start is a spawn, not a trigger
     const start = g.level.spawns.S[0];
     const court = await markerRow(start.x, start.z);
-    const church = await markerRow(52.5, 310.5);         // the Hagia Sophia steps
+    const church = await markerRow(g.level.hagiaEntrance.x, g.level.hagiaEntrance.z);         // the Hagia Sophia steps
     const port = await markerRow(61.5, 355.5);           // the south quay
     return { court, church, port, height: c.height };
   });

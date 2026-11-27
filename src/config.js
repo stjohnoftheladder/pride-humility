@@ -24,6 +24,8 @@ export const MAP_W = 34;
 // The road runs the length of the city: the gate court sits at rows 2-6 and
 // the chapel at the far south of the map.
 export const MAP_H = 128;
+// A walkable west forecourt joins the street to Hagia Sophia's actual doors.
+export const HAGIA_ENTRANCE = { x:82.2, z:307.5, wallX:84, court:{x:20,y:99,w:8,h:5} };
 
 // Byzantine Parchment Pixel palette (from byzantine/DESIGN-HANDOFF.md)
 export const PALETTE = {
@@ -301,6 +303,7 @@ function buildLevelGrid() {
     }
     if (site.neck) carveRoom(g, site.neck.x, site.neck.y, site.neck.w, site.neck.h);
   }
+  if(!MONASTERY){const c=HAGIA_ENTRANCE.court;carveRoom(g,c.x,c.y,c.w,c.h);}
 
   // --- wood floors in chapel, brother's cell (monastery only) ---------------
   for (const [rx, ry, rw, rh] of MONASTERY ? [[chapel.x, chapel.y, chapel.w, chapel.h], [brother.x, brother.y, brother.w, brother.h]] : []) {

@@ -235,9 +235,10 @@ async function boot() {
   }});
   const churchCanvas=document.createElement('canvas');churchCanvas.width=512;churchCanvas.height=96;
   const churchInk=churchCanvas.getContext('2d');churchInk.fillStyle='#20180fe6';churchInk.fillRect(0,0,512,96);
-  churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA · FORECOURT',256,38);churchInk.fillText('E · ENTER FOR THE SERVICE',256,74);
-  const churchSign = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(churchCanvas)}));
-  churchSign.position.set(CHURCH_STEPS.x,2.8,CHURCH_STEPS.z);churchSign.scale.set(4,0.75,1);level.group.add(churchSign);
+  churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA',256,38);churchInk.fillText('ENTER THROUGH THE DOORS · E',256,74);
+  const churchSign = new THREE.Mesh(new THREE.PlaneGeometry(4.5,0.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(churchCanvas)}));
+  churchSign.name='hagia-sophia-door-sign';churchSign.rotation.y=-Math.PI/2;
+  churchSign.position.set(level.hagiaEntrance?level.hagiaEntrance.wallX-3:CHURCH_STEPS.x,4.6,CHURCH_STEPS.z);churchSign.visible=!MONASTERY;level.group.add(churchSign);
   // Hagia Sophia is a world of its own: its own scene, walked with the same
   // pilgrim, where Chrysostom preaches the next homily on every visit. The
   // first visit of a morning is the arrival; its card waits until you leave.

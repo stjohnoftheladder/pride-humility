@@ -7,14 +7,22 @@ export async function testMorning(browser,newPage,check){
  check('morning: winnings buy a real speed upgrade once',await page.evaluate(()=>{const g=window.__game,m=g.morning;const paid=m.reward('race',20),repeat=m.reward('race',20),bought=m.buyShoes();return paid&&!repeat&&bought&&m.run.gold===0&&g.player.travelBoost===1.15&&!m.buyShoes();}));
  await page.reload();await page.waitForFunction(()=>window.__game);
  check('morning: reload retains elapsed time, responsibility and purchases',await page.evaluate(()=>{const g=window.__game;g.morning.begin();g.setState('explore');return g.morning.run.elapsed>=240&&g.morning.run.boots&&g.branch.flags['errand:bread']==='carrying'&&g.player.travelBoost===1.15;}));
- await page.evaluate(()=>{const g=window.__game;const target=g.market.npcs.find(n=>n.id==='vendor-5-1');g.market.errandAction(target,'deliverQuietly',g.branch);g.teleport(52.5,310.5);g.key('KeyE');});
+ check('hagia sophia: the old road sign is no longer a remote entrance',await page.evaluate(()=>{const g=window.__game;g.teleport(52.5,310.5);g.key('KeyE');return g.state()==='explore'&&!g.morning.run.arrived;}));
+ check('hagia sophia: the paved approach reaches the actual door without walls or pillars blocking it',await page.evaluate(()=>{
+  const g=window.__game,e=g.level.hagiaEntrance;
+  for(let x=52.5;x<=e.x;x+=0.25){const out={x,z:e.z};if(g.level.collideCircle(x,e.z,0.45,out))return false;}
+  for(let i=0;i<=100;i++){const x=53+(e.x-53)*i/100,z=299+(e.z-299)*i/100;if(g.level.collideCircle(x,z,0.45,{x,z}))return false;}
+  return g.level.hagiaSophia.getObjectByName('hagia-sophia-west-entrance')&&g.level.landmarks().find(l=>l.id==='hagiaSophia').x===e.x;
+ }));
+ await page.evaluate(()=>{const g=window.__game;const target=g.market.npcs.find(n=>n.id==='vendor-5-1');g.market.errandAction(target,'deliverQuietly',g.branch);g.teleport(52.5,g.level.hagiaEntrance.z);g.camera.rotation.set(0,-Math.PI/2,0);});
+ await page.keyboard.down('w');await page.waitForFunction(()=>window.__game.player.pos.x>81,{},{timeout:15000});await page.keyboard.up('w');await page.keyboard.press('e');
  check('morning: E at the church steps enters Hagia Sophia, and the arrival is recorded on entry',await page.evaluate(()=>window.__game.state()==='sophia'&&window.__game.sophia.inside&&window.__game.morning.run.arrived==='on-time'));
  await page.evaluate(()=>window.__game.exitSophia());
  check('morning: church arrival recalls a quiet delivery without requiring battles',await page.evaluate(()=>window.__game.state()==='ending'&&window.__game.morning.run.arrived==='on-time'&&document.getElementById('ending-text').textContent.includes('quietly')));
  await page.evaluate(()=>localStorage.removeItem('pride-humility:homily'));
  const titles=[];
  for(let i=0;i<2;i++){
-   await page.evaluate(async()=>{const g=window.__game;g.setState('explore');g.teleport(52.5,310.5);await g.enterSophia();});
+   await page.evaluate(async()=>{const g=window.__game;g.setState('explore');g.teleport(g.level.hagiaEntrance.x,g.level.hagiaEntrance.z);await g.enterSophia();});
    await page.waitForFunction(()=>!!window.__game.sophia.voice?.homily.title,{},{timeout:15000});
    titles.push(await page.evaluate(()=>window.__game.sophia.voice.homily.title));
    await page.evaluate(()=>window.__game.exitSophia());
@@ -27,7 +35,7 @@ export async function testMorning(browser,newPage,check){
  check('morning: continuing a finished morning goes to the city without replaying the arrival card',await page.waitForFunction(()=>window.__game.state()==='explore'&&document.getElementById('ending-screen')?.style.display!=='flex',{},{timeout:5000}).then(()=>true,()=>false),await page.evaluate(()=>JSON.stringify({state:window.__game.state()})));
  check('morning: no page errors',errors.length===0,JSON.stringify(errors));await page.close();
  for(const [elapsed,expected] of [[730,'late'],[901,'missed']]){
- const fresh=await newPage(browser);await fresh.page.evaluate(({elapsed})=>{const g=window.__game;g.setState('explore');g.morning.begin();g.morning.update(elapsed,'explore');g.teleport(52.5,310.5);g.key('KeyE');g.exitSophia();},{elapsed});
+ const fresh=await newPage(browser);await fresh.page.evaluate(({elapsed})=>{const g=window.__game;g.setState('explore');g.morning.begin();g.morning.update(elapsed,'explore');g.teleport(g.level.hagiaEntrance.x,g.level.hagiaEntrance.z);g.key('KeyE');g.exitSophia();},{elapsed});
  check(`morning: ${expected} arrival is remembered with unfinished responsibility`,await fresh.page.evaluate(expected=>window.__game.morning.run.arrived===expected&&document.getElementById('ending-text').textContent.includes('still with you'),expected));await fresh.page.close();
  }
 }

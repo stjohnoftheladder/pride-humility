@@ -1,7 +1,7 @@
 // Pilgrimage level construction: geometry, collision, candle lights, triggers.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LEVEL, CELL, WALL_H, MAP_W, MAP_H, PALETTE, HARBOURS, SITES, FEATURES, MONASTERY } from './config.js';
+import { LEVEL, CELL, WALL_H, MAP_W, MAP_H, PALETTE, HARBOURS, SITES, FEATURES, MONASTERY, HAGIA_ENTRANCE } from './config.js';
 import { HOUSE, HAGIA, HAGIA_MINARETS, HAGIA_NOTE, DOME_CELLS, TOWER_CELLS, roofKind } from './city.js';
 import { Materials } from './textures.js';
 import { AnimatedSprite } from './SpriteSystem.js';
@@ -365,14 +365,7 @@ export class Level {
       g.add(shaft, balcony, cap, fin);
     }
 
-    // grand golden arch doorway on the north face, toward the Ladder gate
-    const archFrame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 4.6, 0.35), gold);
-    archFrame.position.set(cx, 3.4, cz - 2.32);
-    const archDark = new THREE.Mesh(
-      new THREE.BoxGeometry(4.0, 3.4, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x0d0a08, roughness: 1 }),
-    );
-    archDark.position.set(cx, 3.2, cz - 2.5);
+    if(!MONASTERY)this.addHagiaEntrance(g);
 
     const glow = new THREE.PointLight(PALETTE.gold, 26, 16, 2);
     glow.position.set(cx, 8, cz - 2);
@@ -387,9 +380,37 @@ export class Level {
     this.group.add(sign);
     this.trackFlicker(glow, 26);
 
-    g.add(podium, drum, drumTrim, dome, crossV, crossH, archFrame, archDark);
+    g.add(podium, drum, drumTrim, dome, crossV, crossH);
     this.group.add(g);
     this.hagiaSophia = g;
+  }
+
+  /** The visible west door, its portico and the paved approach share one threshold. */
+  addHagiaEntrance(parent){
+    const entry=HAGIA_ENTRANCE,portal=new THREE.Group();portal.name='hagia-sophia-west-entrance';
+    portal.position.set(entry.wallX-0.03,0,entry.z);portal.rotation.y=-Math.PI/2;parent.add(portal);
+    const marble=this.mat.get('plaster'),bronze=new THREE.MeshLambertMaterial({color:0x846039}),gold=this.mat.get('gold');
+    const box=(w,h,d,x,y,z,mat=marble)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);portal.add(m);return m;};
+    const opening=new THREE.Shape();opening.moveTo(-1.8,0);opening.lineTo(-1.8,3.5);opening.absarc(0,3.5,1.8,Math.PI,0,true);opening.lineTo(1.8,0);opening.closePath();
+    const dark=new THREE.Mesh(new THREE.ShapeGeometry(opening),new THREE.MeshBasicMaterial({color:0x292015}));dark.position.z=0.03;portal.add(dark);
+    for(const side of [-1,1]){
+      box(0.35,3.5,0.4,side*2,1.75,0.2);
+      const hinge=new THREE.Group();hinge.position.set(side*1.75,0,0.3);hinge.rotation.y=side*1.05;portal.add(hinge);
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.65,3.4,0.12),bronze);leaf.position.set(-side*0.825,1.7,0);hinge.add(leaf);
+      for(const y of [0.4,1.7,3]){const band=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.055,0.14),gold);band.position.set(-side*0.825,y,0);hinge.add(band);}
+      const column=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,5.5,10),marble);column.position.set(side*2.7,2.75,2);portal.add(column);
+      this.addCollider(entry.wallX-2.03,entry.z+side*2.7,0.5,0.5,5.5);
+      box(0.65,0.18,0.65,side*2.7,5.45,2,gold);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6),new THREE.MeshBasicMaterial({color:0xffd38c}));lamp.position.set(side*1.35,2,0.35);portal.add(lamp);
+    }
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(2,0.18,6,24,Math.PI),marble);arch.position.set(0,3.5,0.2);portal.add(arch);
+    box(6.4,0.22,3,0,5.7,1.2);box(6.5,0.08,3.1,0,5.85,1.2,gold);
+    box(4.2,0.08,2.8,0,0.04,1.1);
+    const glow=new THREE.PointLight(0xffcc82,5,9,2);glow.position.set(0,2.8,1);portal.add(glow);
+    const path=new THREE.Mesh(new THREE.BoxGeometry(entry.wallX-58.5,0.06,3.6),this.mat.get('stone_floor'));
+    path.name='hagia-sophia-approach';path.position.set((entry.wallX+58.5)/2,0.03,entry.z);parent.add(path);
+    for(const z of [entry.z-1.9,entry.z+1.9]){const edge=new THREE.Mesh(new THREE.BoxGeometry(entry.wallX-58.5,0.07,0.12),marble);edge.position.set(path.position.x,0.035,z);parent.add(edge);}
+    this.hagiaEntrance={x:entry.x,z:entry.z,wallX:entry.wallX};
   }
 
   // -------------------------------------------------------------------------
@@ -761,6 +782,7 @@ export class Level {
 
     const label = makeWayfindingLabel(site.label);
     label.name = `site-label-${site.id}`;
+    if(site.id==='hagiaEirene')label.material.depthTest=true;
     const c = this.siteCentre(site);
     label.position.set(c.x, 9.4, c.z);
     group.add(label);
@@ -999,7 +1021,7 @@ export class Level {
     if (this.hagiaCentre) {
       out.push({
         id: 'hagiaSophia', label: 'HAGIA SOPHIA', note: HAGIA_NOTE, fixed: true,
-        x: this.hagiaCentre.x, z: this.hagiaCentre.z,
+        x: this.hagiaEntrance?.x??this.hagiaCentre.x, z: this.hagiaEntrance?.z??this.hagiaCentre.z,
       });
     }
     return out;
