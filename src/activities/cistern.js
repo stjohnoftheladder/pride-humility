@@ -3,7 +3,8 @@ import { SiteActivity } from './siteKit.js';
 
 // The Basilica Cistern: walk the dark rim with a lamp, follow the echoes to a
 // worker whose lamp went out, then either race for the exit or guide him out.
-const OIL = 110;              // seconds of lamp oil
+const OIL = 130;              // seconds of lamp oil
+const SHARED_BURN = 0.6;      // the lamp burns slower held low and steady between two
 const LIGHT = 5;              // how far the lamp lets someone see the kerb
 const WORKER_SPEED = 2.6;     // half a walking pace: guiding means slowing down
 const HOME = { x: 7.5, z: 288 };
@@ -51,7 +52,7 @@ export default class CisternActivity extends SiteActivity {
     const s = this.site;
     this.place(s.worker, HOME.x, HOME.z); this.place(s.bearer, 44.2, 288.6);
     s.lamp.visible = true; s.vault.visible = true;
-    this.hud.message('A worker has not come back from the far wall. Follow the echoes and the ripples on the water. Your lamp holds under two minutes of oil.', 7000);
+    this.hud.message('A worker, Theodoros, has not come back from the far wall (gold marker). Lead him out with your lamp, or explore alone and claim the survey at the exit (2). Your lamp holds about two minutes of oil.', 7000);
     this.darken();
   }
   /** Dim the day while inside; the pause screen may restore it, so this runs every frame. */
@@ -74,7 +75,7 @@ export default class CisternActivity extends SiteActivity {
   get focus() { return HOME; }
   goal() {
     const g = this.game;
-    if (!g.found) return null;                      // finding him by the echoes is the game
+    if (!g.found) return this.site.worker;          // marked from the start: the dark should not hide the goal
     if (!g.sharing || g.waiting) return this.site.worker;
     return { x: EXIT.x0 + 1, z: (EXIT.z0 + EXIT.z1) / 2 };
   }
@@ -91,7 +92,7 @@ export default class CisternActivity extends SiteActivity {
   act(code, target) {
     const g = this.game;
     if (code === 'KeyE' && target?.role === 'worker') {
-      if (!g.found) { g.found = true; this.hud.message('Theodoros: “My lamp went out at the far wall. I cannot see the kerb, and the water is deep here.”', 6500); }
+      if (!g.found) { g.found = true; this.hud.message('Theodoros: “My lamp went out. I cannot see the kerb.” Share your lamp (E) and lead him out, or go to the exit alone and claim the survey (2).', 7000); }
       else if (!g.sharing) { g.sharing = true; g.trail = [{ x: this.player.pos.x, z: this.player.pos.z }]; this.hud.message('You hold the lamp low between you. He can only walk where its light reaches.', 6000); }
     } else if (code === 'KeyF' && !this.atExit()) {
       this.hud.message('That choice is made at the exit by the road.', 2200);
@@ -107,7 +108,7 @@ export default class CisternActivity extends SiteActivity {
     s.light.position.copy(s.lamp.position).setY(1.6);
     s.light.intensity = g.oil > 0 ? 6 + 10 * Math.min(1, g.oil / 20) + Math.sin(g.time * 13) * 0.6 : 0;
     if (!g.done) {
-      if (g.started) g.oil = Math.max(0, g.oil - dt);   // the lamp burns from your first step, not while you read
+      if (g.started) g.oil = Math.max(0, g.oil - dt * (g.sharing ? SHARED_BURN : 1));   // the lamp burns from your first step, not while you read
       if (!g.found) {
         // The echo: a ripple on the water every few seconds, and whether it grew louder.
         g.echo += dt;
@@ -163,8 +164,8 @@ export default class CisternActivity extends SiteActivity {
     if (target?.role === 'worker' && !g.sharing) return 'E · Share the lamp with Theodoros';
     if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return 'Go back for Theodoros · [2] Tell Ioannes you explored alone';
     if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp (gold marker)' : 'Walk at his pace to the exit by the road (gold marker)';
-    if (g.found) return 'Theodoros waits in the dark: go back to him (gold marker) and press E to share the lamp';
-    return `Follow the echo (${this.echoSide()}) to the missing worker · E to call him when you reach him`;
+    if (g.found) return 'Theodoros waits in the dark: E beside him shares the lamp · or go to the exit by the road alone and press 2 to claim the survey';
+    return `Walk to the missing worker (gold marker, echo ${this.echoSide()}) · E to call him when you reach him`;
   }
   snapshot() {
     if (!this.active) return null; const g = this.game, w = this.site.worker;

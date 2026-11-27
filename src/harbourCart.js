@@ -61,7 +61,7 @@ export class HarbourCart {
     this.syncMeshes();
   }
   canBoard(pos) { return FEATURES.harbour!==false && Math.hypot(pos.x-this.x,pos.z-this.z)<3.4; }
-  start() { this.hud.message('The last grain cart must reach the ship before the bell. Push it down the quay; Gregorios the porter is struggling with his load on the way.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
+  start() { this.hud.message('The last grain cart must reach the ship before the bell. Push on alone and the foreman praises you, or stop on the way to help Gregorios the porter with his load.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
   lookBy(x,y) { this.lookYaw=THREE.MathUtils.clamp(this.lookYaw-x,-1.5,1.5);this.pitch=THREE.MathUtils.clamp(this.pitch-y,-1.1,0.7); }
   key(e,down) {
     const code=({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code] || e.code;
@@ -99,7 +99,10 @@ export class HarbourCart {
         for(let i=0;i<3;i++){if(!this.level.collideCircle(out.x,out.z,0.92,out))break;hit=true;}
         // The pusher must fit behind the handles too: reuse the same quay collisions.
         const behind={x:out.x+Math.sin(this.yaw)*2.1,z:out.z+Math.cos(this.yaw)*2.1};
-        const blocked=this.level.collideCircle(behind.x,behind.z,0.45,{...behind});
+        // If the pusher brushes a wall, slide the whole cart off it instead of freezing in place.
+        const pushed={...behind};let blocked=false;
+        for(let i=0;i<3;i++){if(!this.level.collideCircle(pushed.x,pushed.z,0.45,pushed))break;blocked=true;}
+        if(blocked){out.x+=pushed.x-behind.x;out.z+=pushed.z-behind.z;blocked=this.level.collideCircle(out.x,out.z,0.92,{...out});}
         if(!blocked){this.wheelAngle+=Math.hypot(out.x-this.x,out.z-this.z)/0.37;this.x=out.x;this.z=out.z;}
         if(hit||blocked){
           const hard=this.speed>2;this.speed*=hard?0.3:0.8;   // a glancing scrape slides along; a hard knock stops the cart
@@ -107,12 +110,19 @@ export class HarbourCart {
           if(this.time>this.bumpAt){this.bumpAt=this.time+3;this.hud.message('Bump! Grain spills while the cart scrapes. Hold S to back off, then steer around.',2200);}
         }
       }
+      this.stuckFor=this.keys.KeyW&&Math.abs(this.speed)<0.5?(this.stuckFor??0)+dt:0;
+      if(this.stuckFor>4){
+        // Dockhands lift the cart back into the open lane and point it at the ship.
+        this.stuckFor=0;this.z=THREE.MathUtils.clamp(this.z,359,361.5);this.x=Math.max(this.x,DOCK.x+2);
+        this.yaw=Math.atan2(this.x-DOCK.x,this.z-DOCK.z);this.speed=0;
+        this.hud.message('Two dockhands lift the cart back into the open lane and point it at the ship.',3500);
+      }
       if(this.helped&&this.helpTime<=0){
         this.worker.position.set(this.x+Math.cos(this.yaw)*1.5,0,this.z-Math.sin(this.yaw)*1.5);
         this.porter.x=this.worker.position.x;this.porter.z=this.worker.position.z;
       }
       if(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<1.6&&this.speed<0.8)this.finish(this.helped?'humble':'proud');
-      else if(this.time>=100||this.cargo<=0)this.finish('unfinished');
+      else if(this.time>=100||this.cargo<=0)this.finish('unfinished',this.cargo<=0?'The last sack spills onto the quay. Try again, and slow down on the turns.':`The bell rings with the cart ${Math.round(Math.hypot(this.x-DOCK.x,this.z-DOCK.z))} paces short of the ship. Try again.`);
     }
     this.syncMeshes();this.followCamera();this.status();
   }
@@ -137,13 +147,13 @@ export class HarbourCart {
     this.player.vel.set(0,0,0);this.camera.position.set(this.player.pos.x,1.62,this.player.pos.z);
     this.camera.rotation.set(this.pitch,this.yaw+this.lookYaw,0);
   }
-  finish(outcome) {
+  finish(outcome,why) {
     this.result=outcome;this.speed=0;this.keys={};
     if(outcome!=='unfinished')this.onDelivery();
     const key='activity:harbour',reward=outcome!=='unfinished'&&!this.branch.flags[key];
     const kept=reward?grantKeepsake(this.branch.inventory,'harbour',outcome):null;
     if(reward){this.branch.setFlag(key,outcome);if(outcome==='humble')this.branch.addGrace(3);else this.branch.addPride(4);this.branch.save();this.hud.revealMeters();this.hud.setMeters(this.branch.pride,this.branch.grace);}
-    const text=outcome==='humble'?'You bring the grain aboard together. The foreman thanks you both.' : outcome==='proud'?'You take the foreman’s praise. Gregorios is still struggling back on the quay.' : 'The bell rings before your delivery. Try again; the meters are unchanged.';
+    const text=outcome==='humble'?'You bring the grain aboard together. The foreman thanks you both.' : outcome==='proud'?'You take the foreman’s praise. Gregorios is still struggling back on the quay.' : `${why??'The bell rings before your delivery. Try again.'} The meters are unchanged.`;
     this.hud.message(`${text}${outcome==='unfinished'?'':reward?outcome==='humble'?' (+3 grace)':' (+4 pride)':' (Practice: meters unchanged.)'}${kept ? ` Added to your satchel: ${kept}.` : ''}`,6500);
   }
   status() {
@@ -160,6 +170,7 @@ export class HarbourCart {
     else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<4.5)this.hud.showPrompt('Gregorios needs a hand · S to stop, then E to help');
     else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<9)this.hud.showPrompt('Gregorios the porter is struggling with his load ahead (gold marker) · stop beside him to help, or push on to the ship');
     else if(distance<3)this.hud.showPrompt('Gold ring: S to stop at the ship’s loading point');
+    else if((this.stuckFor??0)>1.2)this.hud.showPrompt('Stuck: hold S to back out, then turn toward the ship ('+ship+')');
     else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
   }
   close() {

@@ -84,6 +84,12 @@ export async function testActivities(browser, newPage, check) {
   check('harbour: physical route, braking and porter help deliver the grain together', cart.outcome === 'humble' && cart.helped && cart.cargo > 0 && cart.grace === 6, JSON.stringify(cart));
   const fast = await cartRoute(false);
   check('harbour: skipping the porter resolves the proud route without repeat rewards', fast.outcome === 'proud' && !fast.helped && fast.grace === 6 && fast.pride === 0, JSON.stringify(fast));
+  const rescued = await page.evaluate(() => {
+    const g=window.__game,c=g.harbourCart;g.key('KeyR');c.z=356.6;c.x=49;c.yaw=Math.PI;   // nosed into the far quay wall
+    let message=false;for(let i=0;i<9*60;i++){c.keys={KeyW:true};c.update(1/60);if(c.z>358.9&&c.z<361.6&&Math.abs(c.speed)<0.01)message=true;}
+    return {message,x:c.x,z:c.z,result:c.result};
+  });
+  check('harbour: a cart jammed for four seconds is lifted back into the open lane', rescued.message && rescued.result === null, JSON.stringify(rescued));
   check('harbour: the humble delivery leaves Gregorios’s cord in the satchel, once', await page.evaluate(() => { const inv = window.__game.branch.inventory; return inv.count('token:harbour') === 1 && inv.count('honor:harbour') === 0; }));
   await page.keyboard.press('q');
   check('harbour: Q restores walking and clears steering', await page.evaluate(() => window.__game.state() === 'explore' && !window.__game.harbourCart.active && Object.keys(window.__game.harbourCart.keys).length === 0));

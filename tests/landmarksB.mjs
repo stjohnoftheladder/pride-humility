@@ -66,7 +66,7 @@ export async function testLandmarksB(browser, newPage, check) {
     const g = window.__game; return g.siteActivity().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:cistern'] === 'humble';
   }));
   check('cistern: running out of oil is retryable without moral change', await page.evaluate(() => {
-    const g = window.__game, a = g.siteActivity(); g.key('KeyR'); g.key('KeyW'); a.update(111);
+    const g = window.__game, a = g.siteActivity(); g.key('KeyR'); g.key('KeyW'); a.update(131);
     return a.snapshot().outcome === 'unfinished' && g.branch.grace === 2 && g.branch.pride === 0;
   }));
   await page.keyboard.press('q');

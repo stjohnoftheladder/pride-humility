@@ -130,7 +130,7 @@ export class LocationActivities {
     this.active = def; this.site = this.build(def.id); this.keys = {}; this.player.clearKeys();
     this.game = { water: 64, filled: [0,0,0,0], selected: -1, time: 0, advice: false, done: null, seen: new Set(), asked: false };
     this.el.style.display = 'block'; this.el.querySelector('strong').textContent = def.id === 'aqueduct' ? 'THE WATER KEEPER' : 'THE PURSE IN THE SQUARE';
-    this.hud.message(def.id === 'aqueduct' ? 'Fill the mill, hospital and homes. A patron wants his fountain filled first.' : 'The merchant accuses Menas, and the crowd wants a verdict. Hear the witnesses and look behind the stall, then decide at Leontios: explain, or accuse.', 7000);
+    this.hud.message(def.id === 'aqueduct' ? 'Fill the mill, hospital and homes, or fill the patron’s fountain first and take his praise (the homes may go short). Eudokia the keeper knows the gates.' : 'The merchant accuses Menas, and the crowd wants a verdict. Hear the witnesses and look behind the stall, then decide at Leontios: explain, or accuse.', 7000);
     if (this.site.purse) this.site.purse.visible = true;
     this.el.lastElementChild.textContent = def.id === 'aqueduct'
       ? 'WASD walk · E ask the keeper · hold Space at a gate · Q / Esc leave · R retry'
@@ -212,7 +212,9 @@ export class LocationActivities {
           const amount = Math.min(g.water, dt*4, (18-g.filled[g.selected])/0.55);
           g.water -= amount; g.filled[g.selected] = Math.min(18, g.filled[g.selected]+amount*(pressure>0.3&&pressure<0.8?1:g.advice?0.8:0.55));
         }
-        if (g.filled.slice(0,3).every(n=>n>=18)||g.water<=0.001||g.time>=100)
+        if (g.selected === 3 && this.keys.Space && !g.fountainNoted && g.filled[3] > 0.5) { g.fountainNoted = true; this.hud.message('You are filling the patron’s fountain first. Fill it to 12 and he praises you, while the homes wait. Step away to fill the homes instead.', 5000); }
+        if (g.filled[3] >= 12) this.finish('proud');
+        else if (g.filled.slice(0,3).every(n=>n>=18)||g.water<=0.001||g.time>=100)
           this.finish(g.filled[3]>=12?'proud':g.filled.slice(0,3).every(n=>n>=18)?'humble':'unfinished');
       }
       this.site.water.forEach((mesh,i)=> { const height=g.filled[i]/18; mesh.scale.y=Math.max(0.001,height); mesh.position.y=0.12+0.26*height; this.site.handles[i].rotation.z=g.selected===i&&this.keys.Space?g.time*2:0; });
@@ -221,9 +223,9 @@ export class LocationActivities {
       const inBand = pressure > 0.3 && pressure < 0.8, at = Math.round(pressure * 10);
       const gauge = Array.from({ length: 11 }, (_, i) => (i === at ? '◆' : i >= 3 && i <= 8 ? '═' : '─')).join('');
       const filling = g.selected >= 0 && this.keys.Space && !g.done ? (inBand ? ' · FLOWING WELL' : ' · wasting water: wait for the band') : '';
-      this.statusEl.innerHTML = `Pressure <span style="color:${inBand ? '#9fd18b' : '#e07a5f'}">${gauge}</span> ${inBand ? 'in the band' : 'out of the band'}${filling}<br>Reservoir ${Math.ceil(g.water)} · supplied ${g.filled.slice(0,3).filter(n=>n>=18).length}/3 (${g.filled.slice(0,3).map(n=>Math.floor(n)).join(' · ')} of 18) · ${Math.max(0, Math.ceil(100 - g.time))}s`;
+      this.statusEl.innerHTML = `Pressure <span style="color:${inBand ? '#9fd18b' : '#e07a5f'}">${gauge}</span> ${inBand ? 'in the band' : 'out of the band'}${filling}<br>Reservoir ${Math.ceil(g.water)} · supplied ${g.filled.slice(0,3).filter(n=>n>=18).length}/3 (${g.filled.slice(0,3).map(n=>Math.floor(n)).join(' · ')} of 18) · patron’s fountain ${Math.floor(g.filled[3])}/12 · ${Math.max(0, Math.ceil(100 - g.time))}s`;
     } else this.statusEl.textContent = `${g.seen.size}/4 accounts inspected · ${g.asked?'You asked for time to listen':'The crowd wants a quick answer'}`;
-    this.hud.showPrompt(g.done ? `${g.done.toUpperCase()} · R retry · Q / Esc return to the road` : target ? this.active.id==='aqueduct' ? target.role==='keeper'?'E · Ask Eudokia for advice':`${target.name} · Hold Space to open gate` : target.role==='merchant'?`E hear merchant · [1] Explain and return the purse · [2] Accuse Menas${g.seen.size<4?` · ${4-g.seen.size} account${g.seen.size===3?'':'s'} still unheard`:''}`:g.seen.has(`Digit${['merchant','porter','sweeper','purse'].indexOf(target.role)+1}`)?`${target.name.split(' ·')[0]} has been heard · ${this.idlePrompt()}`:`E · ${target.role==='purse'?'Inspect':'Hear'} ${target.name}` : this.idlePrompt());
+    this.hud.showPrompt(g.done ? `${g.done.toUpperCase()} · R retry · Q / Esc return to the road` : target ? this.active.id==='aqueduct' ? target.role==='keeper'?'E · Ask Eudokia for advice':target.index===3?'Patron’s fountain · Hold Space to fill it first and win his praise (the homes may go short)':`${target.name} · Hold Space to open gate` : target.role==='merchant'?`E hear merchant · [1] Explain and return the purse · [2] Accuse Menas${g.seen.size<4?` · ${4-g.seen.size} account${g.seen.size===3?'':'s'} still unheard`:''}`:g.seen.has(`Digit${['merchant','porter','sweeper','purse'].indexOf(target.role)+1}`)?`${target.name.split(' ·')[0]} has been heard · ${this.idlePrompt()}`:`E · ${target.role==='purse'?'Inspect':'Hear'} ${target.name}` : this.idlePrompt());
     this.updateBeacon(dt);
   }
   idlePrompt() {
@@ -243,7 +245,7 @@ export class LocationActivities {
     const key=`activity:${this.active.id}`, reward=outcome!=='unfinished'&&!this.branch.flags[key];
     const kept = reward ? grantKeepsake(this.branch.inventory, this.active.id, outcome) : null;
     if (reward) { this.branch.setFlag(key,outcome); if(outcome==='humble')this.branch.addGrace(3);else this.branch.addPride(4);this.branch.save();this.onResult(); }
-    const text = this.active.id==='aqueduct' ? outcome==='humble'?'Water reaches the mill, hospital and homes. Eudokia nods.':outcome==='proud'?'The patron praises his fountain. Households still wait.':(this.game.time>=100?`The day's water time ran out with ${this.game.filled.slice(0,3).filter(n=>n>=18).length} of 3 supplied (still short: ${['mill','hospital','homes'].filter((_,i)=>this.game.filled[i]<18).join(', ')}). Try again.`:'The reservoir ran short. Ask the keeper and try again.') : outcome==='humble'?'You return the purse and explain the accident. Leontios apologizes; Menas is cleared and Anna is heard.':'The crowd applauds your certainty. Menas is led away protesting, and the purse still lies behind the stall where no one looked.';
+    const text = this.active.id==='aqueduct' ? outcome==='humble'?'Water reaches the mill, hospital and homes. Eudokia nods.':outcome==='proud'?'The patron praises his fountain and your name is spoken in the square. The mill, hospital and homes still wait for water.':(this.game.time>=100?`The day's water time ran out with ${this.game.filled.slice(0,3).filter(n=>n>=18).length} of 3 supplied (still short: ${['mill','hospital','homes'].filter((_,i)=>this.game.filled[i]<18).join(', ')}). Try again.`:'The reservoir ran short. Ask the keeper and try again.') : outcome==='humble'?'You return the purse and explain the accident. Leontios apologizes; Menas is cleared and Anna is heard.':'The crowd applauds your certainty. Menas is led away protesting, and the purse still lies behind the stall where no one looked.';
     this.hud.message(`${text} ${outcome==='unfinished'?'Meters unchanged.':reward?outcome==='humble'?'(+3 grace)':'(+4 pride)':`Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
   }
   close({ walkingAway = false } = {}) {

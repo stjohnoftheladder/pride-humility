@@ -59,7 +59,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     for (const t of s.targets) if (t.role === 'tile') t.hidden = false;
     this.place(s.visitor, BENCH.x, BENCH.z); s.visitor.figure.position.y = 0;
     s.guest.figure.visible = false; this.place(s.guest, 44, Z); s.guest.figure.position.y = 0;
-    this.hud.message('The basin is cold and the walk from the bench is wet. Anastasia waits on the bench with her cane.', 7000);
+    this.hud.message('The basin is cold. Warm it at the tap and take it for yourself (2 at the basin), or also cover the wet walk and give it to Anastasia, who waits on the bench with her cane (1).', 8000);
   }
   /** Face down the wet walk toward the basin on entry. */
   get focus() { return BASIN; }
@@ -75,6 +75,10 @@ export default class ZeuxippusActivity extends SiteActivity {
   comfortable() { const w = this.game.warmth; return w >= BAND[0] && w <= BAND[1]; }
   act(code, target) {
     const g = this.game, s = this.site;
+    if (code === 'KeyF' && target?.role !== 'basin' && !g.walking) {
+      this.hud.message(this.comfortable() ? 'To take the basin, stand at it (the stone rim) and press 2.' : 'Warm the water first (hold Space at the warm tap), then press 2 at the basin to take it.', 3500);
+      return;
+    }
     if (!target) return;
     if (code === 'KeyE' && target.role === 'stack' && !g.carrying) { g.carrying = true; }
     else if (code === 'KeyE' && target.role === 'tile' && g.carrying) {
@@ -95,6 +99,7 @@ export default class ZeuxippusActivity extends SiteActivity {
       if (g.flow === 'warm') g.warmth = Math.min(1, g.warmth + dt * 0.12);
       else if (g.flow === 'cool') g.warmth = Math.max(0, g.warmth - dt * 0.12);
       else g.warmth = Math.max(0.15, g.warmth - dt * 0.002);   // the basin slowly cools
+      if (!g.warmNoted && this.comfortable() && !g.walking) { g.warmNoted = true; this.hud.message(this.safe() ? 'The water is right. Offer it to Anastasia (1), or take it yourself (2 at the basin).' : 'The water is right. Take it yourself now (2 at the basin), or cover the wet tiles so Anastasia can come.', 5500); }
       if (g.walking) {
         g.along = Math.min(1, g.along + dt * 1.4 / (BENCH.x - BASIN.x - 1.6));
         this.place(s.visitor, BENCH.x - g.along * (BENCH.x - BASIN.x - 1.6), Z);
@@ -128,7 +133,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     const g = this.game;
     if (!target) {
       if (g.carrying) return 'Carry the mat to the gold marker: a shining wet tile';
-      if (!this.safe()) return 'Cover the wet tiles first: take a mat from the stack at the gold marker';
+      if (!this.safe()) return this.comfortable() ? 'Take the basin yourself (2 at the basin), or cover the wet tiles for Anastasia (gold marker)' : 'Cover the wet tiles for Anastasia (mats at the gold marker), or warm the basin at the warm tap and take it yourself';
       if (!this.comfortable()) return `Now ${g.warmth > BAND[1] ? 'cool' : 'warm'} the basin: hold Space at the ${g.warmth > BAND[1] ? 'cool' : 'warm'} tap (gold marker)`;
       return 'The walk is safe and the water is right: offer Anastasia the basin';
     }

@@ -122,8 +122,8 @@ export async function testLandmarksA(browser, newPage, check) {
       const index = Math.round(a.game.time / 0.6), delta = a.game.time - index * 0.6;
       if (index < 8 || Math.abs(delta) > 0.03 || sung.has(index)) continue;
       const part = PART[index % 8];
-      if (mode === 'silent' || part === 'kassia' && mode !== 'proud') continue;
-      sung.add(index); g.key(part === 'kassia' ? 'KeyF' : 'Space');   // only singing out (2) drowns Kassia
+      if (mode === 'silent' || part === 'kassia' && mode !== 'proud' && mode !== 'slip') continue;
+      sung.add(index); g.key(part === 'kassia' && mode === 'proud' ? 'KeyF' : 'Space');   // only singing out (2) drowns Kassia
       if (part === 'kassia') { a.update(1 / 60); kassiaDark ||= a.lamps.kassia.material.opacity < 0.35; }
     }
     return { ...a.snapshot(), kassiaDark, grace: g.branch.grace, pride: g.branch.pride };
@@ -134,6 +134,8 @@ export async function testLandmarksA(browser, newPage, check) {
   check('hagiaEirene: entering on time and leaving Kassia her answer is humble (+2 grace)', s.outcome === 'humble' && s.overs === 0 && s.hits === 18 && s.grace === 6 && s.pride === 0, JSON.stringify(s));
   s = await sing('proud');
   check('hagiaEirene: singing over Kassia dims her lamp and resolves pride; replay keeps the result', s.outcome === 'proud' && s.overs >= 2 && s.kassiaDark && s.pride === 0, JSON.stringify(s));
+  s = await sing('slip');
+  check('hagiaEirene: a plain Space on Kassia’s beat is a slip, not pride', s.outcome !== 'proud' && s.overs === 0 && s.strays >= 4, JSON.stringify(s));
   s = await sing('silent');
   check('hagiaEirene: a phrase that falls apart is retryable without changing meters', s.outcome === 'unfinished' && s.grace === 6, JSON.stringify(s));
   const away = await page.evaluate(() => { const g = window.__game, a = g.activities(); g.teleport(52.5, 300); a.update(0); return { state: g.state(), active: a.snapshot() }; });
