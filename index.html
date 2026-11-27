@@ -212,6 +212,10 @@
     #world-play-dock > #msg { display: none; background: #120d07ed; padding: 8px 12px; border: 1px solid var(--gold-dim); }
     #world-play-dock > #msg.show { display: block; }
     #world-play-dock > .panel { padding: 5px 9px; }
+    #activity-result { border-color: var(--gold); background: #120d07f5; }
+    #sophia-caption { top: 70px !important; bottom: auto !important; max-height: 24vh; overflow: auto; }
+    #sophia-caption .said { max-height: 16vh; overflow: auto; }
+    #hud:has(> #sophia-caption[style*="display: block"]) > #msg { top: auto !important; bottom: 70px !important; max-height: 22vh; overflow: auto; }
     .cart-controls { color: var(--gold-dim); font-size: 10px; }
 
     /* ---------------- the chariot race ---------------- */

@@ -49,7 +49,7 @@ export class PantokratorActivity extends SiteActivity {
       const target = this.person(group, p.name, p.id, BED_X, p.z, p.color);
       if (!p.sitting) { target.figure.rotation.x = -Math.PI / 2; target.figure.position.y = 0.62; target.figure.position.z += 0.6; }
       else target.figure.position.y = 0.3;
-      const t = { ...target, ...p, role: 'patient', x: BED_X - 1.5, z: p.z };
+      const t = { ...target, ...p, role: 'patient', range: 2.3, x: BED_X - 1.5, z: p.z };
       this.site.targets.push(t);
       return t;
     });

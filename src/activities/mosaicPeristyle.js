@@ -87,7 +87,7 @@ export default class MosaicPeristyle extends SiteActivity {
   targets() {
     return [...PIECES.map((p, i) => ({ ...p, role: 'tile', index: i })), { ...this.master, role: 'master' }, { ...this.novice, role: 'novice', x: this.novice.figure.position.x, z: this.novice.figure.position.z }];
   }
-  near() { return this.nearest(0.8, this.targets()) ?? this.nearest(1.8, this.targets().filter(t => t.role !== 'tile')); }
+  near() { return this.nearest(1.05, this.targets()) ?? this.nearest(1.8, this.targets().filter(t => t.role !== 'tile')); }
   act(code) {
     const g = this.game, t = this.near(); if (!t) return;
     if (t.role === 'tile' && code === 'KeyE') {

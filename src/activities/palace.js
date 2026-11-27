@@ -34,7 +34,7 @@ export class PalaceActivities {
     this.keys = {}; this.active = null; this.sites = new Map();
     this.el = document.createElement('div'); this.el.id = 'palace-activity-hud'; this.el.className = 'panel';
     this.el.style.cssText = 'display:none;top:72px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;font-size:11px;line-height:1.7;pointer-events:none';
-    this.el.innerHTML = '<strong style="color:var(--gold)"></strong><div class="world-status"></div><div>WASD walk · E interact · Q / Esc leave · R retry</div>';
+    this.el.innerHTML = '<strong style="color:var(--gold)"></strong><div class="world-status"></div><div class="world-keys">WASD walk · E interact · Q / Esc leave · R retry</div>';
     parent.appendChild(this.el);
     this.statusEl = this.el.querySelector('.world-status');
     this.bodyGeometry = new THREE.CylinderGeometry(0.22, 0.3, 1.05, 6);
@@ -95,7 +95,7 @@ export class PalaceActivities {
     site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
   }
-  start(def) {
+  start(def) { this.hud.clearResult();
     this.active = def; this.site = this.build(def.id); this.keys = {}; this.player.clearKeys();
     this.game = { time: 0, done: null, pushed: false, paced: false, heard: new Set(), helped: false, jumped: false, served: 0, timer: 0 };
     const s = this.site;
@@ -175,6 +175,7 @@ export class PalaceActivities {
     if (e.code === 'KeyQ' || e.code === 'Escape') { this.close(); return; }
     if (e.code === 'KeyR') { this.start(this.active); return; }
     const g = this.game; if (g.done) return;
+    if (this.active.id === 'chalke' && e.code === 'KeyF' && g.served >= PETITIONERS.length) { this.hud.message('It is already your turn; there is no line left to skip. Press E at the clerk to present your petition.', 4000); return; }
     // The clerk answers 2 even with a petitioner standing closer at the front.
     const clerk = this.site.clerk, nearClerk = clerk && Math.hypot(this.player.pos.x - clerk.x, this.player.pos.z - clerk.z) < 1.8;
     // Your turn: the clerk takes the petition from anywhere near the gate.
@@ -308,6 +309,7 @@ export class PalaceActivities {
     s.slot.position.set(sx, 0.16, QUEUE_Z);
     s.scroll.position.set(this.player.pos.x, 1.0, this.player.pos.z);
     const waiting = PETITIONERS.length - g.served;
+    this.el.querySelector('.world-keys')?.replaceChildren(document.createTextNode(g.served >= PETITIONERS.length ? 'WASD walk · E present at the clerk / hear · 1 help Photeine · Q / Esc leave · R retry' : 'WASD walk · 2 at the clerk: claim the Magistros · E hear / ask · Q / Esc leave · R retry'));
     this.statusEl.textContent = `${waiting ? `${waiting} ahead of you` : 'Your turn'} · ${g.heard.size}/${PETITIONERS.length} heard · ${g.helped ? 'Photeine’s need is in your petition' : 'Your petition carries only your request'}`;
   }
   finish(outcome) {
@@ -326,8 +328,9 @@ export class PalaceActivities {
         : outcome === 'proud' ? 'Your petition is taken first. Behind you, Photeine folds her request away.'
         : 'Your petition is received. Behind you, Photeine walks away from the gate with her request still folded; no one spoke for her.';
     this.hud.message(`${text} ${outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : `Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
+    this.hud.pinResult(`${text} ${outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : `Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`);
   }
-  close({ walkingAway = false } = {}) {
+  close({ walkingAway = false } = {}) { this.hud.clearResult();
     const place = this.room, unfinished = this.game && !this.game.done;
     this.keys = {};
     if (!walkingAway) this.player.clearKeys();

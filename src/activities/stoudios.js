@@ -45,7 +45,7 @@ export class StoudiosActivity extends SiteActivity {
     this.label(group, 'Exemplar', 63.5, 2.45, 193.2);
     this.label(group, 'Your page', DESK.x, 2.1, DESK.z);
     this.site.targets.push({ name: 'Your page', role: 'desk', x: DESK.x, z: DESK.z + 1.5 });
-    this.site.targets.push({ ...this.person(this.site.group, 'Brother Ioannikios · Elder scribe', 'elder', 69.5, 192, 0x3f3a33), role: 'elder' });
+    this.site.targets.push({ ...this.person(this.site.group, 'Brother Ioannikios · Elder scribe', 'elder', 69.5, 192, 0x3f3a33), role: 'elder', range: 2.5 });
   }
   reset() { return { time: 0, stroke: 0, laid: [], wobbles: 0, blot: null, revealed: false, repaired: false, hidden: false, page: [] }; }
   /** Face the desk and the elder on entry. */

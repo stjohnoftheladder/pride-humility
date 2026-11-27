@@ -40,6 +40,14 @@ export function makeLabel(group, text, x, y, z) {
   const texture = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
   sprite.position.set(x, y, z); sprite.scale.set(2.4, 0.3, 1); group.add(sprite);
+  const labelWorld = new THREE.Vector3();
+  sprite.onBeforeRender = (_r, _s, camera) => {
+    sprite.getWorldPosition(labelWorld);
+    const scale = THREE.MathUtils.clamp(camera.position.distanceTo(labelWorld) / 5, 0.08, 1);
+    sprite.scale.set(2.4 * scale, 0.3 * scale, 1);
+    sprite.updateMatrix(); sprite.updateMatrixWorld(true);
+    sprite.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, sprite.matrixWorld);
+  };
   sprite.userData.setText = (value) => {
     if (sprite.userData.text === value) return;
     sprite.userData.text = value;
@@ -163,7 +171,7 @@ export class SiteActivity {
       && p.z >= area.y * CELL - margin && p.z <= (area.y + area.h) * CELL + margin;
   }
   // --- lifecycle --------------------------------------------------------------
-  start(def) {
+  start(def) { this.hud.clearResult();
     this.active = { id: def.id }; this.keys = {}; this.player.clearKeys();
     if (!this.site) {
       const group = new THREE.Group(); group.name = `world-activity-${def.id}`;
@@ -261,8 +269,9 @@ export class SiteActivity {
     }
     const tail = outcome === 'unfinished' ? 'Meters unchanged.' : reward ? outcome === 'humble' ? `(+${SITE_GRACE} grace)` : `(+${SITE_PRIDE} pride)` : `Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`;
     this.hud.message(`${text} ${tail}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 8000);
+    this.hud.pinResult(`${text} ${tail}${kept ? ` Added to your satchel: ${kept}.` : ''}`);
   }
-  close({ walkingAway = false } = {}) {
+  close({ walkingAway = false } = {}) { this.hud.clearResult();
     const place = this.room, unfinished = this.game && !this.game.done;
     this.keys = {};
     if (!walkingAway) this.player.clearKeys();

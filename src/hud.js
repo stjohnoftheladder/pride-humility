@@ -87,6 +87,21 @@ export class Hud {
 
   setRoom(text) { this.el.room.textContent = text; }
 
+  pinResult(text) {
+    let result = document.getElementById('activity-result');
+    if (!result) {
+      result = document.createElement('div');
+      result.id = 'activity-result'; result.className = 'panel';
+      result.setAttribute('role', 'status');
+      document.getElementById('world-play-dock').appendChild(result);
+    }
+    result.textContent = text; result.style.display = 'block';
+  }
+  clearResult() {
+    const result = document.getElementById('activity-result');
+    if (result) result.style.display = 'none';
+  }
+
   message(text, dur = 2400, visual = null) {
     this.el.msg.textContent = text;
     this.el.msg.classList.toggle('illustrated-message', !!visual);

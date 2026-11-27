@@ -128,7 +128,7 @@ export class LocationActivities {
     b.userData.diamond.visible = Math.hypot(goal.x - this.player.pos.x, goal.z - this.player.pos.z) > 1.4;
     b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
   }
-  start(def) {
+  start(def) { this.hud.clearResult();
     this.active = def; this.site = this.build(def.id); this.keys = {}; this.player.clearKeys();
     this.game = { water: 64, filled: [0,0,0,0], selected: -1, time: 0, advice: false, done: null, seen: new Set(), asked: false };
     this.el.style.display = 'block'; this.el.querySelector('strong').textContent = def.id === 'aqueduct' ? 'THE WATER KEEPER' : 'THE PURSE IN THE SQUARE';
@@ -249,10 +249,11 @@ export class LocationActivities {
     const key=`activity:${this.active.id}`, reward=outcome!=='unfinished'&&!this.branch.flags[key];
     const kept = reward ? grantKeepsake(this.branch.inventory, this.active.id, outcome) : null;
     if (reward) { this.branch.setFlag(key,outcome); if(outcome==='humble')this.branch.addGrace(3);else this.branch.addPride(4);this.branch.save();this.onResult(); }
-    const text = this.active.id==='aqueduct' ? outcome==='humble'?'Water reaches the mill, hospital and homes. Eudokia nods.':outcome==='proud'?'The patron praises his fountain and your name is spoken in the square. The mill, hospital and homes still wait for water.':(this.game.time>=140?`The day's water time ran out with ${this.game.filled.slice(0,3).filter(n=>n>=18).length} of 3 supplied (still short: ${['mill','hospital','homes'].filter((_,i)=>this.game.filled[i]<18).join(', ')}). Try again.`:'The reservoir ran short. Ask the keeper and try again.') : outcome==='humble'?'You return the purse and explain the accident. Leontios apologizes; Menas is cleared and Anna is heard.':'The crowd applauds your certainty. Menas is led away protesting, and the purse still lies behind the stall where no one looked.';
+    const text = this.active.id==='aqueduct' ? outcome==='humble'?'Water reaches the mill, hospital and homes. Eudokia nods.':outcome==='proud'?`The patron praises his fountain and your name is spoken in the square. Still short of water: ${['mill','hospital','homes'].filter((_,i)=>this.game.filled[i]<18).join(', ')}.`:(this.game.time>=140?`The day's water time ran out with ${this.game.filled.slice(0,3).filter(n=>n>=18).length} of 3 supplied (still short: ${['mill','hospital','homes'].filter((_,i)=>this.game.filled[i]<18).join(', ')}). Try again.`:'The reservoir ran short. Ask the keeper and try again.') : outcome==='humble'?'You return the purse and explain the accident. Leontios apologizes; Menas is cleared and Anna is heard.':'The crowd applauds your certainty. Menas is led away protesting, and the purse still lies behind the stall where no one looked.';
     this.hud.message(`${text} ${outcome==='unfinished'?'Meters unchanged.':reward?outcome==='humble'?'(+3 grace)':'(+4 pride)':`Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`, 7500);
+    this.hud.pinResult(`${text} ${outcome==='unfinished'?'Meters unchanged.':reward?outcome==='humble'?'(+3 grace)':'(+4 pride)':`Practice: meters unchanged (your first finish here was ${this.branch.flags[key]}).`}${kept ? ` Added to your satchel: ${kept}.` : ''}`);
   }
-  close({ walkingAway = false } = {}) {
+  close({ walkingAway = false } = {}) { this.hud.clearResult();
     const place = this.room, unfinished = this.game && !this.game.done;
     this.keys = {};
     if (!walkingAway) this.player.clearKeys();

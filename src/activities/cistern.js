@@ -44,6 +44,7 @@ export default class CisternActivity extends SiteActivity {
     site.glow.position.set(HOME.x, 0.06, HOME.z); group.add(site.glow);
     site.foreman = this.person(group, 'Ioannes · Foreman', 'foreman', 44.2, 293.4, 0x7a5a3a);
     site.bearer = this.person(group, 'Pelagia · Next lamp bearer', 'bearer', 44.2, 288.6, 0x6e5f82);
+    site.worker.range = 2.6;
     site.foreman.range = 2.6;
     targets.push(site.worker, site.foreman);
   }
@@ -160,7 +161,7 @@ export default class CisternActivity extends SiteActivity {
       return `${oil} · Echo ${this.echoSide()} · nearness ${'▰'.repeat(near)}${'▱'.repeat(10 - near)} · watch for the ripple`;
     }
     if (!g.sharing) return `${oil} · Theodoros found · his lamp is out · the exit by the road is ${this.echoSide(this.exitSpot())}`;
-    return `${oil} · ${g.waiting ? 'Theodoros has lost your light. Go back to him.' : 'Theodoros follows your lamp'}`;
+    return `${oil} · Exit ${this.echoSide(this.exitSpot())} · Theodoros ${Math.round(this.workerGap())} paces away · ${g.waiting ? 'Theodoros has lost your light. Go back to him.' : 'Theodoros follows your lamp'}`;
   }
   prompt(target) {
     const g = this.game;

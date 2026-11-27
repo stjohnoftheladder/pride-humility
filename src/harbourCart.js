@@ -61,7 +61,7 @@ export class HarbourCart {
     this.syncMeshes();
   }
   canBoard(pos) { return FEATURES.harbour!==false && Math.hypot(pos.x-this.x,pos.z-this.z)<3.4; }
-  start() { this.hud.message('The last grain cart must reach the ship before the bell. Push on alone and the foreman praises you, or stop on the way to help Gregorios the porter with his load.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
+  start() { this.hud.clearResult(); this.hud.message('The last grain cart must reach the ship before the bell. Push on alone and the foreman praises you, or stop on the way to help Gregorios the porter with his load.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
   lookBy(x,y) { this.lookYaw=THREE.MathUtils.clamp(this.lookYaw-x,-1.5,1.5);this.pitch=THREE.MathUtils.clamp(this.pitch-y,-1.1,0.7); }
   key(e,down) {
     const code=({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code] || e.code;
@@ -162,6 +162,7 @@ export class HarbourCart {
     if(reward){this.branch.setFlag(key,outcome);if(outcome==='humble')this.branch.addGrace(3);else this.branch.addPride(4);this.branch.save();this.hud.revealMeters();this.hud.setMeters(this.branch.pride,this.branch.grace);}
     const text=outcome==='humble'?'You bring the grain aboard together. The foreman thanks you both.' : outcome==='proud'?'The foreman claps you on the back before the whole crew: the fastest cart of the day. Gregorios is still struggling back on the quay.' : `${why??'The bell rings before your delivery. Try again.'} The meters are unchanged.`;
     this.hud.message(`${text}${outcome==='unfinished'?'':reward?outcome==='humble'?' (+3 grace)':' (+4 pride)':' (Practice: meters unchanged.)'}${kept ? ` Added to your satchel: ${kept}.` : ''}`,6500);
+    this.hud.pinResult(`${text}${outcome==='unfinished'?'':reward?outcome==='humble'?' (+3 grace)':' (+4 pride)':' (Practice: meters unchanged.)'}${kept ? ` Added to your satchel: ${kept}.` : ''}`);
   }
   status() {
     const t=this.time;
@@ -180,7 +181,7 @@ export class HarbourCart {
     else if((this.stuckFor??0)>1.2)this.hud.showPrompt('Stuck: hold S to back out, then turn toward the ship ('+ship+')');
     else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
   }
-  close() {
+  close() { this.hud.clearResult();
     this.active=false;this.keys={};this.el.style.display='none';this.hud.hidePrompt();this.player.clearKeys();
     this.porterBeacon.visible=this.dockBeacon.visible=false;
     // Stay where you stepped away; the idle cart returns to the gate for replay.

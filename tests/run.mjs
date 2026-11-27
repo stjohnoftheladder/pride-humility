@@ -16,6 +16,7 @@ import { testLandmarksB } from './landmarksB.mjs';
 import { testMosaicMilion } from './mosaicMilion.mjs';
 import { testPalace } from './palace.mjs';
 import { testInventory } from './inventory.mjs';
+import { testPathFeedback } from './pathFeedback.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -1168,6 +1169,7 @@ try {
   check('worlds: without ?debug there is no test hook for the passage to ride on', await plain.evaluate(() => !window.__game));
   await plain.close();
 
+  await testPathFeedback(browser, newPage, check);
   await browser.close();
   exit = failures === 0 ? 0 : 1;
 } catch (err) {
