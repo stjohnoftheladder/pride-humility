@@ -20,17 +20,17 @@ export async function testActivities(browser, newPage, check) {
   const walking = await page.evaluate(() => {
     const g=window.__game,a=g.activities();g.camera.rotation.set(0,0,0);
     const z=g.player.pos.z;window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));a.update(0.15);window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
-    const moved=g.player.pos.z<z;g.player.clearKeys();g.teleport(49.5,84);
+    const moved=g.player.pos.z<z;g.player.clearKeys();g.teleport(49.5,156);
     a.keys.Space=true;a.update(0.1);a.keys.Space=false;
     return {moved,remote:a.game.filled.every(n=>n===0),world:g.level.group.visible,canvas:a.el.querySelector('canvas')!==null};
   });
   check('aqueduct: walking stays in the world and distant gates cannot be opened', walking.moved&&walking.remote&&walking.world&&!walking.canvas, JSON.stringify(walking));
   const water = await page.evaluate(() => {
     const g = window.__game, a = g.activities();
-    g.teleport(29, 80); g.key('KeyE');
+    g.teleport(29, 152); g.key('KeyE');
     for (let i = 0; i < 4500 && !a.game.done; i++) {
       const model = a.game;
-      const selected = model.filled.findIndex((n, index) => index < 3 && n < 18); g.teleport(32.5, 80 + selected * 3);
+      const selected = model.filled.findIndex((n, index) => index < 3 && n < 18); g.teleport(32.5, 152 + selected * 3);
       const pressure = (Math.sin(model.time * 1.8) + 1) / 2;
       a.keys.Space = pressure > 0.33 && pressure < 0.77;
       a.update(1 / 60);
@@ -42,9 +42,9 @@ export async function testActivities(browser, newPage, check) {
   const patron = await page.evaluate(() => {
     const g = window.__game, a = g.activities();
     g.key('KeyR');
-    g.teleport(29, 80); g.key('KeyE');
+    g.teleport(29, 152); g.key('KeyE');
     for (let i = 0; i < 4500 && !a.game.done; i++) {
-      const selected = a.game.filled[3] < 18 ? 3 : a.game.filled.findIndex(n => n < 18); g.teleport(32.5, 80 + selected * 3);
+      const selected = a.game.filled[3] < 18 ? 3 : a.game.filled.findIndex(n => n < 18); g.teleport(32.5, 152 + selected * 3);
       const pressure = (Math.sin(a.game.time * 1.8) + 1) / 2;
       a.keys.Space = pressure > 0.33 && pressure < 0.77;
       a.update(1 / 60);
@@ -94,19 +94,19 @@ export async function testActivities(browser, newPage, check) {
   await page.keyboard.press('q');
   check('harbour: Q restores walking and clears steering', await page.evaluate(() => window.__game.state() === 'explore' && !window.__game.harbourCart.active && Object.keys(window.__game.harbourCart.keys).length === 0));
   await enter('forumConstantine');
-  check('forum: witnesses and evidence are in the circular court',await page.evaluate(()=>window.__game.activities().site.targets.every(t=>Math.hypot(t.x-25.5,t.z-157.5)<10.7)));
+  check('forum: witnesses and evidence are in the circular court',await page.evaluate(()=>window.__game.activities().site.targets.every(t=>Math.hypot(t.x-25.5,t.z-85.5)<10.7)));
 
   const remote = await page.evaluate(() => {
-    const g=window.__game;g.teleport(49.5,150);g.key('KeyE');g.key('KeyF');
+    const g=window.__game;g.teleport(49.5,78);g.key('KeyE');g.key('KeyF');
     return !g.activities().snapshot().outcome&&g.activities().snapshot().evidence.length===0;
   });
   check('forum: testimony and accusation require approaching a witness', remote);
-  await page.evaluate(() => { window.__game.teleport(30.5,157.5); window.__game.key('KeyH'); });
+  await page.evaluate(() => { window.__game.teleport(30.5,85.5); window.__game.key('KeyH'); });
   check('forum: explanation requires actual evidence', await page.evaluate(() => !window.__game.activities().snapshot().outcome));
   await page.evaluate(() => {
     const g=window.__game;
-    for(const [x,z] of [[27,160.5],[31,163.5],[32.5,154.8]]) { g.teleport(x,z);g.key('KeyE'); }
-    g.teleport(30.5,157.5);g.key('KeyH');
+    for(const [x,z] of [[27,88.5],[31,91.5],[32.5,82.8]]) { g.teleport(x,z);g.key('KeyE'); }
+    g.teleport(30.5,85.5);g.key('KeyH');
   });
   check('forum: hearing witnesses and returning the purse resolves mercy', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'humble' && g.branch.grace === 9;
@@ -116,7 +116,7 @@ export async function testActivities(browser, newPage, check) {
     window.__game.key('KeyR');return hidden&&a.site.purse.visible&&a.site.group.children.length===count;
   }));
   await page.keyboard.press('r');   // R returns the pilgrim to where the activity began
-  await page.evaluate(() => window.__game.teleport(30.5, 157.5)); await page.keyboard.press('f');
+  await page.evaluate(() => window.__game.teleport(30.5, 85.5)); await page.keyboard.press('f');
   check('forum: accusation resolves pride; replay cannot change the saved result', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:forumConstantine'] === 'humble';
   }));
@@ -151,7 +151,7 @@ export async function testActivities(browser, newPage, check) {
     g.setState('explore'); g.teleport(s.x, s.z); g.key('KeyE');
   });
   await fresh.page.waitForFunction(() => window.__game.state() === 'activity');
-  await fresh.page.evaluate(() => { window.__game.teleport(30.5,157.5); window.__game.key('KeyF'); });
+  await fresh.page.evaluate(() => { window.__game.teleport(30.5,85.5); window.__game.key('KeyF'); });
   check('activities: first proud resolution grants pride and saves its outcome', await fresh.page.evaluate(() => window.__game.branch.pride === 4 && window.__game.branch.flags['activity:forumConstantine'] === 'proud'));
   await fresh.page.keyboard.press('q');
   await fresh.page.waitForFunction(() => window.__game.state() === 'explore');

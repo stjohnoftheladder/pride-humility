@@ -89,13 +89,17 @@ export class LocationActivities {
     // Forum scene occupies its eastern court, clear of the column and portico.
     const offset = id === 'aqueduct' ? -18 : -20;
     group.position.x = offset;
+    // Anchor the whole activity to its landmark so a road move carries props,
+    // people, interactions and collision together. Geometry above is local.
+    const zOffset = SITES.find(s => s.id === id).area.y * 3 - (id === 'aqueduct' ? 72 : 144);
+    group.position.z = zOffset;
     for (const target of site.targets) {
-      target.x += offset;
-      if (target.npc) target.npc.x = target.x;
+      target.x += offset; target.z += zOffset;
+      if (target.npc) { target.npc.x = target.x; target.npc.z = target.z; }
     }
     if (id === 'aqueduct') {
-      for (let i = 0; i < 4; i++) this.level.addCollider(52.2 + offset, 80 + i * 3, 1.6, 1.6, 0.7, id);
-    } else this.level.addCollider(53 + offset, 156, 1.7, 1.2, 0.85, id);
+      for (let i = 0; i < 4; i++) this.level.addCollider(52.2 + offset, 80 + i * 3 + zOffset, 1.6, 1.6, 0.7, id);
+    } else this.level.addCollider(53 + offset, 156 + zOffset, 1.7, 1.2, 0.85, id);
     site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
   }
@@ -123,7 +127,7 @@ export class LocationActivities {
     const b = this.site.beacon, goal = this.goal();
     b.visible = !!goal; if (!goal) return;
     const t = (this.beaconTime = (this.beaconTime ?? 0) + dt);
-    b.position.set(goal.x - this.site.group.position.x, 0, goal.z);
+    b.position.set(goal.x - this.site.group.position.x, 0, goal.z - this.site.group.position.z);
     b.userData.ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
     b.userData.diamond.visible = Math.hypot(goal.x - this.player.pos.x, goal.z - this.player.pos.z) > 1.4;
     b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
@@ -199,7 +203,7 @@ export class LocationActivities {
     this.player.update(dt);
     if (!this.inArea()) { this.close({ walkingAway: true }); return; }
     for (const label of this.site.group.userData.labels) {
-      const distance = Math.hypot(label.position.x + this.site.group.position.x - this.player.pos.x, label.position.z - this.player.pos.z);
+      const distance = Math.hypot(label.position.x + this.site.group.position.x - this.player.pos.x, label.position.z + this.site.group.position.z - this.player.pos.z);
       const scale = THREE.MathUtils.clamp(distance / 4, 0.2, 1);
       label.scale.set(2.4 * scale, 0.3 * scale, 1);
       label.visible = distance > 1.3;

@@ -1142,7 +1142,7 @@ try {
     g.setState('explore'); g.teleport(s.x, s.z); g.key('KeyE');
   });
   await choice.page.waitForFunction(() => window.__game.state() === 'activity');
-  await choice.page.evaluate(() => window.__game.teleport(30.5, 157.5));
+  await choice.page.evaluate(() => window.__game.teleport(30.5, 85.5));
   await choice.page.waitForFunction(() => document.querySelectorAll('#choice-card .choice').length === 2);
   const card = await choice.page.evaluate(() => ({
     prompt: document.getElementById('engage-prompt').textContent,

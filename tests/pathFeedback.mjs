@@ -1,5 +1,10 @@
 export async function testPathFeedback(browser, newPage, check) {
   const {page, errors} = await newPage(browser);
+  check('road sequence: Forum precedes hospital and aqueduct', await page.evaluate(()=>{
+    const stops=window.__game.activityStops;
+    const z=id=>stops.find(s=>s.id===id).z;
+    return z('forumConstantine')<z('pantokrator')&&z('pantokrator')<z('aqueduct');
+  }));
   async function enter(id) {
     await page.evaluate(id => {
       const g=window.__game;

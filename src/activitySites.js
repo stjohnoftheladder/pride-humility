@@ -4,9 +4,9 @@
 const location = () => import('./activities.js');
 const palace = () => import('./activities/palace.js');
 export const ACTIVITY_STOPS = [
-  { id: 'aqueduct', label: 'Operate the water gates', x: 36, z: 84, load: location },
+  { id: 'aqueduct', label: 'Operate the water gates', x: 36, z: 156, load: location },
   { id: 'harbour', label: 'Take the grain cart', x: 61.5, z: 354 },
-  { id: 'forumConstantine', label: 'Hear the witnesses', x: 35, z: 157.5, load: location },
+  { id: 'forumConstantine', label: 'Hear the witnesses', x: 35, z: 85.5, load: location },
   { id: 'pantokrator', label: 'Serve in the hospital', x: 62, z: 120, load: () => import('./activities/pantokrator.js') },
   { id: 'stoudios', label: 'Copy in the scriptorium', x: 62, z: 199, load: () => import('./activities/stoudios.js') },
   { id: 'hagiaEirene', label: 'Sing with the choir', x: 90, z: 322, load: () => import('./activities/hagiaEirene.js') },

@@ -187,7 +187,7 @@ const SITE_DATA = [
 // An interpretive route, not a reconstruction of the historical street plan.
 const ROAD_SITES = [
   { id: 'aqueduct', label: 'THE AQUEDUCT OF VALENS', short: 'VALENS', kind: 'aqueduct',
-    area: { x: 2, y: 24, w: 13, h: 8 },
+    area: { x: 2, y: 48, w: 13, h: 8 },
     source: 'https://www.byzantium1200.com/aquaduct.html',
     note: 'The Aqueduct of Valens carried fresh water into the city across the valley between two of its hills. Finished in 368, it fed a great reservoir near the Forum of Theodosius, and its double tier of stone arches still strides across Istanbul today.' },
   { id: 'pantokrator', label: 'PANTOKRATOR MONASTERY', short: 'PANTOKRATOR', kind: 'monastery',
@@ -195,7 +195,7 @@ const ROAD_SITES = [
     source: 'https://www.byzantium1200.com/pantocra.html',
     note: 'The Monastery of Christ Pantokrator, the Almighty, was founded in the twelfth century by the emperor John II Komnenos and the empress Eirene. Its three joined churches held the tombs of the Komnenian emperors, and its monks ran a hospital for the sick of the city.' },
   { id: 'forumConstantine', label: 'THE FORUM OF CONSTANTINE', short: 'CONSTANTINE', kind: 'forum',
-    area: { x: 2, y: 48, w: 13, h: 9 },
+    area: { x: 2, y: 24, w: 13, h: 9 },
     source: 'https://www.byzantium1200.com/forum-c.html',
     note: 'Constantine’s round forum was ringed with porticoes and statues around a tall porphyry column that carried his statue. When the statue fell in 1106, Manuel I Komnenos crowned the column with a cross. The column still stands in Istanbul, scorched by fire, as Çemberlitaş.' },
   { id: 'stoudios', label: 'SAINT JOHN OF STOUDIOS', short: 'STOUDIOS', kind: 'basilica',
