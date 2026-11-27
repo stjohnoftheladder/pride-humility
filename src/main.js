@@ -21,6 +21,7 @@ import { InventoryPanel } from './inventoryPanel.js';
 import { grantKeepsake } from './inventory.js';
 import { pictogram, citizenPortrait } from './pictograms.js';
 import { Fellowship } from './multiplayer/fellowship.js';
+import { CityDelights } from './cityDelights.js';
 
 // ----- content (drafted; refined in the content pass) --------------------------
 const ELDER_LINES = [
@@ -126,6 +127,7 @@ async function boot() {
   player.id = 'player:local';
   player.inventory = branch.inventory;
   market.bindInventories(branch);
+  const delights=MONASTERY?null:new CityDelights({level,player,branch,hud,audio});
   // Small, feature-owned entry signs make the new activities discoverable.
   for (const stop of ACTIVITY_STOPS) {
     const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 96;
@@ -457,6 +459,8 @@ async function boot() {
     if (raceOpen() && race.canBoard(player.pos)) { startRace(); return; }
     const stop = nearbyActivity(player.pos, FEATURES);
     if (stop) { startActivity(stop); return; }
+    if(delights?.near()?.kind==='choir'){startActivity(ACTIVITY_STOPS.find(s=>s.id==='hagiaEirene'));return;}
+    if(delights?.interact())return;
     const citizen = !near('E', 2.6) && !near('A', 2.6) && market.nearest(player.pos);
     if (citizen) {
       if (citizen.trade) showMarket(citizen);
@@ -1035,6 +1039,7 @@ async function boot() {
   }
 
   function update(dt, time) {
+    delights?.update(dt,state);
     fellowship.update(dt, time, state);
     morning.update(dt,state==='battle'&&!['fight','enemy'].includes(battle.phase)?'reading':state);
     arrangePlayHud();
@@ -1081,6 +1086,7 @@ async function boot() {
       else if (near('A', 2.6)) promptText = 'Confess at the altar — press E';
       else if (raceOpen() && race.canBoard(player.pos)) promptText = 'The Greens need a driver: press E to take the reins';
       else if (nearbyActivity(player.pos, FEATURES)) promptText = `${nearbyActivity(player.pos, FEATURES).label} — press E`;
+      else if(delights?.near())promptText=delights.near().prompt;
       else if (market.nearest(player.pos)) promptText = `Speak with ${market.nearest(player.pos).name} — press E`;
       else if (branch.encountersDone.pride && isInRoom(LEVEL_CFG.rooms.ladder)) promptText = 'Follow the gold path to THE LADDER';
       if (promptText) hud.showPrompt(promptText); else hud.hidePrompt();
@@ -1214,6 +1220,7 @@ async function boot() {
       teleport: (x, z) => { player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.camera.position.set(x, player.camera.position.y, z); },
       startEncounter: (id) => { armed[id] = true; startEncounter(id); },
       sophia,
+      delights,
       enterSophia,
       exitSophia,
       forceEnding: (d) => { const e = ENDINGS[d]; state = 'ending'; hud.showEnding(e.title, e.text(branch), e.verse); },

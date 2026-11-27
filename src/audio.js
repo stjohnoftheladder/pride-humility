@@ -36,6 +36,30 @@ export class AudioFX {
     return this.muted;
   }
 
+  /** A quiet, wordless rehearsal, fading toward the church doorway. */
+  doorwayChant(distance, side=0) {
+    if(!this.ctx)return;
+    const volume=Math.max(0,1-distance/18)*0.035;
+    if(!this._doorwayChoir&&volume>0){
+      const gain=this.ctx.createGain();gain.gain.value=0;
+      const pan=this.ctx.createStereoPanner();gain.connect(pan).connect(this.master);
+      const voices=[];
+      for(const [frequency,detune] of [[146.83,-3],[220,3],[293.66,0]]){
+        const oscillator=this.ctx.createOscillator();oscillator.type='triangle';oscillator.frequency.value=frequency;oscillator.detune.value=detune;
+        const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=750;oscillator.connect(filter).connect(gain);oscillator.start();voices.push(oscillator);
+      }
+      this._doorwayChoir={gain,pan,voices};
+    }
+    const choir=this._doorwayChoir;if(!choir)return;
+    const now=this.ctx.currentTime;
+    const phrase=[293.66,329.63,349.23,329.63,293.66,261.63,293.66,293.66],beat=Math.floor(now/1.2)%phrase.length;
+    choir.voices[1].frequency.setTargetAtTime(phrase[beat],now,0.08);
+    choir.voices[2].frequency.setTargetAtTime(phrase[beat]*(1+Math.sin(now*5)*0.0015),now,0.08);
+    const breath=beat===7?0.15:1;
+    choir.gain.gain.setTargetAtTime(volume*breath*(0.8+Math.sin(now*0.8)*0.2),now,0.35);
+    choir.pan.pan.setTargetAtTime(Math.max(-0.7,Math.min(0.7,-side/12)),now,0.2);
+  }
+
   _t(freq, dur, type = 'square', vol = 0.2, when = 0, slide = 0) {
     if (!this.ctx || this.muted) return;
     const t0 = this.ctx.currentTime + when;
