@@ -54,6 +54,11 @@ export async function testLandmarksA(browser, newPage, check) {
   s = await at(66.5, 129, 'KeyH');
   const m1 = await meters();
   check('pantokrator: serving by need and sharing credit is humble (+2 grace)', s.outcome === 'humble' && s.served.join() === 'fever,wound,patron' && s.credit === 'shared' && m1.grace === 2 && m1.pride === 0, JSON.stringify({ s, m1 }));
+  check('pantokrator: shared credit brings Theophano forward with a dressing',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities();a.aftermath(8);
+    const target=a.site.targets.find(t=>t.role==='attendant');
+    return a.theophano.z>126&&a.dressing.visible&&target.z===a.theophano.z&&g.branch.grace===2;
+  }));
   const proud = await page.evaluate(() => {
     const g = window.__game, a = g.activities(); g.key('KeyR');
     const go = (x, z) => { g.teleport(x, z); a.update(1 / 60); g.key('KeyE'); };
@@ -62,6 +67,10 @@ export async function testLandmarksA(browser, newPage, check) {
     return { ...a.snapshot(), grace: g.branch.grace, pride: g.branch.pride, flag: g.branch.flags['activity:pantokrator'] };
   });
   check('pantokrator: patron first and claimed credit is proud; replay keeps the saved result', proud.outcome === 'proud' && proud.served[0] === 'patron' && proud.credit === 'claimed' && proud.pride === 0 && proud.flag === 'humble', JSON.stringify(proud));
+  check('pantokrator: claimed credit sends Theophano back to her bowls',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities();a.aftermath(3);
+    return a.theophano.z<116&&a.bowls.visible&&!a.dressing.visible&&g.branch.pride===0;
+  }));
   check('pantokrator: the first outcome leaves Theophano’s dressing in the satchel, and a replay adds nothing', await page.evaluate(() => {
     const inv = window.__game.branch.inventory; return inv.count('token:pantokrator') === 1 && inv.count('honor:pantokrator') === 0;
   }));
@@ -72,6 +81,14 @@ export async function testLandmarksA(browser, newPage, check) {
   check('pantokrator: credit cannot be settled before the patients are served', early === null);
   await page.keyboard.press('q');
   check('pantokrator: Q returns to the road and hides the panel', await page.evaluate(() => window.__game.state() === 'explore') && await page.locator('#site-activity-hud').isHidden());
+  await enter('pantokrator');
+  check('pantokrator: retry restores staff, labels and props',await page.evaluate(()=>{
+    const a=window.__game.activities();return a.theophano.x===67.5&&a.theophano.z===116&&a.theophano.tag.position.z===116&&!a.bowls.visible&&!a.dressing.visible;
+  }));
+  check('pantokrator: aftermath continues after leaving without new rewards',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities();a.game.credit='claimed';a.finish('proud');g.key('KeyQ');a.updateAftermath(3);
+    return a.theophano.z<116&&a.bowls.visible&&g.branch.pride===0&&g.branch.grace===2;
+  }));
 
   // ---- Stoudios -------------------------------------------------------------
   await enter('stoudios');
@@ -178,6 +195,10 @@ export async function testLandmarksA(browser, newPage, check) {
     return { gained: g.branch.pride - before, flag: g.branch.flags['activity:pantokrator'] };
   });
   check('pantokrator: serving the patron first is proud even when credit is shared (+3 pride)', first.gained === 3 && first.flag === 'proud', JSON.stringify(first));
+  check('pantokrator: physician objects to patron-first care even when credit is shared',await fresh.page.evaluate(()=>{
+    const g=window.__game,a=g.activities();a.aftermath(0.2);
+    return a.physician.figure.rotation.y!==0&&!a.bowls.visible&&g.branch.pride===3;
+  }));
   await fresh.page.evaluate(() => { const g = window.__game; g.setFeature('stoudios', false); g.key('KeyQ'); const s = g.activityStops.find((a) => a.id === 'stoudios'); g.setState('explore'); g.teleport(s.x, s.z); g.key('KeyE'); });
   check('landmarks: a disabled site cannot start its activity', await fresh.page.evaluate(() => window.__game.state() === 'explore'));
   check('landmarks: fresh journey has no page or console errors', fresh.errors.length === 0, JSON.stringify(fresh.errors));

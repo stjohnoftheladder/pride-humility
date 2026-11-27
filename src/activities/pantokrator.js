@@ -57,6 +57,10 @@ export class PantokratorActivity extends SiteActivity {
     this.site.targets.push({ ...this.theophano, role: 'attendant' });
     this.physician = this.person(group, 'Nikolaos · Physician', 'physician', 66.5, 129, 0x4b5f7c);
     this.site.targets.push({ ...this.physician, role: 'physician' });
+    this.dressing = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.3), new THREE.MeshLambertMaterial({color:0xe8dcb8}));
+    this.dressing.position.set(0.25, 0.95, 0.2); this.theophano.figure.add(this.dressing);
+    this.bowls = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.13, 0.16, 10), new THREE.MeshLambertMaterial({color:0x8caaa5}));
+    this.bowls.position.set(0.25, 1, 0.2); this.theophano.figure.add(this.bowls);
     // The tray floats before the pilgrim's hands while anything is on it.
     this.tray = new THREE.Group();
     this.tray.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.42), wood));
@@ -87,7 +91,12 @@ export class PantokratorActivity extends SiteActivity {
     return t.find((x) => x.role === 'item' && x.item === next.need);
   }
   reset() {
-    for (const p of this.patients) { p.figure.rotation.y = 0; }
+    for (const p of this.patients) { p.figure.rotation.y = 0; p.figure.rotation.z = 0; }
+    this.poseStaff(this.theophano, 67.5, 116);
+    this.poseStaff(this.physician, 66.5, 129);
+    for (const staff of [this.theophano, this.physician]) staff.figure.rotation.set(0,0,0);
+    this.patients[0].figure.rotation.x = 0;
+    this.dressing.visible = this.bowls.visible = false;
     this.puddle.visible = false;
     this.lastVel.set(this.player.vel.x, this.player.vel.z);
     return { tray: [], known: new Set(), served: [], slosh: 0, spills: 0, asked: false, credit: null };
@@ -141,9 +150,49 @@ export class PantokratorActivity extends SiteActivity {
       const waiting = !g.served.includes(p.id);
       p.figure.position.x = BED_X + (p.id === 'fever' && waiting ? Math.sin(performance.now() / 40) * 0.03 : 0);
     }
+    if (g.done) {
+      this.aftermath(dt);
+      this.el.querySelector('.world-keys').textContent = 'R retry · Q / Esc return to the road';
+    }
+  }
+  poseStaff(staff, x, z) {
+    staff.x=x; staff.z=z; staff.figure.position.set(x,0,z); staff.tag.position.set(x,1.9,z);
+    const target=this.site.targets.find(t=>t.figure===staff.figure);
+    if(target){target.x=x;target.z=z;}
+    const npc=this.level.npcs.find(n=>n.id===`activity-${staff.role}`);
+    if(npc){npc.x=x;npc.z=z;}
+  }
+  aftermath(dt) {
+    const g=this.game;
+    if((g.aftermath??0)>=10)return;
+    g.aftermath=Math.min(10,(g.aftermath??0)+dt);
+    const t=g.aftermath;
+    const patron=this.patients[0];
+    if(g.done==='humble') {
+      const progress=Math.min(1,t/7);
+      this.poseStaff(this.theophano,67.5-2.2*progress,116+13.2*progress);
+      this.theophano.figure.rotation.y=Math.PI;
+      this.physician.figure.rotation.x=Math.sin(Math.min(1,t/2)*Math.PI)*0.2;
+      this.dressing.visible=progress===1;
+      this.theophano.figure.rotation.x=progress===1?Math.sin(Math.min(1,(t-7)/2)*Math.PI)*0.15:0;
+    } else if(g.credit==='claimed') {
+      const progress=Math.min(1,t/3);
+      this.poseStaff(this.theophano,67.5-1.8*progress,116-1.9*progress);
+      this.theophano.figure.rotation.y=Math.PI;
+      this.bowls.visible=progress>=0.6;
+      const nod=t<3?Math.sin(t*5)*0.12:0;
+      this.physician.figure.rotation.x=nod; patron.figure.rotation.x=nod;
+    } else {
+      this.physician.figure.rotation.y=t<3?Math.sin(t*7)*0.25:0;
+      this.physician.figure.rotation.x=t<3?0.12:0;
+    }
+  }
+  updateAftermath(dt) {
+    if(!this.active&&this.game?.done)this.aftermath(dt);
   }
   status() {
     const g = this.game;
+    if (g.done) return g.done === 'humble' ? 'Nikolaos thanks Theophano for her work' : g.credit === 'claimed' ? 'Nikolaos praises you · Theophano gathers her bowls' : 'The patron was served before the urgent patients';
     const needs = this.patients.map((p) => `${p.name.split(' ·')[0]}: ${g.served.includes(p.id) ? 'cared for' : g.known.has(p.id) ? ITEMS.find((i) => i.id === p.need).name : '?'}`).join(' · ');
     const tray = g.tray.map((id) => ITEMS.find((i) => i.id === id).name).join(', ') || 'empty';
     const steady = g.tray.length ? ` · steadiness ${Math.max(0, Math.round((1 - g.slosh) * 100))}%` : '';
