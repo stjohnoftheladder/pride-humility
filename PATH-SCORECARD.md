@@ -53,28 +53,44 @@ What the map shows before any play:
 
 ## Summary
 
-Overall per game, the mean of two critic runs (one run where marked *).
-Round 1 played the build before the round 1 fixes (commit 0c4adf2).
+Round 1 is the previously reported pre-fix baseline (0c4adf2). Round 2
+reviews the round 1 fixes in 7a526d9. Values are the mean of complete
+criterion rows from two independent critic contexts per path and game;
+N/A rows are excluded rather than filled with an invented score.
 
-| Game | Proud r1 | Humble r1 |
-| --- | --- | --- |
-| Hippodrome race | 6.4 | 6.3* |
-| Hagia Sophia | 2.3 | 3.7* |
-| Harbour cart | 3.5 | 4.7* |
-| Aqueduct | 6.1 | 4.3* |
-| Forum witnesses | 6.7 | 8.0* |
-| Pantokrator hospital | 5.6 | 7.7* |
-| Stoudios scriptorium | 6.1 | 6.7* |
-| Hagia Eirene choir | 7.9 | 7.5 |
-| Basilica Cistern | 5.7 | 4.7 |
-| Baths of Zeuxippus | 6.3 | 6.0 |
-| Mosaic Peristyle | 5.8 | 7.4 |
-| Milion route board | 4.9 | 7.9 |
-| Augustaion procession | 6.3 | 6.9 |
-| Chalke petition | 5.8 | 7.8 |
-| **Mean** | **5.7** | **6.4** |
+| Game | Proud r1 | Proud r2 | Humble r1 | Humble r2 |
+| --- | --- | --- | --- | --- |
+| Hippodrome race | 6.4 | 6.6 | 6.3* | 7.0 |
+| Hagia Sophia | 2.3 | 7.0 | 3.7* | 8.0 |
+| Harbour cart | 3.5 | 6.9 | 4.7* | 6.7 |
+| Aqueduct | 6.1 | 6.6 | 4.3* | 5.7 |
+| Forum witnesses | 6.7 | 8.1 | 8.0* | 6.2 |
+| Pantokrator hospital | 5.6 | 6.3 | 7.7* | 6.5 |
+| Stoudios scriptorium | 6.1 | 7.8 | 6.7* | 5.8 |
+| Hagia Eirene choir | 7.9 | 6.8 | 7.5 | 6.7 |
+| Basilica Cistern | 5.7 | 6.3 | 4.7 | 5.7 |
+| Baths of Zeuxippus | 6.3 | 7.4 | 6.0 | 6.3† |
+| Mosaic Peristyle | 5.8 | 4.6 | 7.4 | 4.0† |
+| Milion route board | 4.9 | 8.5 | 7.9 | 8.0† |
+| Augustaion procession | 6.3 | 8.4 | 6.9 | 7.7 |
+| Chalke petition | 5.8 | 7.0 | 7.8 | 7.0 |
+| **Mean** | **5.7** | **7.0** | **6.4** | **6.5** |
 
-Round 2 is in progress; its completed reviews and limitations are recorded below.
+Round 1's first seven humble values marked * have one critic run, as before.
+† A round 2 value has only one complete criterion row because the other
+critic left an ending unobserved (N/A). All attempts remain in the reports.
+If a mean row shows fewer than 14 games, it covers only those scored games
+and cannot be compared directly with the full round 1 mean.
+
+Different reviewers (Claude in round 1, Codex in round 2), navigation
+assists, missing observations and live tool delays limit the comparison.
+Low provisional ending scores often describe inability to reach an ending,
+not a missing or defective ending. Rhythm-game confidence is particularly
+limited because audio is unavailable and phrases can expire during review.
+
+The clearest verified gains are the new Hagia Sophia candle choices and
+the harbour's reachable deliveries. Navigation, proximity cues and visible
+consequence feedback still need work. Full evidence and limitations follow.
 
 ## Round 1 (2026-11-26)
 
@@ -212,54 +228,97 @@ Caution: this run quotes strings and comments that exist only in the edited sour
   10), cistern (light 8, Theodoros 3.4), Stoudios (the blot stops drying
   once the elder has seen it), aqueduct 140 s, baths 210 s.
 
-## Round 2 (2026-11-26, in progress)
+## Round 2 (2026-11-26)
 
-Checkpoint: 6 of eight independent critic batches are complete.
-This is not the final before/after comparison. Pending: p2B, h2B.
-Each batch covers seven games and asks for two playthroughs per game.
+Eight fresh critic contexts reviewed fourteen games, proud x2 and humble x2,
+each split into seven-game batches. Each report preserves actual attempts,
+including voluntary exits, unfinished play and extra corrective probes;
+this is not a claim of two successful completions of every path.
 
-The game build is frozen at 7a526d9. It was built on desktop-48 and copied
-to Rainbow; current desktop source and build files match Rainbow by SHA-256.
-All eight sessions report the NVIDIA RTX 4080 Laptop GPU through ANGLE/D3D11.
-The first complete GPU test run exposed inherited tray slosh between two
-hospital test checks. Waiting for the tray to settle fixed that timing
-dependency; the complete suite then passed **226 checks** on Rainbow.
+### Environment and validation
 
-Infrastructure-only commits during the takeover:
-- d35ac06: test-runner --no-build / --gpu options, tray-test settling, SYNC.md.
-- 98e5ce3: report circular diagnostic results without crashing the critic session.
+- Game build frozen at **7a526d9**, built on desktop-48 and copied to Rainbow.
+  SHA-256 comparison matched all **165** current source, test, harness and
+  distribution files. Rainbow also had ten unused chunks from its failed
+  build attempt; its served index and current files match desktop.
+- All eight sessions initially verified the NVIDIA RTX 4080 Laptop GPU
+  through ANGLE/D3D11. No gameplay changes were made during this review.
+- Rainbow's build lacks @daily-co/daily-js, so the suite tested desktop's
+  copied build with npm test -- --no-build --gpu. **All 226 checks passed.**
+- d35ac06 adds those test options, documents the workflow, and waits for the
+  hospital tray to settle between sprint-spill and walking checks. The same
+  assertions remain. 98e5ce3 keeps the critic browser alive when a diagnostic
+  result cannot be serialized. Its circular-object error and subsequent
+  successful read were checked on a live session.
 
-No gameplay code changed during this review. The coordinator's source-exposed
-verification is supplementary and is not an independent critic run. Fresh
-critics do not read source, scorecards or history before playing. Humble run
-1 A needed an external wreck-discovery hint on the race; it is disclosed and
-its Findability score is 3.
+### Interpreting the scores
 
-These are screenshot-command playtests, not human timing measurements. The
-live game continues while screenshots are reviewed. Tool turnaround can
-consume a deadline, and audio is not delivered through this workflow.
-Provisional low ending scores may mean an intended ending was not reached;
-they are not evidence its content is missing. N/A remains unscored. Voluntary
-exits, assists and actual UNFINISHED outcomes are distinguished below.
+The coordinator read earlier scores and implementation while orienting.
+Its verification is supplementary and excluded from blind means. Critic
+contexts did not read prior scores or game implementation before playing;
+any later source exposure and runtime assistance belong in their own audit.
+Humble run 1 A received an external race-discovery hint, reflected in its
+Findability 3. Other navigation assistance is disclosed per game.
 
-Supplementary verification, excluded from blind means:
-- Both Hagia Sophia choices grant the intended meter and show their full
-  THE TALLEST FLAME / TWO SMALL FLAMES cards when leaving by the doors.
-- The harbour's proud delivery and aqueduct's proud fountain ending were
-  reached through ordinary movement and controls.
-- Aqueduct has a fixed proud-result line saying all three households still
-  wait, even when some were already supplied. Source inspection confirms it.
-- Chalke stops allowing a queue jump after all five petitioners are served.
-  The contextual prompt changes to E Present, but the strip still advertises
-  2 and pressing it is silent. An ordinary-input 58-second probe reproduces
-  this; it does not prove a queue jump should remain possible at your turn.
+Audio was not delivered through the screenshot workflow. The game continues
+while tool output is reviewed, so timing failures can include substantial
+tool overhead. Feedback scores describe observed visible response, not an
+audio or sub-half-second latency measurement. A low provisional score is
+not proof that the unobserved completed-ending content is poor. N/A remains
+unscored; original report numbers are preserved rather than recalibrated.
 
-Raw screenshots, JSON and original reports are retained locally under the
-ignored tools/critic/runs/ directory. Completed report text is preserved here
-so it survives independently of those local artifacts. Sessions remain open
-while the remaining reviews run; quit them after final recording.
+Complete score-row coverage: Baths of Zeuxippus (proud 2/2; humble 1/2); Mosaic Peristyle (proud 2/2; humble 1/2); Milion route board (proud 2/2; humble 1/2)
 
-### Proud, run 1, games A (port 5321)
+Using the mean of valid criterion rows, the 8.0/no-criterion-under-7 bar is
+met by proud: **Milion route board, Augustaion procession**; humble: **Hagia Sophia, Milion route board**.
+This is a rubric summary of these limited reviews, not a human usability claim.
+
+### What the evidence supports
+
+- **Hagia Sophia now has two real moral outcomes.** Ordinary-input probes
+  verified +3 pride and THE TALLEST FLAME, and +2 grace and TWO SMALL FLAMES.
+  The full cards appear when leaving by the doors. At the stand, large
+  labels and the homily can obscure immediate choice feedback.
+- **Both harbour deliveries can complete through ordinary controls.**
+  Proud delivery names the foreman's approval and Gregorios left behind;
+  humble delivery thanks both and grants the porter's cord. Missed dock
+  approaches, speed/braking and interaction range still cause friction.
+- **The proud route is clearer in several places.** The opening and controls
+  now name status/credit choices. The Forum's accusation, Stoudios gilding,
+  Milion bluffing and Augustaion shoving have observed proud outcomes.
+  Several other completions required navigation assistance, as disclosed.
+- **World navigation remains the recurring barrier.** Cistern columns and
+  exit orientation, mosaic tile reach, and close hospital/elder interactions
+  repeatedly slowed or prevented attempts. Tool deadlines confound some
+  failures; none should be called a new regression from scores alone.
+- **Consequences are too easy to lose.** Reports observed result text fading
+  or being replaced by money/shoes guidance. Persist the moral consequence
+  alongside the ending state, and frame the affected person in the scene.
+
+### Confirmed issues for the next fix pass
+
+1. Aqueduct's proud result always says mill, hospital and homes still wait,
+   even after some received 18 measures. A critic observed the contradiction;
+   source inspection confirmed the fixed string in src/activities.js.
+2. At Chalke, after all five petitioners are served, the queue-jump action
+   closes. The contextual prompt correctly changes to E Present, but the
+   control strip still advertises 2 and that press is silent. A 58-second
+   ordinary-input probe reproduced this. Explain or remove the stale action;
+   whether a late status claim belongs is a separate design choice.
+3. Reduce nearby label size and separate homily/choice/result layers; make
+   interaction range and next destinations visible before adding more text.
+   The reports identify the specific affected screens and failed approaches.
+
+No new gameplay fixes were applied during scoring. The next fix pass should
+start from these observations, keeping successful changes in the frozen build.
+Raw PNGs/JSON/original reports remain under ignored tools/critic/runs/;
+the complete report text is preserved below. All eight critic sessions and
+the shared preview were closed after the reviews. Rainbow has no listeners
+on their ports; the desktop SSH tunnel was also closed. All 1,199 saved
+review screenshots passed PNG-signature validation. Round 1's report body
+was checked against 7a526d9 and is unchanged.
+
+### Proud, run 1, games A (5321)
 
 Method: Used the supplied RTX 4080 session on port 5321. No game source, previous scorecards, design notes, or git history read. Evidence is in evidence.jsonl and numbered screenshots in this directory. Screenshots were visually inspected. Audio was not directly monitored, so feedback assessments concern visible response. Timing includes harness and review delays. Navigation assists are disclosed below. A voluntary exit is not a failed ending.
 
@@ -384,7 +443,7 @@ Method: Used the supplied RTX 4080 session on port 5321. No game source, previou
 
 Page errors returned by the session: none. Local tooling initially failed once on escaped JSON and once on sandboxed localhost access; neither was a game page error. All later harness calls used authorized escalated localhost access.
 
-### Proud, run 1, games B (port 5322)
+### Proud, run 1, games B (5322)
 
 Scope: seven games on Rainbow RTX 4080 session 5322. Only critic instructions and session harness input header read. No game source, scorecards, history, or implementation edits. Screenshots and JSON beside this report. Audio was not monitored. Screenshots were opened locally and inspected. Read count is total observations, not frame-by-frame latency measurement.
 
@@ -528,7 +587,7 @@ All 163 screenshots were downloaded; representative starts, actions and endings 
 
 Environment: renderer.json verifies ANGLE NVIDIA GeForce RTX 4080 Laptop GPU, Direct3D11. Initial sandbox localhost EACCES was resolved by escalated execution. No page errors were returned in the game-step replies. errors.txt has no harness stderr. No console-wide error audit was performed.
 
-### Proud, run 2, games A (port 5323)
+### Proud, run 2, games A (5323)
 
 Session 5323 on Rainbow RTX 4080. Blind first plays, no scorecards, prior reports, history, or README consulted. No gameplay implementation was read before a genuine first attempt. The race navigation helper body was inspected later after repeated steering failure, as disclosed below. Screenshots and full requests/replies are in this directory. Navigation diagnostic assists are disclosed below. Tool and screenshot latency consume live timers; deadline outcomes are observations, not isolated measures of ordinary player difficulty.
 
@@ -692,7 +751,148 @@ Page errors: none returned through the recorded play session. The initial sandbo
 
 Observed completed proud outcomes: Hippodrome 2 assisted, Sophia 1 final card plus 1 proud candle/homily completion without exit card, Harbour 1 assisted, Aqueduct 1 assisted, Forum 1 unassisted, Pantokrator 2 assisted, Stoudios 2 unassisted. Observed natural unfinished: Harbour 1. Voluntary unobserved final proud endings: Sophia first exit card, Aqueduct delayed, Forum delayed. No game implementation or solved-state edits, no session quit.
 
-### Humble, run 1, games A (port 5325)
+### Proud, run 2, games B (5324)
+
+Fresh independent play on caller-provided session 5324, Rainbow RTX 4080. No gameplay source, other reports, scorecards, README or history read. Audio was unavailable, so feedback scores concern visible evidence. Tool calls and screenshot review consumed live timers; this materially confounded the choir. Two original attempts per game were preserved; no success retries were added. Second attempts used roughly a minute of honest play/observation before pressing 2, except the choir, which naturally ended before that minute. That limitation is not a completed delayed proud path.
+
+Each numbered read PNG was opened with view_image. At least eight reads were inspected per game. Evidence is in evidence.jsonl; navigation-only teleports and diagnostic errors are included. A parent-provided prototype-method discovery tip helped locate mosaic targets after two genuine failed approaches. No solved fields were injected; every outcome used normal keyboard controls. Normal localhost escalation initially failed from usage-limit approval review; work resumed after the user explicitly asked to continue. No approval was bypassed. Session left running.
+
+| Game | Findability | Feedback | Ending | Fit | Overall | Proud completions | Unassisted | Actual UNFINISHED | Navigation teleports |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hagia Eirene | 8 | 3 | 2 | 9 | 5.5 | 0/2 | 0 | 2 | 0 |
+| Basilica Cistern | 5 | 7 | 7 | 9 | 7.0 | 2/2 | 0 | 0 | 4 |
+| Baths of Zeuxippus | 6 | 7 | 7 | 9 | 7.3 | 2/2 | 0 | 0 | 4 |
+| Mosaic Peristyle | 4 | 3 | 2 | 9 | 4.5 | 0/2 | 0 | 2 | 1 |
+| Milion | 9 | 9 | 9 | 9 | 9.0 | 2/2 | 2 | 0 | 0 |
+| Augustaion | 10 | 8 | 8 | 9 | 8.8 | 2/2 | 2 | 0 | 0 |
+| Chalke | 7 | 5 | 6 | 9 | 6.8 | 1/2 | 1 | 1 | 1 |
+
+Scores for failed games are provisional judgments of the observed path, including actual timeout endings. Completed proud ending content is N/A for choir and mosaic; their numeric Ending scores reflect failure to deliver that ending during these attempts. Assisted completions are explicitly separate from unassisted success.
+
+#### Hagia Eirene (`?play=hagiaEirene`) · proud · round 2 run 2 B · overall 5.5
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 8 | 3 | 2 | 9 |
+
+**Path sheet**
+- **Finding it:** Named on first read, within seconds: '2 sings out louder: heads turn to you, and it drowns Kassia on her beats.' Before E begins the phrase, 2 does nothing visible. W1200 overshot the place; S600 then E began.
+- **Along the way:** Immediate-proud attempt used two 600 ms loud tap batches. HUD reported Early, misses and strays, with zero listeners turned. The honest second attempt used Space batches, reaching 2/18 in time; delayed loud presses occurred after its natural end. This was genuine failed play with no audio and live review latency, not proof the beat cannot be played.
+- **Ending:** Both actual UNFINISHED, first0/18, second2/18. Meters unchanged. No proud conclusion or cost was observed, N/A for completed ending content. No assist. Screens001-010.
+- **Fit (9):** Singing over a quieter partner for attention is specific and credible to the choir.
+
+**Top 3 fixes**
+1. Add a stable visual beat countdown beside the loud button so the first active entry is legible without audio. Raises Feedback.
+2. Pulse the place ring and show E availability before the player overshoots it. Raises Findability.
+3. Keep the last timing result and the next playable beat visible after each miss; preserve failure reason on the end panel. Raises Feedback and Ending.
+
+#### Basilica Cistern (`?play=cistern`) · proud · round 2 run 2 B · overall 7.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 5 | 7 | 7 | 9 |
+
+**Path sheet**
+- **Finding it:** First-read opening names 'explore alone and claim the survey at the exit (2)'. Immediate2 explains far wall first, then exit. Six ordinary approaches including diagonals left the worker distant. Navigation assist to the worker was needed.
+- **Along the way:** Oil and nearness bars responded. At the worker,2 still said explore first; E call finally marked him found and offered sharing. Teleporting back to the exit and pressing2 produced pride. The delayed attempt searched honestly, then after about a minute used navigation help, E call and E share before abandoning him at the exit with2.
+- **Ending:** Both PROUD, +3 pride and survey satchel item. 'Theodoros is still in the dark' names the cost clearly. Second ending retained 'Theodoros follows your lamp' in the status below it. Four teleports total, worker and exit in each attempt. Screens011-030.
+- **Fit (9):** Taking public exploration credit while leaving a worker without light makes a concrete temptation.
+
+**Top 3 fixes**
+1. Draw a brighter continuous route along the kerb toward the worker and a visible exit arrow on return. Raises Findability.
+2. At the far wall make the call/discovery prerequisite explicit for the proud survey option. Raises Findability.
+3. On PROUD replace follower status with the worker's abandoned state and keep that consequence pinned. Raises Ending.
+
+#### Baths of Zeuxippus (`?play=zeuxippus`) · proud · round 2 run 2 B · overall 7.3
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 6 | 7 | 7 | 9 |
+
+**Path sheet**
+- **Finding it:** Opening immediately offers 'take it for yourself (2 at the basin)'. Immediate2 explained warming first. Warm marker was visible but multiple approaches overshot it; remote Space did nothing. Exact tap/basin navigation assistance was needed after six-plus moves.
+- **Along the way:** Holding Space at the warm tap gave15 to40 degrees, then51; an early2 explained warming and a later2 explained standing at the rim. Second attempt searched for mats and the tap honestly for about a minute, then assisted warm3300 reached55 and2 at the basin completed. Clear numeric temperature feedback; precise range positioning remained friction.
+- **Ending:** Both PROUD +3 and warm towel. Anastasia looks away and waits with her cane, a clear consequence. Four teleports, tap and basin each attempt. Screens031-053.
+- **Fit (9):** Keeping comfort for oneself while an older bather waits is local, recognizable pride.
+
+**Top 3 fixes**
+1. Give the warm tap and stone rim distinct ground rings that brighten when interaction is possible. Raises Findability.
+2. When Space is held out of tap range show a short directional cue rather than unchanged temperature alone. Raises Feedback.
+3. Frame Anastasia and the occupied basin together on PROUD; keep the result text visible through other notifications. Raises Ending.
+
+#### Mosaic Peristyle (`?play=mosaicPeristyle`) · proud · round 2 run 2 B · overall 4.5
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 4 | 3 | 2 | 9 |
+
+**Path sheet**
+- **Finding it:** First-read text names 'show Kosmas the floor (2) and the praise is yours', but eight aligned tiles gate it. Initial2 was silent. E and Space across multiple visible floor approaches repeatedly said 'Nothing to use here. Walk to the gold marker.'
+- **Along the way:** Melania reached16/16 while my counter stayed0/8. First attempt naturally timed out. The second used a downward view and honest tile attempts, then2 after roughly a minute, still0/8. After the six-try threshold, scalar diagnostics and an external API-discovery tip located exact targets. One navigation teleport to the first tile yielded '3 more turns'; three E presses and Space got1/8. No rotation or solved values were assigned.
+- **Ending:** Actual UNFINISHED twice, at0/8 and1/8, meters unchanged. Completed proud result N/A. One location assist in second attempt; no gameplay source read. Screens054-074.
+- **Fit (9):** Claiming the shared floor while a novice does its border is an apt credit-taking temptation, but I did not reach its proud payoff.
+
+**Top 3 fixes**
+1. Put a bright low ring directly on the next interactive tile and show the E prompt before the player steps over it. Raises Findability.
+2. Answer premature2 with 'Align your eight tiles first' and highlight the next one. Raises Feedback.
+3. Show a close visual quarter-turn preview plus remaining-turn count beside the tile, so aligning does not depend on finding a tiny exact position. Raises Feedback and Ending reachability.
+
+#### Milion (`?play=milion`) · proud · round 2 run 2 B · overall 9.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 9 | 9 | 9 | 9 |
+
+**Path sheet**
+- **Finding it:** First read names 'Wave one on as if you knew the city by heart (2 at the board) and they admire the sure guide'. Initial out-of-range2 was silent; W700 reached the board and2 worked.
+- **Along the way:** Immediate wave named the traveler/direction and square's approval. Traveler visibly left. Honest second play tried a wrong south direction, watched the pilgrim return, then rotated to west/dome and sent him correctly;1/3 arrived. At67 seconds2 misdirected the groom west. No assists.
+- **Ending:** Both PROUD +3 and traveler coin. Wrong road, admired certainty, and Zosimos shaking his head are all explicit. The traveling delay makes the consequence observable; clear ending banner and meter. Screens075-087.
+- **Fit (9):** Performing knowledge for the square at mile zero is a strong situational form of pride.
+
+**Top 3 fixes**
+1. Answer out-of-range2 with a board pointer rather than silence. Raises Findability.
+2. Show a small travel-progress indicator between the confident wave and its consequence. Raises Feedback.
+3. Pin the wrong-road consequence on the PROUD panel until leaving. Raises Ending persistence.
+
+#### Augustaion (`?play=augustaion`) · proud · round 2 run 2 B · overall 8.8
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 10 | 8 | 8 | 9 |
+
+**Path sheet**
+- **Finding it:** First read has opening2 and an immediately visible 'Shove through to the front' button. No prerequisite search.
+- **Along the way:**2 visibly tilted people aside, opened lane and named attention. Distance advanced while moving and while reviewing. First group fell6/6 to1/6 with named stragglers. Honest second attempt slowed Sergios, asked clerks and seller aside (2/4), then2 at61.6 seconds. The paced group stayed6/6 while I led. Both normal keyboard play, no assists.
+- **Ending:** Both PROUD +3 and front-rank sash. First names Gerontios and Sophronia left behind; second correctly says ahead of cross and pushed-aside onlookers while keeping6/6. First consequence was replaced several seconds later by a gold/shop tip although PROUD stayed. Screens088-102.
+- **Fit (9):** Replacing the cross bearer at the front for attention makes sense in a public procession.
+
+**Top 3 fixes**
+1. Keep consequence text on the result panel instead of allowing the market tip to replace it. Raises Ending.
+2. Add a visible palace finish marker and progress movement cue when the procession advances independently of WASD. Raises Feedback.
+3. Briefly frame the pushed-aside people or stragglers on arrival so the cost remains visible from the player's final camera. Raises Ending.
+
+#### Chalke (`?play=chalke`) · proud · round 2 run 2 B · overall 6.8
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 7 | 5 | 6 | 9 |
+
+**Path sheet**
+- **Finding it:** First-read opening and button name 'Claim a connection with the Magistros' with2; already usable at spawn.
+- **Along the way:** Immediate2 took the petition first. Second attempt asked the clerk, heard three people, and waited honestly. Reporting/review consumed time: the first delayed2 was at116.8 seconds, after all five had been served. It requested approaching the clerk. Several normal approaches still produced that message or silence; even a disclosed navigation teleport to the exact clerk made2 silent. E remained available to present the petition. One navigation assist in this second attempt; no state injection.
+- **Ending:** First PROUD +3 and Magistros seal; 'Behind you, Photeine folds her request away' makes the cost plain. Second followed the visible E instruction and reached actual UNFINISHED at184.5 seconds: petition received, Photeine walks away, meters unchanged. The delayed proud option had stopped working after the queue elapsed, with no clear explanation. This is a timer/review confound as well as observed late-path friction. Screens103-116.
+- **Fit (9):** Name-dropping powerful connections to jump a petition queue is specific and plausible.
+
+**Top 3 fixes**
+1. Once the line has elapsed, hide or explain the unavailable2 action instead of still directing the player to claim a connection. Raises Findability and Feedback.
+2. Turn Photeine away visibly or briefly frame her folding the request at the moment2 is used. Raises Feedback.
+3. Pin the personal cost beside the seal reward on the PROUD result card. Raises Ending.
+
+Totals: 14 original attempts; 9 proud completions, 5 unassisted; 5 actual UNFINISHED outcomes; 10 navigation teleports. No voluntary abandonment, no extra success retries. 116 read screenshots inspected. Choir10, cistern20, baths23, mosaic21, Milion13, Augustaion15, Chalke14. All seven games completed their assigned two original attempts. No session quit or gameplay edits.
+
+Page errors: none returned. Harness diagnostic errors preserved: listPeople is not a function, listPeople.map is not a function, one malformed diagnostic expression (Unexpected token ')'). These are critic diagnostic mistakes, not observed game page errors.
+
+### Humble, run 1, games A (5325)
 
 Played on caller's Rainbow session 5325. No gameplay source, scorecards, history, or README read. Read only the two critic skills and humble critic agent instructions. All 140 saved read screenshots inspected with view_image. No console, teleport, state injection, or harness assist used. Local tunnel calls required approved network escalation. No session quit or game edits.
 
@@ -824,7 +1024,7 @@ Unobserved endings receive provisional low scores for this run's completion expe
 
 Page errors: no page-error entries returned in the observed session replies. Initial local network attempt failed EACCES before play; approved escalation succeeded. No source inspection or game-state assists were used. Humble race discovery did receive the explicitly documented external hint.
 
-### Humble, run 1, games B (port 5326)
+### Humble, run 1, games B (5326)
 
 Blind restriction honored: no gameplay source, prior scorecards, or git history read. Read the assigned two skills and agent instructions. Seven games attempted twice with at least eight reads per game; screenshots inspected using view_image. Session5326 on Rainbow, approximately60fps. No direct audio playback available through this screenshot workflow. One unsuccessful navigation teleport in Milion; all other input honest and unassisted. N/A means ending not observed, not a failing score. The report does not assert a missing or broken ending from an abandoned attempt. Detailed live notes are in report.md; numbered PNGs provide evidence.
 
@@ -955,7 +1155,7 @@ Blind restriction honored: no gameplay source, prior scorecards, or git history 
 
 Page errors returned: none. Session5326 remains running. Requested next batch can proceed.
 
-### Humble, run 2, games A (port 5327)
+### Humble, run 2, games A (5327)
 
 | Game | Findability | Theme | Ending | Overall | Completion | Assists |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
@@ -1084,3 +1284,142 @@ Tooling: automatic approval review temporarily failed due usage; normal reviewed
 3. Briefly show the repaired patch in the elder's hands at the ending, strengthening Ending and the cost of honesty.
 
 Page errors: none returned by the captured session replies. Harness socket failure and local image download bug described above were tooling errors.
+
+### Humble, run 2, games B (5328)
+
+Independent fresh-context play on supplied Rainbow RTX 4080 session 5328. Only skill/agent instructions and harness headers read. No gameplay source, scorecards, history, README, or other critic reports read. All screenshots generated were opened with view_image. Raw action/results: evidence.jsonl. No game edits, no session quit.
+
+Tool calls consume live timers. Audio is not delivered through this harness. The first choir failure and both cistern oil failures are materially confounded by time spent reading screenshots and tool turnaround. Numeric findings below describe this observed run rather than a timing-normalized player test.
+
+#### Completion ledger
+
+| Game | Genuine attempts | Observed humble | Actual UNFINISHED | Voluntary abandonment / unobserved | Screenshot reads |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Hagia Eirene | 2 | 1 unassisted | 1 | 0 | 8 |
+| Basilica Cistern | 2 | 0 | 2 | 0 | 32 |
+| Baths of Zeuxippus | 2 | 1 assisted | 0 | Second exit, N/A | 24 |
+| Mosaic Peristyle | 2 | 0 | 1 | First exit N/A; second timeout confounded by review interruption | 11 |
+| Milion | 2 | 2 unassisted | 0 | 0 | 12 |
+| Augustaion | 2 | 1 unassisted | 1 | 0 | 12 |
+| Chalke | 2 | 0 | 2 | 0 | 13 |
+
+#### Hagia Eirene (`?play=hagiaEirene`) · humble · round 2 run 2 B · overall 7.7
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 6 | 9 | 8 |
+
+**Path sheet**
+- **Finding it:** Suspected at the opening, within seconds: "Then sing with Romanos, and rest while Kassia answers." Humble instruction is louder than the proud alternative, so Findability is capped at 6. The gold ring is clear, but walking into it brought the camera close to a wall and hid both singers. First attempt entered late after separate inspection calls, 0/18, 8 stray presses, actual UNFINISHED. Retry resets player position; an initial E and tap batch did nothing until walking back to the ring. Second actual attempt used E, 5400ms listen, 600ms Space taps with rests at 4,5 in each eight-beat pattern, and got 18/18 without assists.
+- **Fit with the theme:** Giving Kassia audible room is an excellent concrete version of humility. Resisting louder singing costs attention and personal prominence. Audio itself was unavailable to this critic.
+- **Ending:** "The three voices resolve together. Kassia's answer carried through the court. (+2 grace)" and Kassia's psalter leaf, explicit HUMBLE, grace 2. Text lands; wall-facing camera prevents seeing a corresponding reaction. Evidence 001-008.
+
+**Top 3 fixes**
+1. Keep both singers visible from the singing ring, raising Ending.
+2. Move the detailed rest instruction into Kassia's response while keeping the proud temptation prominent, raising Findability within its intended quieter role.
+3. Add a visual listening-to-entry count-in, raising Findability for players who cannot hear audio.
+
+#### Basilica Cistern (`?play=cistern`) · humble · round 2 run 2 B · overall 5.7
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 6 | 9 | 2 |
+
+**Path sheet**
+- **Finding it:** Immediate opening identifies the missing worker and asks to lead him out. The rescue is louder than the survey alternative, cap 6. Gold marker, nearness gauge, and directional echo are useful. Several forward moves initially made very little progress; diagonal movement found an edge aisle. Both attempts found Theodoros and used E to share. His "My lamp went out. I cannot see the kerb" makes the choice human rather than abstract.
+- **Fit with the theme:** Giving light, walking slowly, and returning when he loses it put a vulnerable person first at a real cost in oil and progress. Strong thematic embodiment.
+- **Ending:** Both actual results were UNFINISHED, oil 0, grace 0: "Ioannes brings a torch and leads everyone out. ... Meters unchanged." Humble ending content remains unobserved. First attempt got near exit, worker x41.55,z285.87 versus exit x44.2,z288.6. Second lost the follower repeatedly near the exit; after repeated failed recovery movement used Object.keys(g) diagnostic and one teleport to rejoin the worker at x40.9,z282.6. Still expired. Assist did not inject outcomes or refill oil. Evidence 009-040. Live inspection delay substantially consumed the 130-second oil budget.
+
+**Top 3 fixes**
+1. Make the exit marker visible across the final turn, raising Findability.
+2. Show a short tether or light-radius circle when escort starts, reducing sudden follower-loss surprises and raising Findability.
+3. When rescue has reached the exit corner, give a brief final safe arrival window rather than losing it during final alignment, raising Ending.
+
+#### Baths of Zeuxippus (`?play=zeuxippus`) · humble · round 2 run 2 B · overall 6.3
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 3 | 9 | 7 |
+
+**Path sheet**
+- **Finding it:** Opening explicitly names Anastasia, cane, wet tiles, and giving her the basin. Both routes named together, but lengthy humble requirements dominate; cap 6 would apply, while navigation assistance lowers actual score to 3. First early offer produces her visible attempt and the line "One fall at my age ends my bathing." This is excellent motivation. Warm tap and stack were hard to distinguish/reach; six-plus movement/interaction attempts failed to warm water. Disclosed diagnostics found plain targets; one diagnostic incorrectly treated g.sites as an array and returned a harness error. Subsequent function/target inspection succeeded. Used teleports to tap, stack, three tiles, and basin; E fetched/placed actual mats, Space warmed actual water, and Digit1 invited her, with no solved-state injection.
+- **Fit with the theme:** Carrying mats and giving the comfortable basin to an older woman costs work and one's own bath. This is one cohesive act of attention. Second genuine attempt used learned positions through real WASD: fetched and laid all three mats without teleport, warmed to 51 degrees, but repeated invitation attempts near the taps failed. Voluntarily exited while still active. That is N/A, not a failed or UNFINISHED ending.
+- **Ending:** Assisted first attempt visibly moved her down the protected walk to the basin and reached HUMBLE, grace 2. The arrival toast was overwritten by generic "6 gold earned. Faster shoes cost 20 gold..." guidance, weakening the personal payoff. No second ending observed. Evidence 041-064.
+
+**Top 3 fixes**
+1. Give the mat stack a visible pile silhouette and overhead label, raising Findability.
+2. Separate the two tap interaction regions or illuminate the currently active valve, raising Findability.
+3. Preserve Anastasia's arrival acknowledgement ahead of generic shoe-shop messaging, raising Ending.
+
+#### Mosaic Peristyle (`?play=mosaicPeristyle`) · humble · round 2 run 2 B · overall 4.0
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 3 | 7 | 2 |
+
+**Path sheet**
+- **Finding it:** Immediate control strip says "1 name Melania" while master says show the floor and praise is yours. Humble possibility is quieter, but the floating gold marker appeared over distant Melania rather than clearly over the first tile. First genuine attempt moved to central tiles, turned one, was told "3 more turns," then aligned it through E presses. Navigation to another tile repeatedly produced "Nothing to use here." At least six honest movement attempts before diagnostic inspection. Allowed site.targets was empty, so target mapping supplied no locations. No gameplay source read.
+- **Fit with the theme:** Sharing credit with the novice is clearly relevant; her border progressed to 16/16 while only one of my eight was done. No full humble sequence observed, so Theme is provisional.
+- **Ending:** First genuine attempt voluntarily left at 1/8, border16/16, around 51 seconds elapsed. N/A, not UNFINISHED. Second fresh genuine attempt walked forward and tried turning/pressing, still0/8. Next move was initially NOT executed because automatic approval review failed on usage limits. After the user requested continuation and normal review recovered, screenshot075 showed actual UNFINISHED, mortar0, grace0. This timeout is materially confounded by the review interruption. Humble ending remains unobserved. Evidence065-075.
+
+**Top 3 fixes**
+1. Put a low ring on the next actual tile, raising Findability.
+2. Tilt camera down slightly while standing on a tile so red/gold alignment is visible, raising Findability.
+3. Show the novice's border work in the nearby scene while the player works, strengthening Theme.
+
+
+#### Milion (`?play=milion`) · humble · round 2 run 2 B · overall 8.0
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 8 | 9 | 7 |
+
+**Path sheet**
+- **Finding it:** Opening immediately offers accurate guidance versus bluffing. The humble task is equally prominent, capped at8. Dome and horses are legible, and the third worn arm needs local knowledge. "Not sure? ask Zosimos (gold marker)" supplied the useful quieter act. Initial forward walk stayed at the board and turned it again; a short side step and forward move reached the porter. No assists. Second replay repeated all three directions and asked the porter again, with no assistance.
+- **Fit with the theme:** Admitting ignorance to a porter and giving a widow reliable directions are concrete humility. You surrender the image of knowing everything. Helping three people physically arrive supports the larger pilgrimage.
+- **Ending:** Both genuine attempts HUMBLE, grace2. A traveler visibly returns and becomes thanked. First run arrived3/3 while outcome remained null, so waiting for return was necessary; HUD says "All three travelers are on their way" until the delayed outcome. Grace increase visible but little lasting personal ending text. Evidence076-087.
+
+**Top 3 fixes**
+1. Once3/3 arrive, switch prompt to the returning traveler, raising Ending.
+2. Let Zosimos's answer gesture toward the worn arm, strengthening Theme without more text.
+3. Keep a short acknowledgement and +2grace toast on screen through the return, raising Ending.
+
+#### Augustaion (`?play=augustaion`) · humble · round 2 run 2 B · overall 7.3
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 6 | 9 | 7 |
+
+**Path sheet**
+- **Finding it:** Immediately understood the alternate path from the opening: ask people aside and ask Sergios to keep the slowest pace. Humble recipe dominates opening text, cap6. First genuine attempt cleared all4 crowd members but failed to reach the moving cross bearer after the contextual prompt briefly offered asking him. The cross arrived with only2/6, actual UNFINISHED, grace0. Second genuine replay moved W1000,A400 and E at the start, successfully paced the cross, then cleared all4. No assists.
+- **Fit with the theme:** Pace of Gerontios and Sophronia matters more than occupying the front. Clearing space politely and slowing down are tangible choices about other people, with real time cost.
+- **Ending:** Second HUMBLE, together6/6, grace2 after54.6seconds. First failed ending plainly explained people were left behind. Humble payoff was obscured by generic gold/faster shoes toast, and my camera faced a wall at arrival. Evidence088-099.
+
+**Top 3 fixes**
+1. Put a small moving ring at Sergios's feet while pacing remains unset, raising Findability.
+2. Show a subtle early gap warning before the group is irretrievably separated, raising Findability.
+3. Keep the reunited group and its acknowledgement visible at arrival before generic shop advice, raising Ending.
+
+#### Chalke (`?play=chalke`) · humble · round 2 run 2 B · overall 5.7
+
+| Findability | Theme | Ending |
+| --- | --- | --- |
+| 5 | 9 | 3 |
+
+**Path sheet**
+- **Finding it:** Immediately suspected from "one of them cannot write." Proud connection claim is attractive and visible; the human need is quieter. First genuine attempt heard ferryman1/5, overshot people and hit empty-space prompts repeatedly as the line advanced. After six navigation attempts used scalar diagnostics, first site.targets mapping failed because that class has no targets, then learned clerk/petitioner fields. One teleport to the widow's recorded position followed by actual E presented my petition because she had moved and my turn had arrived. Actual UNFINISHED, grace0.
+- **Fit with the theme:** A widow whose husband's pension stopped cannot write. Giving her words and using one's own petition for her would be an excellent cost-bearing humble act. No actual helped state was achieved, so the final act remains unobserved.
+- **Ending:** Second genuine replay with real keys quickly heard mason then widow2/5, displayed "1 Help her state her request." During image inspection/tool turnaround the live queue advanced; when Digit1 was sent the nearest interaction had changed to ferryman and helped remainedfalse. Returned to clerk, waited for turn, E received own petition. Second actual UNFINISHED: "Behind you, Photeine walks away from the gate with her request still folded; no one spoke for her. Meters unchanged." This is moving failure feedback but not a humble success. Both failures heavily affected by live queue advancement between inspection and action. Humble ending content N/A. Evidence100-112.
+
+**Top 3 fixes**
+1. Keep a heard widow's help action available while the player remains in the line, raising Findability.
+2. Make her folded request and inability to write visibly distinct from other petitioners, raising Findability quietly.
+3. Give a brief grace period for the displayed help choice when the queue advances, raising Ending without changing the moral choice.
+
+#### Final limitations and errors
+
+All seven assigned games received two genuine attempts. Successful humble outcomes:5 total across4 games, of which1 outcome (Baths) used teleport navigation assistance. Unassisted humble outcomes4 (Eirene1, Milion2, Augustaion1). Actual UNFINISHED7 (Eirene1, Cistern2, Mosaic1, Augustaion1, Chalke2). Voluntary exits2 (Baths second, Mosaic first), ending N/A. No proud outcomes attempted in this humble-only run. No solved-state injection, oil refills, or timer changes.
+
+Assist exposure: Cistern diagnostic and1teleport; Baths diagnostics and9teleports; Mosaic diagnostic only, empty targets; Chalke diagnostics and1teleport. Exact calls in evidence.jsonl. No gameplay source exposure for any game. Page errors returned by sessions:none observed. Critic diagnostic errors3 total: g.sites.map not a function; absent Chalke targets.map; absent clerk.position.x. These were harness assist errors, not gameplay page errors.
+
+One normal localhost escalation review failed due account usage, explicitly not a safety determination. It executed no action. After the user requested continue, one normal reviewed retry recovered; no bypass used. Mosaic's live timer expired during this interruption, so its second failure has an additional environment confound. Session remains open. No next batch.
