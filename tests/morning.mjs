@@ -18,13 +18,19 @@ export async function testMorning(browser,newPage,check){
  await page.keyboard.down('w');
  // Advance ordinary movement/collision with fixed steps: software-rendered CI
  // must not turn a five-second walk into a wall-clock timeout.
- const reached=await page.evaluate(()=>{const g=window.__game;for(let i=0;i<400;i++)g.player.update(1/60);return g.player.pos.x>81&&g.player.pos.x<84;});
+ await page.evaluate(()=>{const g=window.__game;g.tickWalk(400);});
  await page.keyboard.up('w');
- check('hagia sophia: W walks the complete approach and stops at the doorway wall',reached);
- await page.keyboard.press('e');
- check('morning: E at the church steps enters Hagia Sophia, and the arrival is recorded on entry',await page.evaluate(()=>window.__game.state()==='sophia'&&window.__game.sophia.inside&&window.__game.morning.run.arrived==='on-time'));
- await page.evaluate(()=>window.__game.exitSophia());
+ check('hagia sophia: walking through the exterior doorway enters and records arrival without E',await page.evaluate(()=>window.__game.state()==='sophia'&&window.__game.sophia.inside&&window.__game.morning.run.arrived==='on-time'));
+ check('hagia sophia: the entry spawn stays inside without immediately exiting',await page.evaluate(()=>{const g=window.__game;g.tickWalk(60);return g.state()==='sophia'&&g.player.pos.z<25.2;}));
+ await page.evaluate(()=>{const g=window.__game;g.camera.rotation.set(0,Math.PI,0);});
+ await page.keyboard.down('w');await page.evaluate(()=>window.__game.tickWalk(90));await page.keyboard.up('w');
+ check('hagia sophia: walking back through the interior doors exits without E',await page.evaluate(()=>!window.__game.sophia.inside&&window.__game.player.level===window.__game.level));
  check('morning: church arrival recalls a quiet delivery without requiring battles',await page.evaluate(()=>window.__game.state()==='ending'&&window.__game.morning.run.arrived==='on-time'&&document.getElementById('ending-text').textContent.includes('quietly')));
+ check('hagia sophia: returning outside does not re-enter, and walking beside the door stays outside',await page.evaluate(()=>{
+  const g=window.__game,e=g.level.hagiaEntrance;g.setState('explore');g.tickWalk(30);
+  if(g.sophia.inside||g.player.pos.x>=e.wallX-1)return false;
+  g.teleport(e.wallX-1.5,e.z+3);g.camera.rotation.set(0,-Math.PI/2,0);g.player.keys.KeyW=true;g.tickWalk(60);g.player.clearKeys();return g.state()==='explore'&&!g.sophia.inside;
+ }));
  await page.evaluate(()=>localStorage.removeItem('pride-humility:homily'));
  const titles=[];
  for(let i=0;i<2;i++){

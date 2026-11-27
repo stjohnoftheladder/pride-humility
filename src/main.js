@@ -235,7 +235,7 @@ async function boot() {
   }});
   const churchCanvas=document.createElement('canvas');churchCanvas.width=512;churchCanvas.height=96;
   const churchInk=churchCanvas.getContext('2d');churchInk.fillStyle='#20180fe6';churchInk.fillRect(0,0,512,96);
-  churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA',256,38);churchInk.fillText('ENTER THROUGH THE DOORS · E',256,74);
+  churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA',256,38);churchInk.fillText('WALK THROUGH THE DOORS',256,74);
   const churchSign = new THREE.Mesh(new THREE.PlaneGeometry(4.5,0.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(churchCanvas)}));
   churchSign.name='hagia-sophia-door-sign';churchSign.rotation.y=-Math.PI/2;
   churchSign.position.set(level.hagiaEntrance?level.hagiaEntrance.wallX-3:CHURCH_STEPS.x,3.9,CHURCH_STEPS.z);churchSign.visible=!MONASTERY;level.group.add(churchSign);
@@ -243,28 +243,28 @@ async function boot() {
   // pilgrim, where Chrysostom preaches the next homily on every visit. The
   // first visit of a morning is the arrival; its card waits until you leave.
   const sophia = new HagiaSophia({ audio });
-  let sophiaFrom = null, sophiaArrival = false, sophiaHeard = false, sophiaHeardAll = false, sophiaViaLink = false;
+  let sophiaArrival = false, sophiaHeard = false, sophiaHeardAll = false, sophiaViaLink = false;
   const nearChurch = () => Math.hypot(player.pos.x - CHURCH_STEPS.x, player.pos.z - CHURCH_STEPS.z) < 3;
   async function enterSophia({ homilyId = null } = {}) {
     if (state !== 'explore') return;
     // A direct link (?sophia) visits the church; it is not the morning's arrival.
     sophiaArrival = !!morning.run && !morning.run.arrived && !sophiaViaLink;
     if (sophiaArrival) morning.attend();
-    sophiaFrom = { x: player.pos.x, z: player.pos.z, yaw: camera.rotation.y };
     sophiaHeard = false; sophiaHeardAll = false;
     state = 'sophia';
     player.clearKeys(); hud.hidePrompt(); hud.showSiteCard(false); hud.setRoom('Hagia Sophia');
     audio.stopAmbient();
     // Say what the church is for, in place of whatever the road last said.
-    hud.message('St. John Chrysostom is preaching from the ambo. At the candle stand just to your left (gold marker), the tall candle is for sale: set it in front where the whole church can see your gift (2). Leave by the doors behind you with E.', 8000);
+    hud.message('St. John Chrysostom is preaching from the ambo. At the candle stand just to your left (gold marker), the tall candle is for sale: set it in front where the whole church can see your gift (2). Walk through the doors behind you to return to the city.', 8000);
     return sophia.enter({ camera, player, homilyId });
   }
   function exitSophia() {
     sophia.leave({ camera, player });
     player.clearKeys();
-    player.pos.set(sophiaFrom.x, 0, sophiaFrom.z); player.vel.set(0, 0, 0);
-    camera.position.set(sophiaFrom.x, camera.position.y, sophiaFrom.z);
-    camera.rotation.set(0, sophiaFrom.yaw + Math.PI, 0);   // back out the doors, facing the city
+    const outside = level.hagiaEntrance ?? CHURCH_STEPS;
+    player.pos.set(outside.x - 0.7, 0, outside.z); player.vel.set(0, 0, 0);
+    camera.position.set(player.pos.x, camera.position.y, player.pos.z);
+    camera.rotation.set(0, Math.PI / 2, 0);   // back out the doors, facing the city
     state = 'explore';
     hud.setRoom(roomLabel());
     audio.startAmbient();
@@ -1074,7 +1074,13 @@ async function boot() {
     errandHud.style.display = objective ? 'block' : 'none';
     if (state === 'explore') market.update(dt, time, player.pos);
     if (state === 'explore' || state === 'paused') {
-      if (state === 'explore') player.update(dt);
+      if (state === 'explore') {
+        const beforeX = player.pos.x, beforeZ = player.pos.z;
+        player.update(dt);
+        const door = level.hagiaEntrance;
+        // Cross the central doorway, rather than entering from mere proximity.
+        if (!MONASTERY && door && (beforeX < door.wallX - 1 || Math.abs(beforeZ - door.z) >= 1.1) && player.pos.x >= door.wallX - 1 && Math.abs(player.pos.z - door.z) < 1.1) enterSophia();
+      }
       // world mood shifts with the heart (daylight base, cooling into dusk-red)
       const hemi = level.group.children.find((c) => c.isHemisphereLight);
       if (hemi) {
@@ -1090,7 +1096,7 @@ async function boot() {
       // Figures wait for a deliberate interaction; proximity only teaches E.
       let promptText = null;
       if (nearPassage()) promptText = MONASTERY ? 'Return to Constantinople · E' : 'Enter the old monastery TEST AREA · E';
-      else if(nearChurch())promptText='Enter Hagia Sophia · E';
+      else if(nearChurch())promptText='Walk through the doors to enter Hagia Sophia · E also enters';
       else if (armed.tempter && near('K', 2.6)) promptText = 'Face the Tempter — press E';
       else if (armed.brother && near('B', 2.6)) promptText = 'Face the Wounded Brother — press E';
       else if (armed.pride && near('P', 2.6)) promptText = 'Face the Demon of Pride — press E';
@@ -1126,8 +1132,10 @@ async function boot() {
     }
 
     if (state === 'sophia') {
+      const beforeZ = player.pos.z;
       player.update(dt);
-      if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Leave Hagia Sophia · E' : 'Leave Hagia Sophia · E (leaving now ends the homily)');
+      if (sophia.crossedDoor(beforeZ, player.pos)) { exitSophia(); return; }
+      if (sophia.nearDoor(player.pos)) hud.showPrompt(sophiaHeardAll ? 'Walk through the doors to return to the city · E also exits' : 'Walk through the doors to leave (ends the homily) · E also exits');
       else if (sophia.nearCandles(player.pos)) hud.showPrompt(sophia.candleChoice ? 'Light another small candle · E' : '[2] Buy the tall candle and set it in front · E / 1 light a thin one beside the widow’s');
       else hud.hidePrompt();
       sophia.markers({ ended: sophiaHeardAll });
@@ -1240,6 +1248,7 @@ async function boot() {
       delights,
       enterSophia,
       exitSophia,
+      tickWalk: (frames) => { for (let i=0;i<frames;i++) update(1/60,time+=1/60); },
       forceEnding: (d) => { const e = ENDINGS[d]; state = 'ending'; hud.showEnding(e.title, e.text(branch), e.verse); },
       triggers: () => ({ K: spawns.K[0], B: spawns.B[0], P: spawns.P[0], A: spawns.A[0], E: spawns.E[0], L: spawns.L[0] }),
       finish: (o) => finishEncounter(o),

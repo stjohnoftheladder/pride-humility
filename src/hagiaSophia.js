@@ -389,6 +389,7 @@ export class HagiaSophia {
     return hit;
   }
 
+  crossedDoor(beforeZ, pos) { return beforeZ < DOOR.z && pos.z >= DOOR.z && Math.abs(pos.x - DOOR.x) < 1.2; }
   nearDoor(pos) { return Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < 3.2; }
   nearCandles(pos) { return Math.hypot(pos.x - CANDLE_STAND.x, pos.z - CANDLE_STAND.z) < 2.2; }
 
