@@ -15,7 +15,13 @@ export async function testMorning(browser,newPage,check){
   return g.level.hagiaSophia.getObjectByName('hagia-sophia-west-entrance')&&g.level.landmarks().find(l=>l.id==='hagiaSophia').x===e.x;
  }));
  await page.evaluate(()=>{const g=window.__game;const target=g.market.npcs.find(n=>n.id==='vendor-5-1');g.market.errandAction(target,'deliverQuietly',g.branch);g.teleport(52.5,g.level.hagiaEntrance.z);g.camera.rotation.set(0,-Math.PI/2,0);});
- await page.keyboard.down('w');await page.waitForFunction(()=>window.__game.player.pos.x>81,{},{timeout:15000});await page.keyboard.up('w');await page.keyboard.press('e');
+ await page.keyboard.down('w');
+ // Advance ordinary movement/collision with fixed steps: software-rendered CI
+ // must not turn a five-second walk into a wall-clock timeout.
+ const reached=await page.evaluate(()=>{const g=window.__game;for(let i=0;i<400;i++)g.player.update(1/60);return g.player.pos.x>81&&g.player.pos.x<84;});
+ await page.keyboard.up('w');
+ check('hagia sophia: W walks the complete approach and stops at the doorway wall',reached);
+ await page.keyboard.press('e');
  check('morning: E at the church steps enters Hagia Sophia, and the arrival is recorded on entry',await page.evaluate(()=>window.__game.state()==='sophia'&&window.__game.sophia.inside&&window.__game.morning.run.arrived==='on-time'));
  await page.evaluate(()=>window.__game.exitSophia());
  check('morning: church arrival recalls a quiet delivery without requiring battles',await page.evaluate(()=>window.__game.state()==='ending'&&window.__game.morning.run.arrived==='on-time'&&document.getElementById('ending-text').textContent.includes('quietly')));
