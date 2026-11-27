@@ -1,4 +1,5 @@
 import { pictogram } from './pictograms.js';
+import { repairedKeepsake } from './repentance.js';
 
 export class InventoryPanel {
   constructor(parent, close) {
@@ -12,7 +13,8 @@ export class InventoryPanel {
     this.el.setAttribute('aria-labelledby', 'inventory-title');
     parent.appendChild(this.el);
   }
-  show(inventory, npc) {
+  show(inventory, npc, branch=null) {
+    this.branch=branch;
     this.previousFocus = document.activeElement;
     this.el.replaceChildren();
     const heading = document.createElement('h2');
@@ -41,7 +43,7 @@ export class InventoryPanel {
       const icon = document.createElement('span'); icon.className = 'inventory-icon'; icon.appendChild(pictogram(item.id));
       const label = document.createElement('strong'); label.textContent = item.name;
       const count = document.createElement('span'); count.className = 'inventory-count'; count.textContent = `×${item.quantity}`;
-      const description = document.createElement('small'); description.textContent = item.description;
+      const description = document.createElement('small'); description.textContent = this.branch?repairedKeepsake(this.branch,item):item.description;
       row.append(icon, label, count, description); list.appendChild(row);
     }
     if (!entries.length) { const empty = document.createElement('li'); empty.className = 'inventory-empty'; empty.append(pictogram('basket'), document.createTextNode('Nothing carried.')); list.appendChild(empty); }

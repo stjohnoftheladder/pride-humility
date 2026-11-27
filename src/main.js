@@ -22,6 +22,7 @@ import { grantKeepsake } from './inventory.js';
 import { pictogram, citizenPortrait } from './pictograms.js';
 import { Fellowship } from './multiplayer/fellowship.js';
 import { CityDelights } from './cityDelights.js';
+import { canReturn } from './repentance.js';
 
 // ----- content (drafted; refined in the content pass) --------------------------
 const ELDER_LINES = [
@@ -129,6 +130,8 @@ async function boot() {
   market.bindInventories(branch);
   const delights=MONASTERY?null:new CityDelights({level,player,branch,hud,audio});
   // Small, feature-owned entry signs make the new activities discoverable.
+  const activitySigns=[];
+  function activityLabel(stop){return canReturn(branch,stop.id)?({mosaicPeristyle:'Return to the mosaic court',harbour:'Return to the quay',forumConstantine:'Return to the Forum'})[stop.id]:stop.label;}
   for (const stop of ACTIVITY_STOPS) {
     const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 96;
     const ink = signCanvas.getContext('2d'); ink.fillStyle = '#20180f'; ink.fillRect(0, 0, 512, 96);
@@ -138,6 +141,8 @@ async function boot() {
     const texture = new THREE.CanvasTexture(signCanvas);
     const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
     marker.name = `activity-${stop.id}`; marker.position.set(stop.x, 2.6, stop.z); marker.scale.set(3.4, 0.64, 1);
+    let shown=stop.label;
+    activitySigns.push(()=>{const label=activityLabel(stop);if(label===shown)return;shown=label;ink.fillStyle='#20180f';ink.fillRect(0,0,512,96);ink.strokeStyle='#f3d276';ink.lineWidth=5;ink.strokeRect(3,3,506,90);ink.fillStyle='#f3d276';ink.font='22px monospace';ink.fillText(label.toUpperCase(),256,38);ink.font='17px monospace';ink.fillText('APPROACH · E',256,72);texture.needsUpdate=true;});
     level.featureGroups[stop.id]?.add(marker);
   }
   level.setLadderRevealed(!!branch.encountersDone.pride);
@@ -197,7 +202,7 @@ async function boot() {
     if (state === 'market') marketScreen.style.display = 'none';
     state = 'inventory';
     player.clearKeys(); player.unlock(); hud.hidePrompt();
-    inventoryPanel.show(player.inventory, npc);
+    inventoryPanel.show(player.inventory, npc, branch);
   }
   let marketChoices = [];
   const marketScreen = document.createElement('div');
@@ -290,24 +295,16 @@ async function boot() {
   }
   async function startActivity(stop) {
     if (state !== 'explore' || FEATURES[stop.id] === false) return;
-    if (stop.id === 'harbour') { startCart(); return; }
+    if (stop.id === 'harbour'&&!canReturn(branch,stop.id)) { startCart(); return; }
     state = 'activityLoading';
     hud.showExplore();
     player.clearKeys(); hud.hidePrompt();
     try {
       // Each stop names its module; a module's default export coordinates
       // every stop that loads it, and `room` names the place being played.
-      const module = await stop.load();
+      const module = canReturn(branch,stop.id)?await import('./activities/repentance.js'):await stop.load();
       const Coordinator = module.default;
-      activities = coordinators.get(Coordinator) ?? new Coordinator({
-        level, player, hud, branch, audio, parent: document.getElementById('hud'),
-        leave: async ({ walkingAway = false } = {}) => {
-          state = 'explore'; hud.setRoom(roomLabel());
-          if (!walkingAway) { player.clearKeys(); await player.lock(); }
-        },
-        onResult: () => { hud.setMeters(branch.pride, branch.grace); hud.revealMeters(); morning.reward(`activity:${activities.active.id}`, 6); },
-      });
-      coordinators.set(Coordinator, activities);
+      activities = coordinatorFor(Coordinator);
       state = 'activity';
       activities.start(stop);
       faceActivity(stop);
@@ -318,6 +315,18 @@ async function boot() {
       hud.message('This activity could not load. Press E to try again.', 3500);
       console.error(error);
     }
+  }
+  function coordinatorFor(Coordinator){
+    if(coordinators.has(Coordinator))return coordinators.get(Coordinator);
+    const coordinator=new Coordinator({
+        level, player, hud, branch, audio, harbourCart, parent: document.getElementById('hud'),
+        leave: async ({ walkingAway = false } = {}) => {
+          state = 'explore'; hud.setRoom(roomLabel());
+          if (!walkingAway) { player.clearKeys(); await player.lock(); }
+        },
+        onResult: () => { hud.setMeters(branch.pride, branch.grace); hud.revealMeters(); morning.reward(`activity:${activities.active.id}`, 6); },
+      });
+    coordinators.set(Coordinator,coordinator);return coordinator;
   }
   // Turn the pilgrim toward the court on entry: the sign stands at the road edge,
   // and a direct link (?play=) lands there facing up the road, away from the work.
@@ -1039,6 +1048,7 @@ async function boot() {
   }
 
   function update(dt, time) {
+    for(const refresh of activitySigns)refresh();
     delights?.update(dt,state);
     fellowship.update(dt, time, state);
     morning.update(dt,state==='battle'&&!['fight','enemy'].includes(battle.phase)?'reading':state);
@@ -1085,7 +1095,7 @@ async function boot() {
       else if (near('E', 2.6)) promptText = 'Speak with the Elder — press E';
       else if (near('A', 2.6)) promptText = 'Confess at the altar — press E';
       else if (raceOpen() && race.canBoard(player.pos)) promptText = 'The Greens need a driver: press E to take the reins';
-      else if (nearbyActivity(player.pos, FEATURES)) promptText = `${nearbyActivity(player.pos, FEATURES).label} — press E`;
+      else if (nearbyActivity(player.pos, FEATURES)) promptText = `${activityLabel(nearbyActivity(player.pos, FEATURES))} — press E`;
       else if(delights?.near())promptText=delights.near().prompt;
       else if (market.nearest(player.pos)) promptText = `Speak with ${market.nearest(player.pos).name} — press E`;
       else if (branch.encountersDone.pride && isInRoom(LEVEL_CFG.rooms.ladder)) promptText = 'Follow the gold path to THE LADDER';
@@ -1184,6 +1194,11 @@ async function boot() {
   frame();
 
   // ----- debug / test hook --------------------------------------------------------------
+  if(!MONASTERY&&ACTIVITY_STOPS.some(stop=>canReturn(branch,stop.id))){
+    const {default:Repentance}=await import('./activities/repentance.js');
+    const coordinator=coordinatorFor(Repentance);
+    for(const stop of ACTIVITY_STOPS)if(FEATURES[stop.id]!==false&&canReturn(branch,stop.id))coordinator.prepare(stop);
+  }
   if (debugMode) {
     window.__game = {
       state: () => state,

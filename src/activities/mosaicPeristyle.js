@@ -74,6 +74,10 @@ export default class MosaicPeristyle extends SiteActivity {
     return { rotation: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4), shown: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4),
       border: 0, loose: -1, press: 0, repaired: false, last: -1 };
   }
+  finish(outcome,text){
+    if(outcome==='proud'&&!this.branch.flags['activity:mosaicPeristyle'])this.branch.flags['repair-seed:mosaicPeristyle']={tileRepaired:this.game.repaired};
+    super.finish(outcome,text);
+  }
   intro() { return 'Kosmas: “Set the eight tiles around the medallion. Melania sets the border.” Match each gold quarter to the red line on the bed. Once your eight are set, show Kosmas the floor (2) and the praise is yours.'; }
   timeoutText() { return `The mortar sets with ${this.aligned()} of ${PIECES.length} of your tiles meeting the red line. Try again.`; }
   get focus() { return CENTER; }

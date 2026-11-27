@@ -1,6 +1,7 @@
 import { SITES, HARBOURS } from './config.js';
 import { HAGIA_NOTE } from './city.js';
 import { pictogram } from './pictograms.js';
+import { repairNotes, repairFinished, REPAIR_SUMMARIES } from './repentance.js';
 export const CHURCH_STEPS = { x: 52.5, z: 310.5 };
 const SERVICE = 720, CLOSE = 900;
 // What the arrival card remembers of each landmark, in road order: [humble, proud].
@@ -52,6 +53,7 @@ export class Morning {
     const card=(icon,text)=>{const el=document.createElement('div'),label=document.createElement('span');label.textContent=text;el.append(pictogram(icon),label);this.journalJourney.appendChild(el);};
     if(errand){const target=this.market.npcs.find(n=>n.id===errand.to);card(`parcel:${errand.id}`,`Carry ${errand.parcel} to ${target?.name??'its recipient'}.`);}
     card('church',this.run?.arrived?'You have reached Hagia Sophia. The church remains open.':'Reach Hagia Sophia before the service bell.');
+    for(const note of repairNotes(this.branch))card('books',note);
   }
   /** `quiet` when the first-steps card has just said what the morning asks. */
   begin({quiet=false}={}){
@@ -82,6 +84,7 @@ export class Morning {
     const delivery=this.branch.flags['errand:bread'],facts=[delivery==='quiet'?'The bread reached the stable hands quietly.':delivery==='praise'?'The bread arrived, and you asked for your generosity to be announced.':'The bread you promised to deliver is still with you.'];
     if(this.branch.flags.helpedCharioteer)facts.push('You stopped for the injured charioteer.');
     for(const [id,[humble,proud]] of Object.entries(ARRIVAL_FACTS)){const o=this.branch.flags[`activity:${id}`];if(o==='humble')facts.push(humble);else if(o==='proud')facts.push(proud);}
+    for(const id of Object.keys(REPAIR_SUMMARIES))if(repairFinished(this.branch,id))facts.push(`Later: ${REPAIR_SUMMARIES[id]}`);
     facts.push(`You brought ${r.gold} gold${r.boots?' and your swift shoes':''}.`);
     // The morning's meters close the card: who you were on the way here.
     const {grace,pride}=this.branch;

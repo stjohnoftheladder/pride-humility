@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FEATURES } from './config.js';
 import { makePerson } from './activities/siteKit.js';
+import { repairFinished } from './repentance.js';
 
 const MEMORIES = [
   {id:'forumConstantine',name:'Menas',x:58,z:105,color:0x537887,line:'You stopped to hear me. I have work again. If you need a hand with anything, ask.'},
@@ -89,7 +90,12 @@ export class CityDelights {
   interact(){
     const near=this.near();if(!near)return false;
     if(near.kind==='choir')return false;
-    if(near.kind==='memory'){near.person.wave=3;this.hud.message(`${near.person.name}: “${near.person.line}”`,6500);}
+    if(near.kind==='memory'){
+      near.person.wave=3;
+      const repaired=repairFinished(this.branch,near.person.siteId);
+      const line=repaired?(near.person.siteId==='forumConstantine'?'You came back and told them the truth. I have work again.':'You came back for the rest of the load. That walk was easier together.'):near.person.line;
+      this.hud.message(`${near.person.name}: “${line}”`,6500);
+    }
     else if(near.kind==='cat'){this.petUntil=this.time+5;this.catGuide=0;this.catMode='greeting';this.hud.message('The cat leans toward your hand and purrs. After a while, it glances toward the mosaic court.',4500);this.audio._t(82,0.8,'sine',0.025);}
     else {this.birdSeen=true;this.hud.message('Between the larger patterns: a little blue bird, one bright stone for its eye. Someone took care over this small corner.',6500);}
     return true;
@@ -103,7 +109,7 @@ export class CityDelights {
     this.rehearsal.visible=FEATURES.hagiaEirene!==false&&!this.level.npcs.some(n=>n.id==='activity-cantor');
     this.churchDoor.visible=FEATURES.hagiaEirene!==false;
     for(const m of this.memories){
-      m.figure.visible=FEATURES[m.siteId]!==false&&this.branch.flags[`activity:${m.siteId}`]==='humble';
+      m.figure.visible=FEATURES[m.siteId]!==false&&(this.branch.flags[`activity:${m.siteId}`]==='humble'||repairFinished(this.branch,m.siteId));
       const close=Math.hypot(p.x-m.x,p.z-m.z)<6;
       if(m.figure.visible&&close){if(!m.greeted){m.wave=3;m.greeted=true;}m.figure.rotation.y=Math.atan2(p.x-m.x,p.z-m.z);}
       if(!close)m.greeted=false;

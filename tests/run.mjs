@@ -19,6 +19,7 @@ import { testInventory } from './inventory.mjs';
 import { testPathFeedback } from './pathFeedback.mjs';
 import { testAftermath } from './aftermath.mjs';
 import { testCityDelights } from './cityDelights.mjs';
+import { testRepentance } from './repentance.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -973,6 +974,7 @@ try {
   await testPalace(browser, newPage, check);
   await testAftermath(browser, newPage, check);
   await testCityDelights(browser, newPage, check);
+  await testRepentance(browser, newPage, check);
 
   const crowd = await newPage(browser);
   const citizens = await crowd.page.evaluate(() => {
