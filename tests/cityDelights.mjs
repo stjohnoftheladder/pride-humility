@@ -14,20 +14,9 @@ export async function testCityDelights(browser,newPage,check){
   check('delights: shared water turns the wheel; pausing stops the street animations',await page.evaluate(()=>{
     const g=window.__game,d=g.delights;g.branch.flags['activity:aqueduct']='humble';d.update(1,'explore');const moving=d.wheel.rotation.z;d.update(1,'pause');return d.water.visible&&moving!==0&&d.wheel.rotation.z===moving;
   }));
-  check('delights: cat approaches, accepts a greeting, and waits when you stop following',await page.evaluate(()=>{
-    const g=window.__game,d=g.delights;d.cat.position.set(58,0,260);g.teleport(58,257);d.update(0.5,'explore');const approached=d.cat.position.z<260;
-    g.teleport(d.cat.position.x,d.cat.position.z+1);g.key('KeyE');const greeted=d.catMode==='greeting';
-    d.update(6,'explore');const pos=d.cat.position.clone();g.teleport(pos.x,pos.z-6);d.update(0.5,'explore');return approached&&greeted&&d.catMode==='waiting'&&d.cat.position.distanceTo(pos)<0.01;
-  }));
-  check('delights: cat reaches the mosaic corner and returns home through real city collisions',await page.evaluate(()=>{
-    const g=window.__game,d=g.delights;d.cat.position.set(58,0,260);d.catGuide=0;d.petUntil=0;
-    for(let i=0;i<2400;i++){g.teleport(d.cat.position.x,d.cat.position.z+1);d.update(1/60,'explore');if(d.catGuide===null)break;}
-    const arrived=d.cat.position.distanceTo({x:68,y:0,z:269})<0.5;
-    g.teleport(50,240);for(let i=0;i<2400;i++)d.update(1/60,'explore');
-    return arrived&&d.cat.position.distanceTo({x:58,y:0,z:260})<0.5;
-  }));
-  check('delights: looking closely discovers the mosaic without paying a reward',await page.evaluate(()=>{
-    const g=window.__game,d=g.delights;g.teleport(69,269);d.cat.position.set(58,0,260);const grace=g.branch.grace,pride=g.branch.pride;g.key('KeyE');return d.birdSeen&&grace===g.branch.grace&&pride===g.branch.pride;
+  check('delights: the cat and bird mosaic are removed',await page.evaluate(()=>{const g=window.__game;return !g.level.group.getObjectByName('courtyard-cat')&&!g.level.group.getObjectByName('hidden-mosaic-bird');}));
+  check('market: handwritten codices replace generic goods and the stall is clear of the church court',await page.evaluate(()=>{
+    const g=window.__game,n=g.market.npcs.find(n=>n.trade?.goods==='books');return n.id==='vendor-9-1'&&n.z<297&&n.trade.name==='Manuscript seller'&&g.market.manuscripts.getObjectByName('open-parchment-codex');
   }));
   check('delights: doorway rehearsal fades with distance and reuses its audio voices',await page.evaluate(async()=>{
     const g=window.__game,d=g.delights;d.audio.resume();await d.audio.ctx.resume();g.teleport(87,320);d.update(0,'explore');const choir=d.audio._doorwayChoir;
@@ -35,7 +24,7 @@ export async function testCityDelights(browser,newPage,check){
     await new Promise(r=>setTimeout(r,500));const near=choir.gain.gain.value;g.teleport(50,200);d.update(0,'explore');await new Promise(r=>setTimeout(r,500));return stable&&near>0&&choir.gain.gain.value<near;
   }));
   check('delights: disabled landmarks hide their discoveries and remembered greetings',await page.evaluate(()=>{
-    const g=window.__game,d=g.delights;for(const id of ['mosaicPeristyle','aqueduct','forumConstantine'])g.setFeature(id,false);d.update(0,'explore');const hidden=!d.bird.visible&&!d.water.visible&&!d.memories[0].figure.visible;for(const id of ['mosaicPeristyle','aqueduct','forumConstantine'])g.setFeature(id,true);return hidden;
+    const g=window.__game,d=g.delights;for(const id of ['mosaicPeristyle','aqueduct','forumConstantine'])g.setFeature(id,false);d.update(0,'explore');const hidden=!d.water.visible&&!d.memories[0].figure.visible;for(const id of ['mosaicPeristyle','aqueduct','forumConstantine'])g.setFeature(id,true);return hidden;
   }));
   await page.evaluate(()=>{const g=window.__game;g.teleport(90,318);g.key('KeyE');});
   await page.waitForFunction(()=>window.__game.state()==='activity');

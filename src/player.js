@@ -77,8 +77,6 @@ export class Player {
     let nx = this.pos.x + this.vel.x * dt;
     let nz = this.pos.z + this.vel.z * dt;
     let ny = this.pos.y + this.vel.y * dt;
-    if (ny < 0) { ny = 0; this.vel.y = 0; this.onGround = true; }
-    else this.onGround = false;
 
     const out = { x: nx, z: nz };
     for (let i = 0; i < 3; i++) {
@@ -86,6 +84,8 @@ export class Player {
     }
     if (Math.abs(out.x - nx) > 1e-4) this.vel.x *= 0.4;
     if (Math.abs(out.z - nz) > 1e-4) this.vel.z *= 0.4;
+    const ground=this.level.groundHeight?.(out.x,out.z)??0;
+    if(ny<=ground||(this.onGround&&this.vel.y<=0)){ny=ground;this.vel.y=0;this.onGround=true;}else this.onGround=false;
     this.pos.set(out.x, ny, out.z);
     camera.position.set(out.x, ny + VIEW_H, out.z);
   }

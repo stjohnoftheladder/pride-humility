@@ -143,7 +143,7 @@ async function boot() {
     marker.name = `activity-${stop.id}`; marker.position.set(stop.x, 2.6, stop.z); marker.scale.set(3.4, 0.64, 1);
     let shown=stop.label;
     activitySigns.push(()=>{const label=activityLabel(stop);if(label===shown)return;shown=label;ink.fillStyle='#20180f';ink.fillRect(0,0,512,96);ink.strokeStyle='#f3d276';ink.lineWidth=5;ink.strokeRect(3,3,506,90);ink.fillStyle='#f3d276';ink.font='22px monospace';ink.fillText(label.toUpperCase(),256,38);ink.font='17px monospace';ink.fillText('APPROACH · E',256,72);texture.needsUpdate=true;});
-    level.featureGroups[stop.id]?.add(marker);
+    const owner=level.featureGroups[stop.id];if(owner){marker.position.y=2.6+level.groundHeight(stop.x,stop.z)-owner.position.y;owner.add(marker);}
   }
   level.setLadderRevealed(!!branch.encountersDone.pride);
   const battle = new BattleSystem();
@@ -238,7 +238,7 @@ async function boot() {
   churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA',256,38);churchInk.fillText('ENTER THROUGH THE DOORS · E',256,74);
   const churchSign = new THREE.Mesh(new THREE.PlaneGeometry(4.5,0.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(churchCanvas)}));
   churchSign.name='hagia-sophia-door-sign';churchSign.rotation.y=-Math.PI/2;
-  churchSign.position.set(level.hagiaEntrance?level.hagiaEntrance.wallX-3:CHURCH_STEPS.x,4.6,CHURCH_STEPS.z);churchSign.visible=!MONASTERY;level.group.add(churchSign);
+  churchSign.position.set(level.hagiaEntrance?level.hagiaEntrance.wallX-3:CHURCH_STEPS.x,3.9,CHURCH_STEPS.z);churchSign.visible=!MONASTERY;level.group.add(churchSign);
   // Hagia Sophia is a world of its own: its own scene, walked with the same
   // pilgrim, where Chrysostom preaches the next homily on every visit. The
   // first visit of a morning is the arrival; its card waits until you leave.
@@ -1083,6 +1083,7 @@ async function boot() {
         hemi.intensity = (MONASTERY ? 0.95 : 1.0) - prideT * 0.28;
       }
       if (level.gateLight) level.gateLight.intensity = 18 + (branch.grace / 100) * 20;
+      if(state==='explore')level.updateUnderground(player);
     }
 
     if (state === 'explore') {
@@ -1233,7 +1234,7 @@ async function boot() {
       camera,
       renderer,
       armed: () => ({ ...armed }),
-      teleport: (x, z) => { player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.camera.position.set(x, player.camera.position.y, z); },
+      teleport: (x, z) => { const y=player.level.groundHeight?.(x,z)??0;player.pos.set(x,y,z);player.vel.set(0,0,0);player.camera.position.set(x,y+1.62,z); },
       startEncounter: (id) => { armed[id] = true; startEncounter(id); },
       sophia,
       delights,

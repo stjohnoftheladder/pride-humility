@@ -9,7 +9,7 @@ export class Fellowship {
     Object.assign(this, { player, open, close, notify });
     this.status = 'offline'; this.visible = false; this.frame = null; this.generation = 0;
     this.loadDaily = () => import('@daily-co/daily-js');
-    this.avatars = new PilgrimAvatars(level.group);
+    this.avatars = new PilgrimAvatars(level.group,(x,z)=>level.groundHeight?.(x,z)??0);
     this.client = new MultiplayerClient(endpoint, message => this.receive(message), status => { this.status = status; this.render(); });
     this.el = make('section', '', 'screen fellowship-screen'); this.el.id = 'fellowship-screen'; this.el.hidden = true;
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-labelledby', 'fellowship-title');

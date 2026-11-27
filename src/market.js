@@ -22,7 +22,7 @@ export const TRADES = [
     ['Soup cook', 'soup', 'The cook serves workers first; your bowl must wait.', 'Help set out bowls while you wait', 'Insist that a pilgrim should be served first', 'The workers pull up a stool for you at their table.', 'Your bowl arrives early. You eat apart from the workers.'],
     ['Herbalist', 'herbs', 'You confidently name a herb. The herbalist gently corrects you.', 'Thank her and learn the difference', 'Argue so the customers do not see your mistake', 'She shows you the leaf’s edge and gives you time to look.', 'The customers move away while you defend your certainty.'],
     ['Icon painter', 'pigments', 'The painter asks who should be remembered in prayer.', 'Name someone you have found hard to forgive', 'List only people who praise you', 'The name you avoided is spoken gently over the unfinished panel.', 'Your friends’ names fill the list. One absence stays with you.'],
-    ['Bookseller', 'books', 'A worn book contains a note from someone who once struggled as you do.', 'Read the note without judging its writer', 'Dismiss the writer as weaker than yourself', 'The margin feels like a hand offered across the years.', 'You shut the book before the writer’s hope can reach you.'],
+    ['Manuscript seller', 'books', 'A hand-copied volume has a worn leather binding. In its parchment margin, a former reader wrote about a struggle like yours.', 'Read the note without judging its writer', 'Dismiss the writer as weaker than yourself', 'The handwritten margin feels like a hand offered across the years.', 'You close the manuscript before the writer’s hope can reach you.'],
   ].map(([name, goods, text, humble, proud, after, boast]) => ({ name, goods, text, humble, proud, after, boast })),
 ];
 
@@ -78,7 +78,7 @@ export class RoadMarket {
     const stalls = [];
     for (const [r, row] of rows.entries()) for (const side of [-1, 1]) {
       const x = side < 0 ? road.x * CELL + 1.25 : (road.x + road.w) * CELL - 1.25;
-      const z = row * CELL;
+      const z = r===9&&side===1?294:row*CELL;
       const trade = TRADES[stalls.length];
       const id = `vendor-${r}-${side}`;
       stalls.push({ x, z, side, trade });
@@ -116,10 +116,13 @@ export class RoadMarket {
     });
     const goods = addInstances(new THREE.SphereGeometry(0.18, 6, 4), new THREE.MeshLambertMaterial(), stalls.length * 6, (d, i) => {
       const s = stalls[Math.floor(i / 6)]; d.position.set(s.x + (i % 3 - 1) * 0.42, 1.04, s.z + (i % 2 ? 0.35 : -0.35));
+      if(s.trade.goods==='books'){d.scale.setScalar(0);return;}
       d.scale.set(...GOODS_SHAPES[Math.floor(i / 6)]);
     });
     const colors = [0xa65c43, 0x52746e, 0xc5a65d, 0x6d6488, 0x58769c, 0x948366];
     stalls.forEach((s, i) => { canopy.setColorAt(i, new THREE.Color().setHSL((i * 0.61803398875) % 1, 0.32, 0.42)); for (let k = 0; k < 6; k++) goods.setColorAt(i * 6 + k, new THREE.Color(colors[(i + 2) % colors.length])); });
+    const books=stalls.find(s=>s.trade.goods==='books');
+    if(books)this.buildManuscripts(books);
     this.bodies = addInstances(new THREE.CylinderGeometry(0.23, 0.34, 1.05, 6), new THREE.MeshLambertMaterial(), this.npcs.length, () => {});
     this.heads = addInstances(new THREE.SphereGeometry(0.19, 6, 5), new THREE.MeshLambertMaterial(), this.npcs.length, () => {});
     this.npcs.forEach((npc, i) => {
@@ -139,6 +142,27 @@ export class RoadMarket {
     this.update(0, 0, null);
   }
 
+  buildManuscripts(stall){
+    const display=this.manuscripts=new THREE.Group();display.name='hand-copied-manuscripts';display.position.set(stall.x,0,stall.z);this.group.add(display);
+    const parchment=new THREE.MeshLambertMaterial({color:0xd9caa3}),leather=new THREE.MeshLambertMaterial({color:0x6c4833});
+    const part=(w,h,d,x,y,z,mat=leather,parent=display)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;};
+    for(let i=0;i<5;i++){
+      const book=new THREE.Group();book.position.set(i<3?-0.35+i*0.48:0.4,i===4?1.17:0.99,i<3?-0.45:0.35);book.rotation.y=(i-2)*0.15;display.add(book);
+      part(0.4,0.1,0.53,0,0.05,0,parchment,book);
+      for(const y of [-0.02,0.12])part(0.45,0.035,0.58,0,y,0,leather,book);
+      part(0.035,0.14,0.58,-0.22,0.05,0,leather,book);
+      for(const z of [-0.16,0.16])part(0.46,0.012,0.035,0,0.145,z,leather,book);
+    }
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=192;const c=canvas.getContext('2d');c.fillStyle='#e4d4ad';c.fillRect(0,0,256,192);c.fillStyle='#302018';c.font='20px cursive';
+    for(let row=0;row<6;row++)c.fillText(row===0?'ΛΟΓΟΣ':'λογος · ζωη · φως',20+(row%2)*3,28+row*28);
+    const pageTexture=new THREE.CanvasTexture(canvas);pageTexture.colorSpace=THREE.SRGBColorSpace;
+    const pageMat=new THREE.MeshBasicMaterial({map:pageTexture,side:THREE.DoubleSide,toneMapped:false});
+    part(0.65,0.12,0.5,-0.5,0.97,0.35);
+    const open=new THREE.Group();open.name='open-parchment-codex';open.position.set(-0.5,1.1,0.35);open.rotation.z=0.45;display.add(open);
+    for(const side of [-1,1]){const page=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.45),pageMat);page.rotation.set(-Math.PI/2,0,side*0.16);page.position.set(side*0.16,0.06,0);open.add(page);}
+    const roll=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.5,8),parchment);roll.rotation.z=Math.PI/2;roll.position.set(-0.6,1.04,-0.03);display.add(roll);
+    part(0.1,0.1,0.1,-0.05,1.05,0.65,new THREE.MeshLambertMaterial({color:0x262322}));
+  }
   nearest(pos, radius = 2.5) {
     let best = null, distance = radius;
     for (const npc of this.npcs) {

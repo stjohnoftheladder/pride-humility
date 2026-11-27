@@ -11,6 +11,15 @@ export async function testLandmarksB(browser, newPage, check) {
   }
 
   // ----- Basilica Cistern ---------------------------------------------------------
+  check('cistern: the roof and descending stairs exist before the activity starts',await page.evaluate(()=>{const g=window.__game;return g.level.cisternRoof.visible&&g.level.featureGroups.cistern.getObjectByName('cistern-descending-stairs')&&g.level.featureGroups.cistern.position.y<0;}));
+  check('cistern: walking down and back up changes elevation below the street',await page.evaluate(()=>{
+    const g=window.__game;g.setState('explore');g.teleport(46.5,291);g.camera.rotation.set(0,Math.PI/2,0);g.player.keys.KeyW=true;
+    for(let i=0;i<100;i++)g.player.update(1/60);g.player.clearKeys();const down=g.player.pos.y< -3&&g.camera.position.y<0;
+    g.camera.rotation.set(0,-Math.PI/2,0);g.player.keys.KeyW=true;for(let i=0;i<110;i++)g.player.update(1/60);g.player.clearKeys();return down&&g.player.pos.y===0&&g.camera.position.y>1;
+  }));
+  check('cistern: visiting pilgrims stand on the same underground floor',await page.evaluate(()=>{
+    const avatars=window.__game.fellowship.avatars;avatars.update(new Map([['depth-check',{id:'depth-check',name:'Pilgrim',x:40.5,z:291,yaw:0}]]),1,0);const grounded=avatars.actors.get('depth-check').group.position.y< -3;avatars.update(new Map(),0,0);return grounded;
+  }));
   await enter('cistern');
   check('cistern: E at the road sign lights the lamp in the 3D cistern', await page.locator('#site-activity-hud').isVisible()
     && await page.evaluate(() => window.__game.level.group.visible && window.__game.scene.fog.far === 24));
@@ -58,7 +67,7 @@ export async function testLandmarksB(browser, newPage, check) {
   }, route);
   check('cistern: sharing the lamp and slowing down brings Theodoros out with grace', guided.shared && guided.outcome === 'humble' && guided.grace === 2 && guided.pride === 0 && guided.flag === 'humble', JSON.stringify(guided));
   check('cistern: racing ahead leaves him waiting in the dark', guided.waited, JSON.stringify(guided));
-  check('cistern: the lamp is passed onward to the next bearer', guided.bearer.x < 43, JSON.stringify(guided.bearer));
+  check('cistern: the next lamp bearer descends below street level',guided.bearer.x<45&&guided.bearer.y<0,JSON.stringify(guided.bearer));
   await page.keyboard.press('r');
   await page.evaluate(() => { const g = window.__game; g.teleport(8.5, 288); g.key('KeyE'); g.teleport(43.5, 291); g.siteActivity().update(1 / 60); });
   await page.keyboard.press('f');
@@ -71,7 +80,7 @@ export async function testLandmarksB(browser, newPage, check) {
   }));
   await page.keyboard.press('q');
   check('cistern: Q returns to the road and restores daylight', await page.evaluate(() => {
-    const g = window.__game; return g.state() === 'explore' && g.scene.fog.far === 280 && g.siteActivity() === null;
+    const g = window.__game; return g.state() === 'explore' && g.scene.fog.far === 280 && g.siteActivity() === null&&g.level.cisternRoof.visible&&g.player.pos.y===0;
   }));
 
   // ----- Baths of Zeuxippus -------------------------------------------------------

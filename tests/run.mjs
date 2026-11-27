@@ -989,7 +989,7 @@ try {
   const identities = await crowd.page.evaluate(() => {
     const m = window.__game.market, vendors = m.npcs.filter(n => n.role === 'vendor'), walkers = m.npcs.filter(n => n.role === 'walker');
     const unique = (list, key) => new Set(list.map(n => n[key])).size === list.length;
-    return { names: unique(m.npcs, 'name'), lines: unique(walkers, 'line'), trades: unique(vendors.map(n => n.trade), 'name'), scenes: unique(vendors.map(n => n.trade), 'text'), meshes: m.group.children.length, bodyInstances: m.bodies.count };
+    return { names: unique(m.npcs, 'name'), lines: unique(walkers, 'line'), trades: unique(vendors.map(n => n.trade), 'name'), scenes: unique(vendors.map(n => n.trade), 'text'), meshes: m.group.children.filter(c=>c.isInstancedMesh).length, bodyInstances: m.bodies.count };
   });
   check('market: no duplicate citizen identities, dialogue, vendor trades or scenes', identities.names && identities.lines && identities.trades && identities.scenes, JSON.stringify(identities));
   check('market: unique people still use six shared instanced meshes', identities.meshes === 6 && identities.bodyInstances === 140, JSON.stringify(identities));

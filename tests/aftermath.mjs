@@ -16,7 +16,7 @@ export async function testAftermath(browser,newPage,check){
   }));
   await enter('cistern');
   check('aftermath: exhausted lamp brings the foreman to the worker and both back out after Q',await page.evaluate(()=>{
-    const g=window.__game,a=g.activities();a.finish('unfinished');a.close();a.updateAftermath(7);const reached=a.site.foreman.x===a.site.worker.x;a.updateAftermath(9);return reached&&a.site.worker.x===43&&a.site.foreman.x===44.2&&a.site.light.intensity===0;
+    const g=window.__game,a=g.activities();a.finish('unfinished');a.close();a.updateAftermath(20);const reached=a.site.foreman.x===a.site.worker.x;a.updateAftermath(24);return reached&&a.site.worker.x===46&&a.site.foreman.x===46.5&&a.site.worker.figure.position.y===3.2&&a.site.light.intensity===0;
   }));
   await enter('zeuxippus');
   check('aftermath: basin drains when the baths close, and retry fills it again',await page.evaluate(()=>{

@@ -25,13 +25,6 @@ export const HAGIA = { x: ladder.x + 1, y: ladder.y + ladder.h, w: 5, h: 1 }; //
 // raised around it — but it belongs in the same list the approach card reads, so
 // its explanation lives with its band.
 export const HAGIA_NOTE = 'Hagia Sophia, the Great Church, was raised by Justinian in five years after the Nika riot burned the old church in 532. Its dome was the widest of its age, and for nearly a thousand years it was the largest church in the world. On entering it, Justinian is said to have declared, “Solomon, I have surpassed thee.” Inside, Saint John Chrysostom preaches from the ambo. He was archbishop here from 398 to 404, in the earlier church that stood on this site; the game brings him into this one on purpose. Like the whole city, which gathers buildings and people from across a thousand years, this is a timeless meeting, the way the Church keeps its saints present in every age.';
-export const HAGIA_MINARETS = [
-  { x: ladder.x + 1.5, z: HAGIA.y + 0.5 }, // west corner of the south band
-  { x: ladder.x + 5.5, z: HAGIA.y + 0.5 }, // east corner of the south band
-  { x: ladder.x + 5.5, z: ladder.y + 1.5 }, // east band, upper
-  { x: ladder.x + 6.5, z: ladder.y + 3.5 }, // east band, lower
-];
-
 // Wall cells that get a small dome roofline instead of a flat cornice
 // (mirrors the dome-topped blocks scattered along the street in the map).
 // Drawn for the older U-shaped layout: the cells just north of the spine

@@ -19,9 +19,7 @@ export default class CisternActivity extends SiteActivity {
   }
   build(group, site) {
     const { targets } = site, stone = this.level.mat.get('stone_wall');
-    // A low vault closes out the sky while the lamp is lit.
-    site.vault = new THREE.Mesh(new THREE.BoxGeometry(37, 0.3, 19), new THREE.MeshLambertMaterial({ color: 0x1b1612 }));
-    site.vault.position.set(24, 3.15, 288); site.vault.visible = false; group.add(site.vault);
+    site.vault=this.level.cisternRoof;
     // Column lanes along the dry rim: the walk weaves between them.
     const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.34, 3, 8), stone, LANES.length);
     const m = new THREE.Matrix4();
@@ -51,9 +49,9 @@ export default class CisternActivity extends SiteActivity {
   reset(g) {
     Object.assign(g, { oil: OIL, found: false, sharing: false, waiting: false, trail: [], echo: 0, last: Infinity, louder: false, passed: 0 });
     const s = this.site;
-    this.place(s.foreman,44.2,293.4);
+    this.place(s.foreman,46,293.4);
     for(const person of [s.worker,s.foreman,s.bearer])person.figure.rotation.set(0,0,0);
-    this.place(s.worker, HOME.x, HOME.z); this.place(s.bearer, 44.2, 288.6);
+    this.place(s.worker, HOME.x, HOME.z); this.place(s.bearer,46,288.6);
     s.lamp.visible = true; s.vault.visible = true;
     this.hud.message('A worker, Theodoros, has not come back from the far wall (gold marker). Lead him out with your lamp, or explore alone and claim the survey at the exit (2). Your lamp holds about two minutes of oil.', 7000);
     this.darken();
@@ -73,7 +71,16 @@ export default class CisternActivity extends SiteActivity {
     if (hemi && s.hemi !== undefined) hemi.intensity = s.hemi;
     if (sun && s.sun !== undefined) sun.intensity = s.sun;
     this.saved = null;
-    this.site.vault.visible = false; this.site.light.intensity = 0; this.site.ring.material.opacity = 0;
+    this.site.light.intensity = 0; this.site.ring.material.opacity = 0;
+  }
+  place(target,x,z){
+    super.place(target,x,z);const y=this.level.groundHeight(x,z)-this.site.group.parent.position.y;
+    target.figure.position.y=y;target.tag?.position.set(x,y+1.9,z);
+  }
+  close(options={}){
+    super.close(options);
+    if(!options.walkingAway){this.player.pos.set(46.5,0,291);this.player.vel.set(0,0,0);this.player.camera.position.set(46.5,1.62,291);this.player.camera.rotation.set(0,-Math.PI/2,0);}
+    this.level.updateUnderground(this.player);
   }
   get focus() { return HOME; }
   goal() {
@@ -112,8 +119,8 @@ export default class CisternActivity extends SiteActivity {
     this.darken();
     if(g.done){this.aftermath(dt);return;}
     const forward = new THREE.Vector3(0, 0, -0.5).applyEuler(new THREE.Euler(0, this.player.camera.rotation.y, 0));
-    if (g.done !== 'humble') s.lamp.position.set(p.x + forward.x, 1.1, p.z + forward.z);
-    s.light.position.copy(s.lamp.position).setY(1.6);
+    if (g.done !== 'humble') s.lamp.position.set(p.x + forward.x,1.1+this.level.groundHeight(p.x,p.z)-s.group.parent.position.y,p.z+forward.z);
+    s.light.position.copy(s.lamp.position);s.light.position.y+=0.5;
     s.light.intensity = g.oil > 0 ? 6 + 10 * Math.min(1, g.oil / 20) + Math.sin(g.time * 13) * 0.6 : 0;
     if (!g.done) {
       if (g.started) g.oil = Math.max(0, g.oil - dt * (g.sharing ? SHARED_BURN : 1));   // the lamp burns from your first step, not while you read
@@ -134,33 +141,35 @@ export default class CisternActivity extends SiteActivity {
     s.glow.material.opacity = g.done || g.sharing ? 0 : Math.max(0, 1 - near / 14) * (0.35 + 0.2 * Math.sin(g.time * 3));
     const pulse = g.found ? 1 : g.echo / 3;
     s.ring.scale.setScalar(0.6 + pulse * 4.5); s.ring.material.opacity = g.found ? 0 : (1 - pulse) * 0.9;
-    if (g.done === 'humble') {
-      // The lamp is passed on: Pelagia takes it and walks down into the dark.
-      g.passed = Math.min(1, g.passed + dt * 0.4);
-      const bx = 44.2 - g.passed * 3.5, bz = 288.6 + g.passed * 2.4;
-      this.place(s.bearer, bx, bz); s.lamp.position.set(bx - 0.3, 1.1, bz);
-    }
+    if(g.done)this.aftermath(dt);
+  }
+  along(points,progress){
+    if(progress>=1)return points.at(-1);if(progress<=0)return points[0];
+    const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.z-points[i].z));let left=lengths.reduce((a,b)=>a+b,0)*Math.min(1,Math.max(0,progress));
+    for(let i=0;i<lengths.length;i++){if(left<=lengths[i]&&lengths[i]>0){const f=left/lengths[i];return {x:points[i].x+(points[i+1].x-points[i].x)*f,z:points[i].z+(points[i+1].z-points[i].z)*f};}left-=lengths[i];}return points.at(-1);
   }
   aftermath(dt) {
-    const g=this.game,s=this.site;if((g.aftermath??0)>=16)return;
-    g.aftermath=Math.min(16,(g.aftermath??0)+dt);const t=g.aftermath;
+    const g=this.game,s=this.site;if((g.aftermath??0)>=44)return;
+    g.aftermath=Math.min(44,(g.aftermath??0)+dt);const t=g.aftermath;
     g.afterWorker??={x:s.worker.x,z:s.worker.z};
     if(g.done==='humble'){
-      const p=Math.min(1,t/5);this.place(s.bearer,44.2-8*p,288.6+2.4*p);
-      this.place(s.worker,g.afterWorker.x+(43-g.afterWorker.x)*p,g.afterWorker.z+(291.5-g.afterWorker.z)*p);
-      s.lamp.position.set(s.bearer.x-0.3,1.1,s.bearer.z);
+      const bearer=this.along([{x:46,z:288.6},{x:40.5,z:291},{x:40.5,z:295.5}],t/7);this.place(s.bearer,bearer.x,bearer.z);
+      const worker=this.along([g.afterWorker,{x:40.5,z:g.afterWorker.z},{x:40.5,z:291},{x:46.5,z:291.5}],t/7);this.place(s.worker,worker.x,worker.z);
+      s.lamp.position.set(s.bearer.x-0.3,1.1+s.bearer.figure.position.y,s.bearer.z);
       s.foreman.figure.rotation.x=t<3?Math.sin(t*4)*0.12:0;
     }else if(g.done==='unfinished'){
-      const p=Math.min(1,t/7),back=Math.min(1,Math.max(0,t-7)/8);
-      this.place(s.foreman,44.2+(g.afterWorker.x-44.2)*p+(44.2-g.afterWorker.x)*back,293.4+(g.afterWorker.z-293.4)*p+(291.5-g.afterWorker.z)*back);
-      this.place(s.worker,g.afterWorker.x+(43-g.afterWorker.x)*back,g.afterWorker.z+(291.5-g.afterWorker.z)*back);
-      s.lamp.position.set(s.foreman.x-0.3,1.1,s.foreman.z);
+      const rim=g.afterWorker.z<288?280.5:295.5;
+      const route=[{x:46,z:293.4},{x:40.5,z:291},{x:40.5,z:rim},{x:g.afterWorker.x,z:rim},g.afterWorker];
+      const back=[g.afterWorker,{x:g.afterWorker.x,z:rim},{x:40.5,z:rim},{x:40.5,z:291},{x:46.5,z:291.5}];
+      const foreman=t<=21?this.along(route,t/20):this.along(back,(t-21)/20);this.place(s.foreman,foreman.x,foreman.z);
+      const worker=this.along([...back.slice(0,-1),{x:46,z:291.5}],(t-22)/20);this.place(s.worker,worker.x,worker.z);
+      s.lamp.position.set(s.foreman.x-0.3,1.1+s.foreman.figure.position.y,s.foreman.z);
     }else{
       s.foreman.figure.rotation.x=t<4?Math.sin(t*5)*0.16:0;
       s.worker.figure.rotation.z=t<5?Math.sin(t*3)*0.1:0;
     }
     s.ring.material.opacity=0;s.glow.material.opacity=0;
-    s.light.position.copy(s.lamp.position).setY(1.6);
+    s.light.position.copy(s.lamp.position);s.light.position.y+=0.5;
     if(this.active)s.light.intensity=12;
   }
   /** Theodoros follows your footsteps, at his own pace, while he can see the lamp. */
@@ -199,6 +208,6 @@ export default class CisternActivity extends SiteActivity {
   }
   snapshot() {
     if (!this.active) return null; const g = this.game, w = this.site.worker;
-    return { id: this.active.id, outcome: g.done, found: g.found, sharing: g.sharing, waiting: g.waiting, oil: g.oil, worker: { x: w.x, z: w.z }, bearer: { x: this.site.bearer.x, z: this.site.bearer.z } };
+    return { id: this.active.id, outcome: g.done, found: g.found, sharing: g.sharing, waiting: g.waiting, oil: g.oil, worker: { x: w.x, z: w.z }, bearer: { x: this.site.bearer.x, z: this.site.bearer.z,y:this.site.bearer.figure.position.y+this.site.group.parent.position.y } };
   }
 }

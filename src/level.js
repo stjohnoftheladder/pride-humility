@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL, CELL, WALL_H, MAP_W, MAP_H, PALETTE, HARBOURS, SITES, FEATURES, MONASTERY, HAGIA_ENTRANCE } from './config.js';
-import { HOUSE, HAGIA, HAGIA_MINARETS, HAGIA_NOTE, DOME_CELLS, TOWER_CELLS, roofKind } from './city.js';
+import { HOUSE, HAGIA, HAGIA_NOTE, DOME_CELLS, TOWER_CELLS, roofKind } from './city.js';
 import { Materials } from './textures.js';
 import { AnimatedSprite } from './SpriteSystem.js';
 import { buildRoadSite } from './roadSites.js';
@@ -68,6 +68,25 @@ export class Level {
 
   centerOf(x, z) {
     return new THREE.Vector3((x + 0.5) * CELL, 0, (z + 0.5) * CELL);
+  }
+  groundHeight(x,z){
+    if(MONASTERY||FEATURES.cistern===false)return 0;
+    if(x>=6&&x<42&&z>=279&&z<=297)return -3.2;
+    if(x>=42&&x<45&&z>=288&&z<=294)return -3.2*(45-x)/3;
+    return 0;
+  }
+  updateUnderground(player){
+    const depth=Math.min(1,Math.max(0,-this.groundHeight(player.pos.x,player.pos.z)/3.2));
+    const hemi=this.group.children.find(c=>c.isHemisphereLight),sun=this.group.children.find(c=>c.isDirectionalLight),fog=this.scene.fog;
+    if(depth>0){
+      this.streetLight??={sun:sun?.intensity,hemi:hemi?.intensity,fog:fog?{color:fog.color.getHex(),near:fog.near,far:fog.far}:null};
+      if(hemi)hemi.intensity*=1-depth*0.65;if(sun)sun.intensity=this.streetLight.sun*(1-depth*0.96);
+      if(fog&&this.streetLight.fog){fog.color.setHex(this.streetLight.fog.color).lerp(new THREE.Color(0x141411),depth);fog.near=2;fog.far=280-(260*depth);}
+    }else if(this.streetLight){
+      if(sun)sun.intensity=this.streetLight.sun;if(hemi)hemi.intensity=this.streetLight.hemi;
+      if(fog&&this.streetLight.fog){fog.color.setHex(this.streetLight.fog.color);fog.near=this.streetLight.fog.near;fog.far=this.streetLight.fog.far;}
+      this.streetLight=null;
+    }
   }
 
   /** Register a blocking box. `feature` ties it to an entry in FEATURES, so
@@ -350,21 +369,6 @@ export class Level {
       g.add(semi);
     }
 
-    // minarets at the four corners of the complex
-    for (const m of HAGIA_MINARETS) {
-      const mx = m.x * CELL;
-      const mz = m.z * CELL;
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 14, 10), plaster);
-      shaft.position.set(mx, 7, mz);
-      const balcony = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.22, 10), gold);
-      balcony.position.set(mx, 11.6, mz);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.3, 10), this.mat.get('roof'));
-      cap.position.set(mx, 14.9, mz);
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), gold);
-      fin.position.set(mx, 15.85, mz);
-      g.add(shaft, balcony, cap, fin);
-    }
-
     if(!MONASTERY)this.addHagiaEntrance(g);
 
     const glow = new THREE.PointLight(PALETTE.gold, 26, 16, 2);
@@ -391,21 +395,34 @@ export class Level {
     portal.position.set(entry.wallX-0.03,0,entry.z);portal.rotation.y=-Math.PI/2;parent.add(portal);
     const marble=this.mat.get('plaster'),bronze=new THREE.MeshLambertMaterial({color:0x846039}),gold=this.mat.get('gold');
     const box=(w,h,d,x,y,z,mat=marble)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);portal.add(m);return m;};
-    const opening=new THREE.Shape();opening.moveTo(-1.8,0);opening.lineTo(-1.8,3.5);opening.absarc(0,3.5,1.8,Math.PI,0,true);opening.lineTo(1.8,0);opening.closePath();
-    const dark=new THREE.Mesh(new THREE.ShapeGeometry(opening),new THREE.MeshBasicMaterial({color:0x292015}));dark.position.z=0.03;portal.add(dark);
-    for(const side of [-1,1]){
-      box(0.35,3.5,0.4,side*2,1.75,0.2);
-      const hinge=new THREE.Group();hinge.position.set(side*1.75,0,0.3);hinge.rotation.y=side*1.05;portal.add(hinge);
-      const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.65,3.4,0.12),bronze);leaf.position.set(-side*0.825,1.7,0);hinge.add(leaf);
-      for(const y of [0.4,1.7,3]){const band=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.055,0.14),gold);band.position.set(-side*0.825,y,0);hinge.add(band);}
-      const column=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,5.5,10),marble);column.position.set(side*2.7,2.75,2);portal.add(column);
-      this.addCollider(entry.wallX-2.03,entry.z+side*2.7,0.5,0.5,5.5);
-      box(0.65,0.18,0.65,side*2.7,5.45,2,gold);
-      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6),new THREE.MeshBasicMaterial({color:0xffd38c}));lamp.position.set(side*1.35,2,0.35);portal.add(lamp);
+    // A compact western atrium and outer narthex, with several public doors.
+    // The Imperial Door belongs inside the church, not on this street facade.
+    for(let bay=-2;bay<=2;bay++){
+      const x=bay*2.8,height=bay===0?3.5:3.2;
+      const dark=new THREE.Mesh(new THREE.PlaneGeometry(1.9,height),new THREE.MeshBasicMaterial({color:0x30271d}));dark.position.set(x,height/2,0.04);portal.add(dark);
+      for(const side of [-1,1]){
+        box(0.17,height+0.2,0.25,x+side*1.05,(height+0.2)/2,0.18);
+        const hinge=new THREE.Group();hinge.position.set(x+side*0.9,0,0.25);hinge.rotation.y=side*1.05;portal.add(hinge);
+        const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.85,height-0.05,0.1),bronze);leaf.position.set(-side*0.425,(height-0.05)/2,0);hinge.add(leaf);
+        for(const y of [0.4,height/2,height-0.4]){const band=new THREE.Mesh(new THREE.BoxGeometry(0.83,0.04,0.12),gold);band.position.set(-side*0.425,y,0);hinge.add(band);}
+      }
+      box(2.3,0.2,0.35,x,height+0.15,0.18);
+      const vaultMat=marble.clone();vaultMat.side=THREE.DoubleSide;
+      const vault=new THREE.Mesh(new THREE.CylinderGeometry(1.38,1.38,3.2,12,1,true,Math.PI/2,Math.PI),vaultMat);vault.rotation.x=Math.PI/2;vault.scale.z=0.42;vault.position.set(x,3.65,1.7);portal.add(vault);
     }
-    const arch=new THREE.Mesh(new THREE.TorusGeometry(2,0.18,6,24,Math.PI),marble);arch.position.set(0,3.5,0.2);portal.add(arch);
-    box(6.4,0.22,3,0,5.7,1.2);box(6.5,0.08,3.1,0,5.85,1.2,gold);
-    box(4.2,0.08,2.8,0,0.04,1.1);
+    for(let bay=0;bay<6;bay++){
+      const x=-7+bay*2.8;
+      const column=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.24,3.7,10),marble);column.position.set(x,1.85,2);portal.add(column);
+      box(0.6,0.16,0.6,x,3.7,2,gold);this.addCollider(entry.wallX-2.03,entry.z+x,0.48,0.48,3.8);
+    }
+    box(14.8,0.2,3.5,0,4.25,1.65);box(14.9,0.06,3.6,0,4.38,1.65,gold);
+    box(14.5,0.08,3.7,0,0.04,1.5);
+    for(const z of [entry.z-6.8,entry.z+6.8]){
+      for(const x of [64,70,76]){
+        const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.23,3.7,8),marble);shaft.position.set(x,1.85,z);parent.add(shaft);this.addCollider(x,z,0.46,0.46,3.8);
+      }
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(17.2,0.23,1.3),marble);beam.position.set(70,3.8,z);parent.add(beam);
+    }
     const glow=new THREE.PointLight(0xffcc82,5,9,2);glow.position.set(0,2.8,1);portal.add(glow);
     const path=new THREE.Mesh(new THREE.BoxGeometry(entry.wallX-58.5,0.06,3.6),this.mat.get('stone_floor'));
     path.name='hagia-sophia-approach';path.position.set((entry.wallX+58.5)/2,0.03,entry.z);parent.add(path);
@@ -743,6 +760,7 @@ export class Level {
    *  carved until the next reload — flip the flag in config.js for that. */
   setFeature(id, on) {
     FEATURES[id] = !!on;
+    if(id==='cistern'&&this.cisternClosedGround)this.cisternClosedGround.visible=!on;
     for (const group of Object.values(this.featureGroups)) {
       if (group.userData.feature === id) group.visible = !!on;
     }
@@ -782,7 +800,7 @@ export class Level {
 
     const label = makeWayfindingLabel(site.label);
     label.name = `site-label-${site.id}`;
-    if(site.id==='hagiaEirene')label.material.depthTest=true;
+    if(['hagiaEirene','cistern'].includes(site.id))label.material.depthTest=true;
     const c = this.siteCentre(site);
     label.position.set(c.x, 9.4, c.z);
     group.add(label);
@@ -893,6 +911,13 @@ export class Level {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 1.1, 0.1, z1 - z0 - 1.1), stone);
     slab.position.set((x0 + x1) / 2, 0.05, (z0 + z1) / 2);
     g.add(slab);
+    // A separate bath frontage across the street, not a pool on the church approach.
+    for(const [a,b]of [[z0,310.7],[313.7,z1]]){
+      const wall=new THREE.Mesh(new THREE.BoxGeometry(0.35,3.1,b-a),plaster);wall.position.set(x1-0.2,1.55,(a+b)/2);g.add(wall);this.addCollider(x1-0.2,(a+b)/2,0.35,b-a,3.1,site.id);
+    }
+    const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.24,3.4),stone);lintel.position.set(x1-0.35,3.15,312.2);g.add(lintel);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(9,0.3,12),plaster);roof.name='zeuxippus-bathing-room-roof';roof.position.set(20.5,4.4,312.2);g.add(roof);
+    for(const px of [16.5,24.5])for(const pz of [307.2,317.2]){const pier=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.26,4.3,8),plaster);pier.position.set(px,2.15,pz);g.add(pier);this.addCollider(px,pz,0.52,0.52,4.3,site.id);}
     // A peristyle one cell in from the edge — in cell units, so the columns
     // stand in the aisle and the rim cells stay clear to walk.
     const seen = new Set();
@@ -941,6 +966,7 @@ export class Level {
   /** The Basilica Cistern: the water it held, with its column forest standing
    *  in it and a dry rim to walk — the court reads as sunken. */
   addCistern(site, g) {
+    g.position.y=-3.2;
     const { x, y, w, h } = site.water;
     const cx = (x + w / 2) * CELL, cz = (y + h / 2) * CELL;
     const stone = this.mat.get('stone_wall'), gold = this.mat.get('gold');
@@ -974,6 +1000,26 @@ export class Level {
       kerb.position.set(kx, 0.17, kz);
       g.add(kerb);
     }
+    const room=site.area,x0=room.x*CELL,x1=(room.x+room.w)*CELL,z0=room.y*CELL,z1=(room.y+room.h)*CELL;
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,0.15,z1-z0),this.mat.get('stone_floor'));floor.position.set((x0+x1)/2,-0.05,(z0+z1)/2);g.add(floor);
+    const roof=this.cisternRoof=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,0.5,z1-z0),this.mat.get('brick'));roof.name='cistern-permanent-vault-roof';roof.position.set((x0+x1)/2,3.55,(z0+z1)/2);g.add(roof);
+    for(const [px,pz,ww,dd]of [[x0,(z0+z1)/2,0.3,z1-z0],[(x0+x1)/2,z0,x1-x0,0.3],[(x0+x1)/2,z1,x1-x0,0.3],[x1,283.5,0.3,9],[x1,295.5,0.3,3]]){
+      const wall=new THREE.Mesh(new THREE.BoxGeometry(ww,3.5,dd),stone);wall.position.set(px,1.75,pz);g.add(wall);
+    }
+    for(const pz of [283.5,289.5])for(const px of [13.5,19.5,25.5,31.5]){
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(3,0.16,4,16,Math.PI),this.mat.get('brick'));arch.position.set(px,2.7,pz);arch.scale.y=0.2;g.add(arch);
+    }
+    const stairs=new THREE.Group();stairs.name='cistern-descending-stairs';g.add(stairs);
+    for(let i=0;i<8;i++){
+      const step=new THREE.Mesh(new THREE.BoxGeometry(0.375,0.16,5.8),stone);step.position.set(42+(i+0.5)*0.375,(i+0.5)*0.4-0.08,291);stairs.add(step);
+      const edge=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.018,5.7),this.mat.get('plaster'));edge.position.set(42+i*0.375+0.02,(i+0.5)*0.4+0.01,291);stairs.add(edge);
+    }
+    for(const pz of [287.9,294.1]){
+      const side=new THREE.Mesh(new THREE.BoxGeometry(3.3,3.9,0.25),stone);side.position.set(43.5,1.9,pz);g.add(side);
+    }
+    const portal=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.3,6.5),stone);portal.position.set(45,6,291);g.add(portal);
+    for(const pz of [287.9,294.1]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.45,2.8,0.45),stone);post.position.set(45,4.6,pz);g.add(post);}
+    const lamp=new THREE.PointLight(0xffc185,5,9,2);lamp.position.set(42,2.6,291);g.add(lamp);
   }
 
   /** Hagia Eirene: the other great church, its dome rising from the band that
@@ -1220,13 +1266,24 @@ export class Level {
       towerCapGeo.forEach((g) => g.dispose());
     }
 
-    // floor
+    // Street paving is cut away over the stair and reservoir; the cistern has
+    // its own lower floor and a permanent masonry roof at street level.
+    let floorGeometry=new THREE.PlaneGeometry(MAP_W*CELL,MAP_H*CELL);
+    if(!MONASTERY){
+      const outline=new THREE.Shape();outline.moveTo(0,0);outline.lineTo(MAP_W*CELL,0);outline.lineTo(MAP_W*CELL,-MAP_H*CELL);outline.lineTo(0,-MAP_H*CELL);outline.closePath();
+      const hole=new THREE.Path();hole.moveTo(6,-279);hole.lineTo(6,-297);hole.lineTo(42,-297);hole.lineTo(42,-294);hole.lineTo(45,-294);hole.lineTo(45,-288);hole.lineTo(42,-288);hole.lineTo(42,-279);hole.closePath();outline.holes.push(hole);
+      const geometry=new THREE.ShapeGeometry(outline),positions=geometry.attributes.position,uv=geometry.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,positions.getX(i)/(MAP_W*CELL),-positions.getY(i)/(MAP_H*CELL));
+      geometry.rotateX(-Math.PI/2);floorGeometry.dispose();floorGeometry=geometry;
+      const fillShape=new THREE.Shape(hole.getPoints());const fillGeometry=new THREE.ShapeGeometry(fillShape),fp=fillGeometry.attributes.position,fu=fillGeometry.attributes.uv;
+      for(let i=0;i<fu.count;i++)fu.setXY(i,fp.getX(i)/(MAP_W*CELL),-fp.getY(i)/(MAP_H*CELL));fillGeometry.rotateX(-Math.PI/2);
+      this.cisternClosedGround=new THREE.Mesh(fillGeometry,this.mat.get('stone_floor'));this.cisternClosedGround.visible=FEATURES.cistern===false;this.group.add(this.cisternClosedGround);
+    }
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(MAP_W * CELL, MAP_H * CELL),
+      floorGeometry,
       this.mat.get('stone_floor')
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set((MAP_W * CELL) / 2, 0, (MAP_H * CELL) / 2);
+    if(MONASTERY){floor.rotation.x=-Math.PI/2;floor.position.set((MAP_W*CELL)/2,0,(MAP_H*CELL)/2);}
     this.group.add(floor);
     // Tile every map of the floor, not just its colour: a normal, roughness or
     // AO map left at 1×1 is stretched over the whole city, and a dark seam in

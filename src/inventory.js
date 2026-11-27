@@ -28,7 +28,7 @@ export const ITEMS = Object.freeze(Object.fromEntries([
   ['parcel:bread', 'Basket of bread', 'Delivery · for the water carrier and stable hands.'],
   ['parcel:cups', 'Crate of cups', 'Delivery · for the soup cook.'],
   ['parcel:fruit', 'Basket of fruit', 'Delivery · for the fishmonger.'],
-  ...['bread', 'silk', 'pots', 'olives', 'wreaths', 'perfume', 'shoes', 'ink', 'grain', 'fruit', 'iron', 'water', 'fish', 'lanterns', 'glass', 'rope', 'soup', 'herbs', 'pigments', 'books', 'work'].map(id => [id, id === 'work' ? 'Work supplies' : id[0].toUpperCase() + id.slice(1), 'Carried goods.']),
+  ...['bread', 'silk', 'pots', 'olives', 'wreaths', 'perfume', 'shoes', 'ink', 'grain', 'fruit', 'iron', 'water', 'fish', 'lanterns', 'glass', 'rope', 'soup', 'herbs', 'pigments', 'books', 'work'].map(id => [id, id === 'work' ? 'Work supplies' : id==='books'?'Hand-copied manuscripts':id[0].toUpperCase() + id.slice(1), id==='books'?'Parchment leaves copied by hand and bound in leather.':'Carried goods.']),
   ...keepsakeItems,
 ].map(([id, name, description]) => [id, Object.freeze({ id, name, description })])));
 
