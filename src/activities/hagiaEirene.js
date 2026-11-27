@@ -39,6 +39,10 @@ export class HagiaEireneActivity extends SiteActivity {
     return !g.running || !inPlace ? place : null;
   }
   reset() {
+    for (const t of this.site.targets.filter(t => t.figure)) {
+      t.figure.position.set(t.x, 0, t.z); t.figure.rotation.set(0, 0, 0);
+      if (t.tag) t.tag.position.set(t.x, 1.9, t.z);
+    }
     for (const l of Object.values(this.lamps)) { l.material.opacity = 0.25; l.scale.setScalar(1); l.material.color.set(0xf3d276); }
     return { running: false, time: 0, beat: -1, hits: 0, misses: 0, strays: 0, overs: 0, listeners: 0, hit: new Set(), glow: { cantor: 0, kassia: 0, you: 0 }, drowned: 0 };
   }
@@ -103,6 +107,35 @@ export class HagiaEireneActivity extends SiteActivity {
     show(this.lamps.cantor, g.glow.cantor, 0xf3d276);
     show(this.lamps.kassia, g.drowned > 0 ? 0.05 : g.glow.kassia, g.drowned > 0 ? 0x5a4a3a : 0xf3d276);
     show(this.lamps.you, g.glow.you, g.glow.you < 0 ? 0xb04030 : g.glow.you > 1.2 ? 0xffffff : 0xf3d276);
+    if (g.done) this.aftermath(dt);
+  }
+  aftermath(dt) {
+    const g = this.game;
+    g.aftermath = Math.min(5, (g.aftermath ?? 0) + dt);
+    const progress = Math.min(1, g.aftermath / 2);
+    const cantor = this.site.targets.find(t => t.role === 'cantor');
+    const kassia = this.site.targets.find(t => t.role === 'kassia');
+    const bow = Math.sin(Math.min(1, g.aftermath / 1.8) * Math.PI) * 0.22;
+    cantor.figure.rotation.x = bow;
+    if (g.done === 'humble') {
+      cantor.figure.position.x = cantor.x + progress * 0.45;
+      kassia.figure.position.x = kassia.x - progress * 0.45;
+      kassia.figure.rotation.x = bow;
+      cantor.figure.rotation.y = Math.PI / 2;
+      kassia.figure.rotation.y = -Math.PI / 2;
+    } else if (g.done === 'proud') {
+      kassia.figure.position.z = kassia.z - progress * 1.3;
+      kassia.figure.rotation.y = Math.PI * progress;
+      cantor.figure.position.x = cantor.x + progress * 0.5;
+      this.lamps.kassia.material.opacity = 0.1;
+      this.lamps.you.material.opacity = 0.8 - progress * 0.5;
+    }
+    for (const singer of [cantor, kassia]) {
+      if (singer.tag) singer.tag.position.set(singer.figure.position.x, 1.9, singer.figure.position.z);
+    }
+  }
+  updateAftermath(dt) {
+    if (!this.active && this.game?.done && (this.game.aftermath ?? 0) < 5) this.aftermath(dt);
   }
   end() {
     const g = this.game; g.running = false;
@@ -112,6 +145,8 @@ export class HagiaEireneActivity extends SiteActivity {
     const g = this.game;
     if (!g.running && !g.done) return 'Stand in your place and press E to begin · 2 sings out louder: heads turn to you, and it drowns Kassia on her beats';
     if (g.done === 'proud') return `Kassia fell silent · listeners turned toward you ${g.listeners}`;
+    if (g.done === 'humble') return 'The voices resolve together · Romanos and Kassia acknowledge one another';
+    if (g.done === 'unfinished') return 'The phrase fell apart · Romanos invites you to try again';
     const cycle = Math.floor(Math.max(0, g.time) / (BEAT * CYCLE));
     const phase = cycle < LISTEN ? 'Listening' : `Phrase ${Math.min(SUNG, cycle - LISTEN + 1)}/${SUNG}`;
     const now = ((Math.round(g.time / BEAT) % CYCLE) + CYCLE) % CYCLE;

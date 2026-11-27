@@ -100,7 +100,9 @@ export class PalaceActivities {
     this.game = { time: 0, done: null, pushed: false, paced: false, heard: new Set(), helped: false, jumped: false, served: 0, timer: 0 };
     const s = this.site;
     if (def.id === 'augustaion') {
-      s.walkers.forEach((w, i) => Object.assign(w, { x: START_X - i * 1.3, z: LANE_Z, tilt: 0 }));
+      this.departure = null;
+      s.walkers.forEach((w, i) => Object.assign(w, { x: START_X - i * 1.3, z: LANE_Z, tilt: 0, hidden: false }));
+      s.cross.visible = s.bar.visible = true;
       s.bystanders.forEach(b => Object.assign(b, { z: LANE_Z + (b.x % 2 ? 0.3 : -0.3), aside: false, target: LANE_Z, tilt: 0 }));
     } else {
       s.petitioners.forEach((p, i) => Object.assign(p, { x: FRONT_X + i * STEP, z: QUEUE_Z, hidden: false, aside: false }));
@@ -251,8 +253,28 @@ export class PalaceActivities {
     if (!g.helped && !widow.hidden) return g.heard.has(widow.name) ? 'Photeine cannot write her request: go back to her (gold marker) and press 1 to help, even after the clerk passes her' : 'Hear the people ahead of you in line (gold marker): someone there needs help';
     return 'Wait your turn at the gold ring · or go to the clerk and press 2 to go first';
   }
+  advanceDeparture(dt, g, site) {
+    g.aftermath = (g.aftermath ?? 0) + dt;
+    for (const w of site.walkers) {
+      if (w.hidden) continue;
+      const direction = g.timedOut ? -1 : 1;
+      w.x += direction * w.speed * dt;
+      w.tilt = Math.sin(g.aftermath * 7) * 0.025;
+      w.hidden = direction > 0 ? w.x >= END_X + 1.5 : w.x <= START_X - 8;
+    }
+    const lead = site.walkers[0];
+    site.cross.position.set(lead.x, 1.9, lead.z); site.bar.position.set(lead.x, 2.1, lead.z);
+    site.cross.visible = site.bar.visible = !lead.hidden;
+  }
+  updateAftermath(dt) {
+    const d = this.departure;
+    if (!d || (this.active?.id === 'augustaion' && this.game === d.game)) return;
+    this.advanceDeparture(dt, d.game, d.site); this.place(d.site.crowd);
+    if (d.site.walkers.every(w => w.hidden)) this.departure = null;
+  }
   updateProcession(dt) {
     const g = this.game, { walkers, bystanders } = this.site;
+    if (g.done) this.advanceDeparture(dt, g, this.site);
     for (const b of bystanders) { b.z += (b.target - b.z) * Math.min(1, dt * 3); b.tilt = Math.max(0, (b.tilt ?? 0) - dt * 0.3); }
     if (!g.done) {
       const lead = walkers[0], rear = walkers.reduce((m, w) => Math.min(m, w.x), Infinity);
@@ -314,6 +336,7 @@ export class PalaceActivities {
   }
   finish(outcome) {
     if (this.game.done) return;
+    if (this.active.id === 'augustaion') this.departure = {game:this.game,site:this.site};
     this.game.done = outcome; this.keys = {}; this.player.clearKeys();
     const key = `activity:${this.active.id}`, reward = outcome !== 'unfinished' && !this.branch.flags[key];
     const kept = reward ? grantKeepsake(this.branch.inventory, this.active.id, outcome) : null;

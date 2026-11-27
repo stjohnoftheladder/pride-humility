@@ -135,8 +135,21 @@ export async function testLandmarksA(browser, newPage, check) {
   check('hagiaEirene: singing needs the pilgrim in their place and the phrase begun', !remoteSing.running && remoteSing.hits === 0);
   s = await sing('humble');
   check('hagiaEirene: entering on time and leaving Kassia her answer is humble (+2 grace)', s.outcome === 'humble' && s.overs === 0 && s.hits === 18 && s.grace === 6 && s.pride === 0, JSON.stringify(s));
+  check('hagiaEirene: humble ending brings singers together without changing rewards',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),k=a.site.targets.find(t=>t.role==='kassia');
+    a.tick(2);return k.figure.position.x<k.x&&g.branch.grace===6;
+  }));
   s = await sing('proud');
   check('hagiaEirene: singing over Kassia dims her lamp and resolves pride; replay keeps the result', s.outcome === 'proud' && s.overs >= 2 && s.kassiaDark && s.pride === 0, JSON.stringify(s));
+  check('hagiaEirene: proud aftermath continues after leaving and retry restores singers',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),k=a.site.targets.find(t=>t.role==='kassia');
+    g.key('KeyQ');a.updateAftermath(2);
+    const withdrew=k.figure.position.z<k.z&&g.branch.pride===0;
+    const stop=g.activityStops.find(s=>s.id==='hagiaEirene');g.teleport(stop.x,stop.z);g.key('KeyE');
+    return withdrew;
+  }));
+  await page.waitForFunction(()=>window.__game.state()==='activity');
+  check('hagiaEirene: fresh attempt resets the aftermath pose',await page.evaluate(()=>window.__game.activities().site.targets.filter(t=>t.figure).every(t=>t.figure.position.x===t.x&&t.figure.position.z===t.z&&t.figure.rotation.y===0)));
   s = await sing('slip');
   check('hagiaEirene: a plain Space on Kassia’s beat is a slip, not pride', s.outcome !== 'proud' && s.overs === 0 && s.strays >= 4, JSON.stringify(s));
   s = await sing('silent');

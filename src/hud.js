@@ -96,6 +96,11 @@ export class Hud {
       document.getElementById('world-play-dock').appendChild(result);
     }
     result.textContent = text; result.style.display = 'block';
+    // The pinned consequence replaces its transient copy, while unrelated
+    // notices can still appear above it.
+    if (this.el.msg.textContent === text) {
+      clearTimeout(this.msgTimer); this.el.msg.classList.remove('show');
+    }
   }
   clearResult() {
     const result = document.getElementById('activity-result');

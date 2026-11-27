@@ -25,6 +25,16 @@ export async function testPalace(browser, newPage, check) {
   }, pace);
   const together = await walk(true);
   check('augustaion: opening the lane at the slowest pace brings everyone in together', together.outcome === 'humble' && together.lead - together.rear < 7.5 && together.grace === 2 && together.pride === 0, JSON.stringify(together));
+  const departure = await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),site=a.site,x=site.walkers[0].x,grace=g.branch.grace;
+    g.key('KeyQ'); a.updateAftermath(2);
+    const moving=site.walkers[0].x>x;
+    a.updateAftermath(180);
+    return moving&&site.walkers.every(w=>w.hidden)&&!site.cross.visible&&g.branch.grace===grace;
+  });
+  check('augustaion: procession continues after leaving and clears the threshold without extra rewards',departure);
+  await enter('augustaion');
+  check('augustaion: retry restores walkers and cross',await page.evaluate(()=>{const s=window.__game.activities().site;return s.walkers.every(w=>!w.hidden)&&s.cross.visible;}));
   await page.keyboard.press('r');
   const strung = await walk(false);
   check('augustaion: rushing ahead without the slow walkers is retryable with no meter change', strung.outcome === 'unfinished' && strung.grace === 2 && strung.pride === 0, JSON.stringify(strung));
