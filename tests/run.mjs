@@ -2,6 +2,7 @@
 // Drives both full journeys (humility run, pride run) with keyboard input
 // only, asserts the branch state and endings, and fails on unexpected
 // console errors. Run: npm test  (builds then serves via vite preview).
+// On Rainbow, use npm test -- --no-build --gpu after copying desktop's dist.
 import { chromium } from 'playwright';
 import { spawn, execSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -21,7 +22,7 @@ const ROOT = path.join(__dirname, '..');
 const PORT = 5310;
 
 function startServer() {
-  execSync('npx vite build', { cwd: ROOT, stdio: 'inherit' });
+  if (!process.argv.includes('--no-build')) execSync('npx vite build', { cwd: ROOT, stdio: 'inherit' });
   const proc = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], {
     cwd: ROOT,
     stdio: 'ignore',
@@ -882,7 +883,11 @@ let exit = 1;
 let aborted = null;
 try {
   await waitForServer(`http://127.0.0.1:${PORT}/`);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    args: process.argv.includes('--gpu')
+      ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu']
+      : [],
+  });
   const exits = await monasteryPage(browser);
   // World sprite sheets load asynchronously after the debug hook is installed.
   await exits.page.waitForFunction(() => Object.values(window.__game.level.worldEnemies).every(enemy => enemy.sprite.mesh.visible));

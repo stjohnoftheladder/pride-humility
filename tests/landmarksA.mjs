@@ -38,6 +38,9 @@ export async function testLandmarksA(browser, newPage, check) {
     return { ...a.snapshot(), puddle: a.puddle.visible };
   });
   check('pantokrator: running with a cup spills it and leaves a puddle', spill.spills === 1 && spill.tray.length === 0 && spill.puddle, JSON.stringify(spill));
+  // Let the tray settle after the sprint before refilling it. GPU frame timing
+  // otherwise makes this walking check inherit slosh from the spill check.
+  await page.waitForFunction(() => window.__game.activities().snapshot().slosh < 0.1);
   await at(ITEM.water, ITEM_Z, 'KeyE'); await at(ITEM.poultice, ITEM_Z, 'KeyE');
   const walk = await page.evaluate(() => {
     const g = window.__game, a = g.activities(); g.camera.rotation.set(0, Math.PI, 0);

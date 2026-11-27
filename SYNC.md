@@ -33,6 +33,24 @@ branches or restoring older versions of the project, since those operations
 also change the shared files. Resolve any `.sync-conflict-*` copies before
 continuing work on the affected files.
 
+## Testing a desktop build on Rainbow
+
+Build here, then transfer `dist/` to Rainbow (build output is not synced).
+When Rainbow's dependencies cannot build the current source, its Playwright
+suite can still test the transferred build:
+
+```powershell
+npm run build
+# Copy dist/ to Rainbow, and wait for the test source to sync.
+ssh rainbow "cd /d C:\Users\marka\Desktop\pride-humility-overnight-20261010 && npm test -- --no-build --gpu"
+```
+
+`--no-build` uses the existing `dist/`; transfer a fresh build after every
+game change. `--gpu` selects Rainbow's Windows graphics card. Plain `npm test`
+still builds first and uses the default browser settings, including in CI.
+For interactive playtests, the harness in `.claude/skills/game-critic/SKILL.md`
+supports the same two options and screenshot downloads through SSH tunnels.
+
 ## adaptation/ backup
 
 `adaptation/` holds research, scripts, plans and media that stay out of this
