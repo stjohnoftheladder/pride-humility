@@ -70,6 +70,7 @@ export default class MosaicPeristyle extends SiteActivity {
     for (const t of [this.master, this.novice]) this.level.npcs.push({ id: t.id, name: t.name, role: 'witness', x: t.x, z: t.z });
   }
   reset() {
+    this.master.figure.position.set(71.5,0,262);this.master.figure.rotation.set(0,0,0);this.novice.figure.rotation.set(0,0,0);
     return { rotation: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4), shown: PIECES.map((p, i) => (p.target + START_OFFSETS[i]) % 4),
       border: 0, loose: -1, press: 0, repaired: false, last: -1 };
   }
@@ -148,12 +149,25 @@ export default class MosaicPeristyle extends SiteActivity {
     this.border.instanceMatrix.needsUpdate = true;
     const at = BORDER[Math.min(placed, BORDER.length - 1)];
     const kneel = { x: CENTER.x + at[0] * STEP * 1.45, z: CENTER.z + at[1] * STEP * 1.45 };
-    if (g.border < BORDER.length) this.novice.figure.position.set(kneel.x, 0, kneel.z);
-    else if (g.done === 'humble') this.novice.figure.position.set(CENTER.x + 1.2, 0, CENTER.z - 4.4);
-    else if (g.done === 'proud') this.novice.figure.position.set(CENTER.x + 6, 0, CENTER.z + 6);
+    if(g.done)this.aftermath(dt);
+    else if (g.border < BORDER.length) this.novice.figure.position.set(kneel.x, 0, kneel.z);
     else this.novice.figure.position.set(CENTER.x + 4.4, 0, CENTER.z + 1.5);
     this.novice.label.userData.setText(g.done === 'humble' ? 'Melania · Your collaborator' : 'Melania · Novice');
     this.shared.visible = g.done === 'humble';
+  }
+  aftermath(dt) {
+    const g=this.game;if((g.aftermath??0)>=6)return;
+    g.noviceFrom??={x:this.novice.figure.position.x,z:this.novice.figure.position.z};
+    g.aftermath=Math.min(6,(g.aftermath??0)+dt);const t=g.aftermath,p=Math.min(1,t/5);
+    const to=g.done==='humble'?{x:73,z:261.5}:{x:82,z:270};
+    this.novice.figure.position.set(g.noviceFrom.x+(to.x-g.noviceFrom.x)*p,0,g.noviceFrom.z+(to.z-g.noviceFrom.z)*p);
+    this.novice.figure.rotation.x=g.done==='humble'&&t>4?Math.sin((t-4)*Math.PI/2)*0.15:0;
+    this.master.figure.rotation.y=g.done==='humble'?-Math.PI/2:0;
+    this.master.figure.rotation.x=t<3?Math.sin(t*4)*0.12:0;
+    for(const person of [this.novice,this.master]){
+      person.x=person.figure.position.x;person.z=person.figure.position.z;
+      const npc=this.level.npcs.find(n=>n.id===person.id);if(npc){npc.x=person.x;npc.z=person.z;}
+    }
   }
   status() {
     const g = this.game;

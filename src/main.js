@@ -1043,6 +1043,7 @@ async function boot() {
     leaveEncounterButton.style.display = state === 'battle' && !battle.done ? 'block' : 'none';
     if (state === 'activity') { activities.update(dt); if (state === 'activity') warnAtActivityEdge(); }
     if (state === 'explore' || state === 'activity') {
+      harbourCart.updateAftermath(dt);
       for (const coordinator of coordinators.values()) coordinator.updateAftermath?.(dt);
     }
     // The bottom line points the way: to the parcel's recipient, then to the church.

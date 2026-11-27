@@ -417,7 +417,7 @@ export class HagiaSophia {
     this.tallLight = new THREE.PointLight(0xffc46b, 0, 7); this.tallLight.position.y = 0.6; this.tallCandle.add(this.tallLight);
     g.add(this.widowCandle, this.tallCandle);
     this.widow = makePerson(null, this.scene, { id: 'sophia-widow', name: 'A widow · her thin candle', x: CANDLE_STAND.x - 0.9, z: CANDLE_STAND.z + 0.5, color: 0x3a3440 });
-    this.colliders.push({ x: CANDLE_STAND.x - 0.9, z: CANDLE_STAND.z + 0.5, r: 0.3 });
+    this.widowCollider={ x: CANDLE_STAND.x - 0.9, z: CANDLE_STAND.z + 0.5, r: 0.3 };this.colliders.push(this.widowCollider);
     this.resetCandles();
     this.scene.add(g);
     this.doorBeacon = makeBeacon(this.scene); this.doorBeacon.position.set(DOOR.x, 0, DOOR.z - 1.5); this.doorBeacon.scale.setScalar(2.2);
@@ -426,6 +426,9 @@ export class HagiaSophia {
   /** Back to the stand as you find it: the widow's thin candle in the middle, the tall one unlit and for sale. */
   resetCandles() {
     this.candleChoice = null;
+    this.widowReaction=0;
+    this.widow.figure.position.set(CANDLE_STAND.x-0.9,0,CANDLE_STAND.z+0.5);this.widow.figure.rotation.set(0,0,0);
+    this.widow.x=this.widowCollider.x=CANDLE_STAND.x-0.9;this.widow.z=CANDLE_STAND.z+0.5;
     this.widowCandle.position.set(0, 1.22, 0); this.widowCandle.children[1].scale.set(1, 1.6, 1);
     this.tallCandle.position.set(0.62, 0.45, 0.1); this.tallFlame.visible = false; this.tallLight.intensity = 0;
     this.widow.label.userData.setText('A widow · her thin candle');
@@ -595,6 +598,13 @@ export class HagiaSophia {
 
   update(dt, time) {
     if (!this.built) return;
+    if(this.candleChoice&&this.widowReaction<4){
+      this.widowReaction=Math.min(4,this.widowReaction+dt);const t=this.widowReaction;
+      if(this.candleChoice==='humble')this.widow.figure.rotation.x=t<2?Math.sin(t*Math.PI/2)*0.22:0;
+      else {const p=Math.min(1,t/2);this.widow.figure.position.x=CANDLE_STAND.x-0.9-p*0.7;this.widow.figure.rotation.y=p*Math.PI/2;}
+      this.widow.x=this.widow.figure.position.x;this.widow.z=this.widow.figure.position.z;
+      this.widowCollider.x=this.widow.x;
+    }
     this.updateCrowd(time);
     for (const [i, l] of this.lamps.entries()) l.intensity = 13 + Math.sin(time * 3.1 + i * 1.7) * 0.8 + Math.sin(time * 7.3 + i) * 0.4;
     for (const [i, s] of this.shafts.entries()) s.material.opacity = 0.05 + Math.sin(time * 0.2 + i) * 0.012;

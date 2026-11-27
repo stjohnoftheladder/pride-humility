@@ -51,6 +51,8 @@ export default class CisternActivity extends SiteActivity {
   reset(g) {
     Object.assign(g, { oil: OIL, found: false, sharing: false, waiting: false, trail: [], echo: 0, last: Infinity, louder: false, passed: 0 });
     const s = this.site;
+    this.place(s.foreman,44.2,293.4);
+    for(const person of [s.worker,s.foreman,s.bearer])person.figure.rotation.set(0,0,0);
     this.place(s.worker, HOME.x, HOME.z); this.place(s.bearer, 44.2, 288.6);
     s.lamp.visible = true; s.vault.visible = true;
     this.hud.message('A worker, Theodoros, has not come back from the far wall (gold marker). Lead him out with your lamp, or explore alone and claim the survey at the exit (2). Your lamp holds about two minutes of oil.', 7000);
@@ -108,6 +110,7 @@ export default class CisternActivity extends SiteActivity {
   tick(dt, target) {
     const g = this.game, s = this.site, p = this.player.pos;
     this.darken();
+    if(g.done){this.aftermath(dt);return;}
     const forward = new THREE.Vector3(0, 0, -0.5).applyEuler(new THREE.Euler(0, this.player.camera.rotation.y, 0));
     if (g.done !== 'humble') s.lamp.position.set(p.x + forward.x, 1.1, p.z + forward.z);
     s.light.position.copy(s.lamp.position).setY(1.6);
@@ -137,6 +140,28 @@ export default class CisternActivity extends SiteActivity {
       const bx = 44.2 - g.passed * 3.5, bz = 288.6 + g.passed * 2.4;
       this.place(s.bearer, bx, bz); s.lamp.position.set(bx - 0.3, 1.1, bz);
     }
+  }
+  aftermath(dt) {
+    const g=this.game,s=this.site;if((g.aftermath??0)>=16)return;
+    g.aftermath=Math.min(16,(g.aftermath??0)+dt);const t=g.aftermath;
+    g.afterWorker??={x:s.worker.x,z:s.worker.z};
+    if(g.done==='humble'){
+      const p=Math.min(1,t/5);this.place(s.bearer,44.2-8*p,288.6+2.4*p);
+      this.place(s.worker,g.afterWorker.x+(43-g.afterWorker.x)*p,g.afterWorker.z+(291.5-g.afterWorker.z)*p);
+      s.lamp.position.set(s.bearer.x-0.3,1.1,s.bearer.z);
+      s.foreman.figure.rotation.x=t<3?Math.sin(t*4)*0.12:0;
+    }else if(g.done==='unfinished'){
+      const p=Math.min(1,t/7),back=Math.min(1,Math.max(0,t-7)/8);
+      this.place(s.foreman,44.2+(g.afterWorker.x-44.2)*p+(44.2-g.afterWorker.x)*back,293.4+(g.afterWorker.z-293.4)*p+(291.5-g.afterWorker.z)*back);
+      this.place(s.worker,g.afterWorker.x+(43-g.afterWorker.x)*back,g.afterWorker.z+(291.5-g.afterWorker.z)*back);
+      s.lamp.position.set(s.foreman.x-0.3,1.1,s.foreman.z);
+    }else{
+      s.foreman.figure.rotation.x=t<4?Math.sin(t*5)*0.16:0;
+      s.worker.figure.rotation.z=t<5?Math.sin(t*3)*0.1:0;
+    }
+    s.ring.material.opacity=0;s.glow.material.opacity=0;
+    s.light.position.copy(s.lamp.position).setY(1.6);
+    if(this.active)s.light.intensity=12;
   }
   /** Theodoros follows your footsteps, at his own pace, while he can see the lamp. */
   guide(dt) {

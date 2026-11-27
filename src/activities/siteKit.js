@@ -150,6 +150,12 @@ export class SiteActivity {
   place(target, x, z) {
     target.x = x; target.z = z; target.figure.position.set(x, target.figure.position.y, z);
     target.tag?.position.set(x, target.tag.position.y, z);
+    const npc = this.level.npcs.find(n => n.id === `activity-${target.role}`);
+    if (npc) { npc.x = x; npc.z = z; }
+  }
+  /** Finish gestures keep playing when the pilgrim steps back onto the road. */
+  updateAftermath(dt) {
+    if (!this.active && this.game?.done) this.aftermath?.(dt);
   }
   /** The nearest target in reach, as a copy carrying `ref` and `distance`. */
   nearest(reach = 1.8, targets = this.site.targets) {
@@ -237,6 +243,7 @@ export class SiteActivity {
     this.tick(dt, target);
     if (!this.active) return;
     this.statusEl.textContent = this.status();
+    if(this.game.done)this.el.querySelector('.world-keys').textContent='R retry · Q / Esc return to the road';
     this.updateBeacon(dt);
     this.hud.showPrompt(this.game.done
       ? `${this.game.done.toUpperCase()} · R retry · Q / Esc return to the road`

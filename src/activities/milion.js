@@ -45,6 +45,7 @@ export default class Milion extends SiteActivity {
     this.walkers = TRAVELERS.map((t, i) => makePerson(this.level, group, { id: `milion-traveler-${i}`, name: `Seeks ${t.seeks}`, x: 0, z: 0, color: t.color }));
   }
   reset() {
+    this.porter.figure.rotation.set(0,0,0);
     const travelers = TRAVELERS.map((t, i) => ({ ...t, state: 'waiting', x: 61.6 - i * 1.1, z: 319.4 + i * 0.7, path: null, asked: false, pause: 0 }));
     return { pointer: 0, shown: 0, current: 0, travelers, thanks: null };
   }
@@ -109,6 +110,7 @@ export default class Milion extends SiteActivity {
   }
   tick(dt) {
     const g = this.game;
+    if(g.done)this.aftermath(dt);
     if (!g.done) {
       g.travelers.forEach((t, i) => {
         if (t.state === 'waiting' && i > g.current) {
@@ -155,6 +157,18 @@ export default class Milion extends SiteActivity {
       const fig = this.walkers[i].figure;
       fig.visible = !['arrived', 'gone'].includes(t.state);
       fig.position.set(t.x, 0, t.z); fig.rotation.y = t.facing ?? 0;
+    });
+  }
+  aftermath(dt) {
+    const g=this.game;if((g.aftermath??0)>=10)return;
+    g.aftermath=Math.min(10,(g.aftermath??0)+dt);const t=g.aftermath;
+    this.porter.figure.rotation.y=g.done==='proud'&&t<3?Math.sin(t*7)*0.25:0;
+    g.travelers.forEach((traveler,i)=>{
+      if(['arrived','gone'].includes(traveler.state))return;
+      if(g.done==='humble'&&t<2){this.walkers[i].figure.rotation.x=Math.sin(t*Math.PI/2)*0.16;return;}
+      traveler.x-=dt*1.8;traveler.z+=dt*0.6;traveler.facing=-Math.PI/2;
+      const figure=this.walkers[i].figure;figure.position.set(traveler.x,0,traveler.z);figure.rotation.set(0,traveler.facing,0);
+      if(t>=8){traveler.state='gone';figure.visible=false;}
     });
   }
   status() {

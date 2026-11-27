@@ -58,6 +58,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     s.mats.forEach(m => { m.visible = false; });
     for (const t of s.targets) if (t.role === 'tile') t.hidden = false;
     this.place(s.visitor, BENCH.x, BENCH.z); s.visitor.figure.position.y = 0;
+    s.visitor.figure.rotation.set(0,0,0);s.water.position.y=0.44;
     s.guest.figure.visible = false; this.place(s.guest, 44, Z); s.guest.figure.position.y = 0;
     this.hud.message('The basin is cold. Warm it at the tap and take it for yourself (2 at the basin), or also cover the wet walk and give it to Anastasia, who waits on the bench with her cane (1).', 8000);
   }
@@ -110,12 +111,7 @@ export default class ZeuxippusActivity extends SiteActivity {
         if (g.along >= 1) this.finish('humble', 'Anastasia lowers herself into the warm water and closes her eyes. Your own bath can wait.');
       } else if (g.time >= CLOSING) this.finish('unfinished', 'The attendant drains the basin before the bathers come in. Try again.');
     }
-    if (g.done === 'humble') {
-      // Others use the space you prepared: Anastasia sits in, and another bather follows the mats.
-      s.visitor.figure.position.y = -0.25;
-      s.guest.figure.visible = true; g.guest = Math.min(1, g.guest + dt * 0.12);
-      this.place(s.guest, 44 - g.guest * (44 - BASIN.x - 1.8), Z + (g.guest > 0.85 ? 1.2 * (g.guest - 0.85) / 0.15 : 0));
-    }
+    if (g.done)this.aftermath(dt);
     s.visitor.figure.rotation.z = Math.sin(g.wobble * 18) * 0.2 * g.wobble; g.wobble = Math.max(0, g.wobble - dt);
     s.water.material.color.copy(COLD).lerp(HOT, g.warmth);
     s.warm.rotation.y += g.flow === 'warm' ? dt * 6 : 0; s.cool.rotation.y += g.flow === 'cool' ? dt * 6 : 0;
@@ -126,6 +122,17 @@ export default class ZeuxippusActivity extends SiteActivity {
     s.steam.instanceMatrix.needsUpdate = true;
     const forward = new THREE.Vector3(0, 0, -0.7).applyEuler(new THREE.Euler(0, this.player.camera.rotation.y, 0));
     s.carried.visible = g.carrying; s.carried.position.set(p.x + forward.x, 0.9, p.z + forward.z);
+  }
+  aftermath(dt) {
+    const g=this.game,s=this.site;if((g.aftermath??0)>=10)return;
+    g.aftermath=Math.min(10,(g.aftermath??0)+dt);const t=g.aftermath;
+    if(g.done==='humble'){
+      const sit=Math.min(1,t/2);this.place(s.visitor,21.6-1.6*sit,Z);s.visitor.figure.position.y=-0.25*sit;
+      s.guest.figure.visible=true;g.guest=Math.min(1,g.guest+dt*0.12);
+      this.place(s.guest,44-g.guest*(44-BASIN.x-1.8),Z+(g.guest>0.85?1.2*(g.guest-0.85)/0.15:0));
+    }else if(g.done==='proud'){
+      s.visitor.figure.position.y=-0.2*Math.min(1,t/2);s.visitor.figure.rotation.y=Math.PI/2;
+    }else s.water.position.y=0.44-0.4*Math.min(1,t/4);
   }
   status() {
     const g = this.game, w = Math.round(g.warmth * 100);

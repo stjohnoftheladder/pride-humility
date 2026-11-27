@@ -34,6 +34,7 @@ export class StoudiosActivity extends SiteActivity {
     this.texture = new THREE.CanvasTexture(this.canvas);
     const page = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1), new THREE.MeshBasicMaterial({ map: this.texture }));
     page.rotation.x = -Math.PI / 3; page.position.set(DESK.x, 1.25, DESK.z + 0.1); group.add(page);
+    this.page = page;
     // the exemplar: the same pattern, finished, on its own stand
     const ex = document.createElement('canvas'); ex.width = 256; ex.height = 320;
     const c = ex.getContext('2d'); c.fillStyle = '#e8dcb8'; c.fillRect(0, 0, 256, 320);
@@ -46,8 +47,36 @@ export class StoudiosActivity extends SiteActivity {
     this.label(group, 'Your page', DESK.x, 2.1, DESK.z);
     this.site.targets.push({ name: 'Your page', role: 'desk', x: DESK.x, z: DESK.z + 1.5 });
     this.site.targets.push({ ...this.person(this.site.group, 'Brother Ioannikios · Elder scribe', 'elder', 69.5, 192, 0x3f3a33), role: 'elder', range: 2.5 });
+    const elder=this.site.targets.find(t=>t.role==='elder');
+    this.elderArms=[-1,1].map(side=>{
+      const pivot=new THREE.Group();pivot.position.set(side*0.24,1,0);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.7,0.12),new THREE.MeshLambertMaterial({color:0x3f3a33}));arm.position.y=0.35;pivot.add(arm);elder.figure.add(pivot);return pivot;
+    });
   }
-  reset() { return { time: 0, stroke: 0, laid: [], wobbles: 0, blot: null, revealed: false, repaired: false, hidden: false, page: [] }; }
+  reset() {
+    const elder=this.site.targets.find(t=>t.role==='elder');
+    this.place(elder,69.5,192); elder.figure.rotation.set(0,0,0);
+    this.elderArms.forEach(arm=>arm.rotation.set(0,0,Math.PI));
+    this.page.position.set(DESK.x,1.25,DESK.z+0.1);this.page.rotation.set(-Math.PI/3,0,0);
+    return { time: 0, stroke: 0, laid: [], wobbles: 0, blot: null, revealed: false, repaired: false, hidden: false, page: [] };
+  }
+  aftermath(dt) {
+    const g=this.game;if((g.aftermath??0)>=6)return;
+    g.aftermath=Math.min(6,(g.aftermath??0)+dt);const t=g.aftermath;
+    const elder=this.site.targets.find(p=>p.role==='elder');
+    const walk=Math.min(1,t/2);
+    this.place(elder,69.5-2.5*walk,192+2*walk);
+    if(g.done==='unfinished') {
+      elder.figure.rotation.y=t<3?Math.sin(t*6)*0.2:0;
+      return;
+    }
+    const lift=Math.min(1,Math.max(0,t-2)/1.5);
+    this.elderArms.forEach((arm,i)=>arm.rotation.set(lift*0.5,0,Math.PI*(1-lift)+(i?-0.25:0.5)*lift));
+    this.page.position.set(DESK.x+0.6*lift,1.25+(g.done==='proud'?0.8:0.35)*lift,DESK.z+0.1-0.7*lift);
+    this.page.rotation.x=-Math.PI/3+(Math.PI/3)*lift;
+    elder.figure.rotation.x=Math.sin(lift*Math.PI)*0.15;
+    if(g.done==='humble'&&t>4){const keep=Math.min(1,(t-4)/2);this.page.position.x-=keep*2;this.page.position.y-=keep*0.35;this.page.rotation.x=-Math.PI/2*keep;}
+  }
   /** Face the desk and the elder on entry. */
   get focus() { return { x: 67, z: 194 }; }
   goal() {
@@ -103,7 +132,7 @@ export class StoudiosActivity extends SiteActivity {
   }
   tick(dt) {
     const g = this.game;
-    if (g.done) { this.draw(); return; }
+    if (g.done) { this.aftermath(dt); this.draw(); return; }
     g.time += dt;
     if (g.blot?.wet) {
       if (!g.revealed) g.blot.left -= dt;   // once Ioannikios has seen it, he holds the page wet for you
@@ -142,6 +171,7 @@ export class StoudiosActivity extends SiteActivity {
   }
   status() {
     const g = this.game;
+    if(g.done)return g.done==='proud'?'Ioannikios raises the gilded page for the brothers':g.done==='humble'?'Ioannikios examines the repair and keeps your page':'Ioannikios examines the spoiled sheet';
     const blot = g.blot?.wet ? ` · Wet blot: ${Math.ceil(g.blot.left)}s before it dries` : g.blot?.repaired ? ' · Repaired' : g.blot?.gilded ? ' · Gilded over' : '';
     // The ring on the page, repeated in the HUD so it can be read at any angle.
     let ring = '';

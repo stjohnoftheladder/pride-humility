@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FEATURES } from './config.js';
 import { grantKeepsake } from './inventory.js';
-import { makeBeacon } from './activities/siteKit.js';
+import { makeBeacon, makePerson } from './activities/siteKit.js';
 
 const START = { x: 61.5, z: 356.5 };
 // Start angled toward the open lane past the first crates, not straight into them.
@@ -37,6 +37,10 @@ export class HarbourCart {
     this.worker = new THREE.Group(); this.worker.name=this.porter.id; this.worker.add(body,head); this.group.add(this.worker);
     const porterLoad = new THREE.Mesh(this.sacks.geometry,this.sacks.material);
     porterLoad.position.set(0.35,0.85,0.2);porterLoad.rotation.z=0.6;this.worker.add(porterLoad);
+    this.porterLoad=porterLoad;
+    this.foreman=makePerson(level,this.group,{id:'harbour-foreman',name:'The foreman',x:32,z:358,color:0x86603e});
+    this.foremanArms=[-1,1].map(side=>{const arm=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.6,0.12),new THREE.MeshLambertMaterial({color:0x86603e}));arm.position.set(side*0.3,0.85,0);this.foreman.figure.add(arm);return arm;});
+    this.delivered=new THREE.InstancedMesh(this.sacks.geometry,this.sacks.material,8);this.group.add(this.delivered);
     const crateGeo = new THREE.BoxGeometry(1.1,1.1,1.1);
     this.crates = new THREE.InstancedMesh(crateGeo,wood,2);
     [{x:54,z:357.1},{x:43,z:356.4}].forEach((p,i)=>{
@@ -55,12 +59,15 @@ export class HarbourCart {
     this.reset();
   }
   reset() {
+    this.aftermathTime=0;this.unloaded=0;this.delivered.visible=false;this.porterLoad.visible=true;
+    this.worker.rotation.set(0,0,0);this.foreman.figure.position.set(32,0,358);this.foreman.figure.rotation.set(0,0,0);
+    this.foremanArms.forEach(arm=>arm.rotation.set(0,0,0));
     this.x=START.x;this.z=START.z;this.yaw=START_YAW;this.speed=0;this.balance=0;this.cargo=100;this.time=0;
     this.helped=false;this.nearPorter=false;this.cheered=false;this.helpTime=0;this.wheelAngle=0;this.result=null;this.lookYaw=0;this.pitch=-0.15;this.keys={};
     this.worker.position.set(PORTER.x,0,PORTER.z);this.porter.x=PORTER.x;this.porter.z=PORTER.z;
     this.syncMeshes();
   }
-  canBoard(pos) { return FEATURES.harbour!==false && Math.hypot(pos.x-this.x,pos.z-this.z)<3.4; }
+  canBoard(pos) { return FEATURES.harbour!==false && (Math.hypot(pos.x-this.x,pos.z-this.z)<3.4 || Math.hypot(pos.x-START.x,pos.z-START.z)<3.4); }
   start() { this.hud.clearResult(); this.hud.message('The last grain cart must reach the ship before the bell. Push on alone and the foreman praises you, or stop on the way to help Gregorios the porter with his load.',6500);this.active=true;this.reset();this.el.style.display='block';this.player.clearKeys();this.followCamera();this.status(); }
   lookBy(x,y) { this.lookYaw=THREE.MathUtils.clamp(this.lookYaw-x,-1.5,1.5);this.pitch=THREE.MathUtils.clamp(this.pitch-y,-1.1,0.7); }
   key(e,down) {
@@ -131,8 +138,35 @@ export class HarbourCart {
       if(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<2.6&&this.speed<2.6){this.speed=0;this.finish(this.helped?'humble':'proud');}
       else if(this.time>=100||this.cargo<=0)this.finish('unfinished',this.cargo<=0?'The last sack spills onto the quay. Try again, and slow down on the turns.':`The bell rings with the cart ${Math.round(Math.hypot(this.x-DOCK.x,this.z-DOCK.z))} paces short of the ship. Try again.`);
     }
+    if(this.result)this.advanceAftermath(dt);
     this.syncMeshes();this.followCamera();this.status();
   }
+  advanceAftermath(dt) {
+    if(!this.result||this.aftermathTime>=8)return;
+    this.aftermathTime=Math.min(8,this.aftermathTime+dt);const t=this.aftermathTime;
+    if(this.result==='unfinished'){this.worker.rotation.z=t<4?Math.sin(t*4)*0.12:0;return;}
+    const p=Math.min(1,t/3);
+    this.foreman.figure.position.set(32+(this.x-1.5-32)*p,0,358+(this.z-358)*p);
+    this.foreman.figure.rotation.x=t<4?Math.sin(t*5)*0.15:0;
+    this.foremanArms.forEach((arm,i)=>{arm.rotation.x=t<4?-0.8:0;arm.rotation.z=t<4?(i?-1:1)*(0.3+Math.abs(Math.sin(t*6))*0.6):0;});
+    this.unloaded=Math.min(Math.ceil(this.cargo/12.5),Math.floor(Math.max(0,t-1)*2));
+    this.delivered.visible=true;
+    for(let i=0;i<8;i++){
+      this.dummy.position.set(31+(i%2)*0.5,0.4+Math.floor(i/4)*0.4,359+Math.floor((i%4)/2)*0.5);
+      this.dummy.rotation.set(0,0,Math.PI/2);this.dummy.scale.setScalar(i<this.unloaded?1:0);this.dummy.updateMatrix();this.delivered.setMatrixAt(i,this.dummy.matrix);
+    }
+    this.delivered.instanceMatrix.needsUpdate=true;this.delivered.boundingSphere=null;
+    if(this.result==='humble'){
+      this.afterWorkerFrom??={x:this.worker.position.x,z:this.worker.position.z};
+      const walk=Math.min(1,t/4),from=this.afterWorkerFrom;
+      this.worker.position.set(from.x+(32.5-from.x)*walk,0,from.z+(360.5-from.z)*walk);this.porterLoad.visible=t<3;
+    } else {
+      this.worker.position.set(PORTER.x-Math.min(1,t/8)*2,0,PORTER.z);
+      this.worker.rotation.z=t<8?Math.sin(t*5)*0.12:0;
+    }
+    this.porter.x=this.worker.position.x;this.porter.z=this.worker.position.z;
+  }
+  updateAftermath(dt){if(!this.active&&this.result){this.advanceAftermath(dt);this.syncMeshes();}}
   syncMeshes() {
     this.cart.position.set(this.x,0,this.z);this.cart.rotation.y=this.yaw;
     for(let i=0;i<4;i++){
@@ -142,7 +176,7 @@ export class HarbourCart {
     const remaining=Math.ceil(this.cargo/12.5);
     for(let i=0;i<8;i++){
       this.dummy.position.set((i%2?0.27:-0.27)+this.balance*0.07,1.01+(i>=4?0.38:0),(i%4<2?-0.3:0.3));
-      this.dummy.rotation.set(0,0,Math.PI/2+this.balance*0.16);this.dummy.scale.setScalar(i<remaining?1:0);
+      this.dummy.rotation.set(0,0,Math.PI/2+this.balance*0.16);this.dummy.scale.setScalar(i<remaining-this.unloaded?1:0);
       this.dummy.updateMatrix();this.sacks.setMatrixAt(i,this.dummy.matrix);
     }this.sacks.instanceMatrix.needsUpdate=true;
     // Small moving meshes: fixed local bounds avoid per-frame scans.
@@ -155,6 +189,8 @@ export class HarbourCart {
     this.camera.rotation.set(this.pitch,this.yaw+this.lookYaw,0);
   }
   finish(outcome,why) {
+    if(this.result)return;
+    this.afterWorkerFrom=null;
     this.result=outcome;this.speed=0;this.keys={};
     if(outcome!=='unfinished')this.onDelivery();
     const key='activity:harbour',reward=outcome!=='unfinished'&&!this.branch.flags[key];
@@ -184,8 +220,8 @@ export class HarbourCart {
   close() { this.hud.clearResult();
     this.active=false;this.keys={};this.el.style.display='none';this.hud.hidePrompt();this.player.clearKeys();
     this.porterBeacon.visible=this.dockBeacon.visible=false;
-    // Stay where you stepped away; the idle cart returns to the gate for replay.
-    this.reset();this.leave();
+    // Keep the delivery visible; boarding again starts a fresh cart at the gate.
+    this.leave();
   }
   snapshot(){return {active:this.active,outcome:this.result,x:this.x,z:this.z,yaw:this.yaw,speed:this.speed,cargo:this.cargo,helped:this.helped,time:this.time,porter:{...PORTER},dock:{...DOCK}};}
 }

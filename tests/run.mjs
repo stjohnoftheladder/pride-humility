@@ -17,6 +17,7 @@ import { testMosaicMilion } from './mosaicMilion.mjs';
 import { testPalace } from './palace.mjs';
 import { testInventory } from './inventory.mjs';
 import { testPathFeedback } from './pathFeedback.mjs';
+import { testAftermath } from './aftermath.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -969,6 +970,7 @@ try {
   await testLandmarksB(browser, newPage, check);
   await testMosaicMilion(browser, newPage, check);
   await testPalace(browser, newPage, check);
+  await testAftermath(browser, newPage, check);
 
   const crowd = await newPage(browser);
   const citizens = await crowd.page.evaluate(() => {
