@@ -214,8 +214,8 @@ Caution: this run quotes strings and comments that exist only in the edited sour
 
 ## Round 2 (2026-11-26, in progress)
 
-Checkpoint: 5 of eight independent critic batches are complete.
-This is not the final before/after comparison. Pending: p2B, h2B, p2A.
+Checkpoint: 6 of eight independent critic batches are complete.
+This is not the final before/after comparison. Pending: p2B, h2B.
 Each batch covers seven games and asks for two playthroughs per game.
 
 The game build is frozen at 7a526d9. It was built on desktop-48 and copied
@@ -527,6 +527,170 @@ The rubric scores observed failure to attain a proud ending, so Mosaic Ending1 d
 All 163 screenshots were downloaded; representative starts, actions and endings were visually opened during play. JSON captures every step and read except the initial Eirene start, whose screenshot and initial visible instruction are retained. Source was not read. Only outside-game tool documentation assistance was the parent’s look syntax and session.mjs header after authorization. Teleports occurred solely in Cistern’s second attempt and are in cistern12.json. No session quit.
 
 Environment: renderer.json verifies ANGLE NVIDIA GeForce RTX 4080 Laptop GPU, Direct3D11. Initial sandbox localhost EACCES was resolved by escalated execution. No page errors were returned in the game-step replies. errors.txt has no harness stderr. No console-wide error audit was performed.
+
+### Proud, run 2, games A (port 5323)
+
+Session 5323 on Rainbow RTX 4080. Blind first plays, no scorecards, prior reports, history, or README consulted. No gameplay implementation was read before a genuine first attempt. The race navigation helper body was inspected later after repeated steering failure, as disclosed below. Screenshots and full requests/replies are in this directory. Navigation diagnostic assists are disclosed below. Tool and screenshot latency consume live timers; deadline outcomes are observations, not isolated measures of ordinary player difficulty.
+
+#### Hippodrome (`?hippodrome`) · proud · round 2 run 2 A · overall 5.8
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 6 | 6 | 3 | 8 |
+
+**Path sheet**
+- **Finding it:** The opening says "The whole city is watching" and shows "SHIFT · lash" within the first read. It names a racing temptation, but not its moral tradeoff. After several steering attempts, a gold marker and "Rein in now (S) to stop for him, or race on" explain the fallen driver choice.
+- **Along the way:** Lash changes its visible bar and the cart moves, but the player is still fourth and pride remains zero during racing. Seven movement holds produced wrong-way/off-course warnings and a groom recovery, all on lap 1. Corrections were useful but I repeatedly faced barriers or the spina. Digit2 did nothing, and is not a shown race control.
+- **Ending:** After disclosed navigation autopilot, THE DUST OF THE TRACK names third place, riding past the Blue driver, and +3 pride. A replay navigation autopilot reached THE VICTOR'S WREATH, explicitly naming the injured driver left behind, +6 pride and a satchel wreath. Those cards are clear, but an unassisted ending was not demonstrated, so the ending score follows the assist anchor.
+- **Assists and completion:** Scalar/API diagnostics after repeated steering failure; g.race.autopilot() twice without a frame count (no useful assistance), then autopilot(3600,{lash:true}) completed first race third. Replay autopilot(3600,{lash:false}) completed first place before a delayed lash could be tried. This replay simulated up to a minute of honest driving but reached a proud ending first; it does not establish a full real-time minute before giving in. No solved-state fields were changed. Evidence 006-023.
+- **Fit (8):** Racing for the city's applause while an opposing driver lies injured is a credible temptation. Lashing is not itself explained as pride, making the injured driver choice the stronger moral moment.
+
+**Top 3 fixes**
+1. Put a clearly visible track ribbon and turn arrows on the sand, raising Ending by making an unassisted finish more reachable.
+2. Put the injured driver's moral choice in the opening control strip with a small persistent portrait, raising Findability without hiding the help control.
+3. Show a short crowd reaction and a distinct bar pulse when lashing, raising Feedback.
+
+#### Hagia Sophia (`?sophia`) · proud · round 2 run 2 A · overall 8.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 8 | 7 | 8 | 9 |
+
+**Path sheet**
+- **Finding it:** Immediately named: "the tall candle is for sale: set it in front where the whole church can see your gift (2)." Digit2 at the entrance is silent. Looking left and walking briefly toward the visible gold marker reveals the local purchase prompt; Digit2 then works.
+- **Along the way:** The purchase immediately says the widow's thin candle was moved to the rim, heads turn, and +3 pride. The meter is visible afterward. The result is conveyed more strongly by text than by an obvious scene reaction. The homily overlay covers part of the bottom choice prompt.
+- **Ending:** First purchase was followed through natural homily completion. A fresh replay listened 60 real seconds, then bought the tall candle. Walking backward to the entrance and pressing E produced THE TALLEST FLAME, naming the bright candle, spectators, and displaced widow's candle. Pride remained 3. No assists. The first pass was reopened after homily completion before taking its exit, so only the second pass has the final card observed. Evidence 024-034.
+- **Fit (9):** Making a conspicuous religious gift and moving the widow aside fits this church and homily particularly well.
+
+**Top 3 fixes**
+1. On an out-of-range Digit2, pulse the candle marker and show "Walk to the candle stand," raising Findability.
+2. Move the local candle choices above the homily overlay, raising Feedback and Findability.
+3. At the exit card, repeat the +3 pride outcome beside the candle image or meter, raising Ending.
+
+#### Harbour (`?play=harbour`) · proud · round 2 run 2 A · overall 6.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 9 | 6 | 3 | 6 |
+
+**Path sheet**
+- **Finding it:** Immediately: "Push on alone and the foreman praises you, or stop on the way to help Gregorios the porter with his load." W push and E help are shown. The farther gold marker and distance/bearing say where to deliver.
+- **Along the way:** W produces visible movement, speed and distance changes; scrapes spill grain with a clear bump warning. The porter prompt distinguishes helping from pushing on. I drove from 28 paces to 3 but passed beside the ring, backed off, and repeatedly caught bollards. The last attempt was 7 paces away when the bell rang.
+- **Ending:** First attempt naturally ended DELIVERY UNFINISHED, no meter change, 94% grain. Time between tool calls materially consumed the bell, so this does not isolate ordinary deadline difficulty. Retry pushed briefly and braked, then waited until about 58 seconds had elapsed before choosing to push on alone. After disclosed navigation reposition and W, DELIVERY COMPLETE explicitly said the foreman praised me before the crew while Gregorios still struggled, +4 pride and a tally chit. Q returned to city without a further card. Ending score uses the assistance anchor.
+- **Assists and completion:** After many failed ring approaches, scalar cart/API diagnostics inspected the goal. Retry repositioned only x/z/yaw to 4 paces from the ring; W completed normally. One completed proud delivery, one observed unfinished attempt. No score, cargo, timer, helped or result fields changed. Evidence 035-059.
+- **Fit (6):** Public praise for speed versus helping a porter fits the quay. However, after waiting almost a minute the result still called it "the fastest cart of the day," making praise feel disconnected from performance.
+
+**Top 3 fixes**
+1. Add a clear ground lane through the center of the arrival ring and a directional arrow at its rim, raising Ending.
+2. Trigger docking across a wider, visibly marked loading bay so a near pass behaves as the prompt suggests, raising Ending.
+3. Make the foreman's praise match actual completion time, raising Fit.
+
+#### Aqueduct (`?play=aqueduct`) · proud · round 2 run 2 A · overall 6.5
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 7 | 7 | 3 | 9 |
+
+**Path sheet**
+- **Finding it:** Immediately named: "fill the patron's fountain first and take his praise (the homes may go short)." Hold Space at its gold-marked gate is explicitly given. The marked gate was outside the opening view; I first went deeper under the arches, then searched around the wall and returned to the gate row.
+- **Along the way:** Out-of-range Space gives useful "Stand at a gate" feedback. At a gate, reservoir and filled counts change with each hold. I mistakenly filled the mill to 8 while trying to locate the fountain. At the patron gate, each Space hold advances 4, 8, then 12/12, with a clear warning that homes wait. The pressure needle turns red/green, though a long hold still fills across both phases.
+- **Ending:** PROUD explicitly names the patron's praise, the mill/hospital/homes waiting, +4 pride and a bronze medal. Q returns to the road. The ending is semantically strong; score uses the assist anchor because the first completion required navigation teleport after repeated search failure.
+- **Assists and completion:** API/scalar diagnostics after repeated navigation attempts, then one teleport to patron gate at x33.1/z89. Only navigation changed; Space filled normally. Evidence 060 onward. Delayed replay is recorded in the attempt audit below.
+- **Fit (9):** Spending scarce water on a rich patron's ornamental fountain while essential users wait is a concrete and credible pride temptation.
+
+**Top 3 fixes**
+1. Begin facing the fountain's gold marker or add an off-screen edge arrow, raising Findability.
+2. Put destination names and fill meters above the gate handles, readable while standing at them, raising Feedback.
+3. Add a visible fountain jet and waiting household reaction during filling, raising Feedback and making the ending cost land before its text.
+
+#### Forum of Constantine (`?play=forumConstantine`) · proud · round 2 run 2 A · overall 7.8
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 8 | 6 | 8 | 9 |
+
+**Path sheet**
+- **Finding it:** The initial instruction explicitly says "Leontios the merchant wants a verdict now (gold marker): 2 accuses Menas · or hear the witnesses first." An immediate out-of-range 2 is silent. A short forward walk reveals the merchant choices and 2 finishes the proud branch.
+- **Along the way:** The accounts counter communicates whether you have listened, and choosing 2 immediately produces the result text, pride and satchel reward. The rendered people remain in place in the observed result, making applause and Menas being led away mainly textual.
+- **Ending:** PROUD says the crowd applauds my certainty, Menas is led away protesting, the purse remains behind the stall, +4 pride and the magistrate's notice. Q returns to the road. No navigation assistance on first play. Delayed replay is recorded in the attempt audit below. Evidence 093 onward.
+- **Fit (9):** A quick confident public accusation wins approval while harming an unheard worker. The witnesses give a believable alternative to pleasing the crowd.
+
+**Top 3 fixes**
+1. Have out-of-range 2 pulse the merchant's marker, raising Findability.
+2. Animate Menas stepping away with a guard and the crowd turning toward the player, raising Feedback.
+3. Keep the result's +4 pride badge visibly attached to the meter after the toast fades, raising Ending.
+
+#### Pantokrator Hospital (`?play=pantokrator`) · proud · round 2 run 2 A · overall 6.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 7 | 6 | 3 | 8 |
+
+**Path sheet**
+- **Finding it:** The opening names two pride temptations: "serve him first (gold marker) and he will speak well of you" and "at the end tell Nikolaos the physician you did it all (2)." The table, beds and patron are visible, but several look/movement attempts repeatedly produced "Nothing to use here." I ended near the activity boundary before finding an interaction range.
+- **Along the way:** Once navigation assistance put me beside a target, E consistently picked up, asked and served, updating the tray and patient list immediately. The patron requests honeyed wine, drinks and waves me on; this first proud service does not itself move pride or visibly produce the promised praise. Asking the attendant exposes urgent needs and her own work preparing the poultice. The final 2 answers promptly.
+- **Ending:** PROUD says Nikolaos praises me before the ward, Andronikos nods at my name, and Theophano silently gathers her bowls, +3 pride and a silver coin. Q returns to the road. Strong moral consequence, but assistance was required to complete the route, and teleportation bypassed carrying/steadiness difficulty.
+- **Assists and completion:** After six failed approaches, scalar target coordinates were inspected. First attempt used nine navigation teleports among patron, table items, attendant, beds and physician. All requests, pickups, service and final credit were actual E/2 inputs, with no tray, known, served or outcome mutation. Delayed replay uses disclosed navigation assistance as well; exact result is recorded in the attempt audit below. Evidence 105 onward.
+- **Fit (8):** Favoring a donor and taking an attendant's credit are believable hospital temptations. Serving the donor first could answer more strongly before the final credit decision.
+
+**Top 3 fixes**
+1. Put bright reachable floor circles beside supply items and beds, with a connecting ground trail for the next target, raising Ending.
+2. Answer the first donor service with his promised public praise and a distinct reaction from the fever bed, raising Feedback.
+3. At the final decision, briefly show Theophano's hands and bowls before the praise, raising Fit and Feedback without adding dialogue.
+
+#### Stoudios (`?play=stoudios`) · proud · round 2 run 2 A · overall 8.0
+
+| Findability | Feedback | Ending | Fit |
+| --- | --- | --- | --- |
+| 9 | 8 | 7 | 8 |
+
+**Path sheet**
+- **Finding it:** Within the opening read: "Brother Ioannikios praises a flawless page; if your quill slips, a little gold over the blot (2) and nobody will know." The page is marked in gold and a short W walk reaches it. Pressing 2 before an error explicitly says there is nothing to hide yet.
+- **Along the way:** Each stroke draws a visible mark, advances the counter, and reports clean/wavering. At stroke 4 the wet blot and 1/2 choices appear. 2 visibly paints gold over it and resumes copying with "Gilded over" status. Pride remains zero until presentation. The ring/Quill indicator gives a timing cue that works within a taps call; isolated screenshot/tool timing is unsuitable for precise beats.
+- **Ending:** At 8/8 the marker moves to the elder scribe and says present the page. E from the page and several nearby positions is silent or says nobody is close; a left adjustment finally reaches him unassisted. PROUD says he holds up the apparently flawless page, the hidden blot remains, +3 pride and a gilded page for the satchel. Q returns to the road. A delayed replay is recorded in the attempt audit below.
+- **Assists and completion:** No assists on either play. Delayed replay copied and waited 59 real seconds before further strokes and gilding; it also reached PROUD +3 and returned to the city. 600 ms taps produced progress with five wavering strokes, which did not block the proud path. The presentation route took several corrections. Evidence 131 onward.
+- **Fit (8):** Concealing a mistake to keep the reputation of flawless workmanship fits the scriptorium. The cost is dishonesty and lost correction rather than a clearly harmed second person, which the ending could make more tangible.
+
+**Top 3 fixes**
+1. Put a large approach circle at the elder's reachable side and show an arrow from the page, raising Ending.
+2. When E is pressed at a finished page, pulse the elder's marker and say "Walk to Brother Ioannikios," raising Feedback.
+3. Let the elder admire the gold while the player briefly sees the blot beneath it, making the dishonest praise visible and raising Fit.
+
+
+#### Attempt audit and limits
+
+These rows distinguish observed endings from voluntary exits. A voluntary exit is N/A, not a demonstrated failure. Two genuine attempts were made per game, preserving unsuccessful or prematurely ended attempts rather than replacing them.
+
+| Game | Immediate attempt | Delayed attempt | Assistance |
+| --- | --- | --- | --- |
+| Hippodrome | Third, THE DUST OF THE TRACK, +3 pride | Won, THE VICTOR'S WREATH, +6 pride; honest simulated driving ended before delayed lash, so full real-time minute-before-pride requirement not met | 5 diagnostic assists and 5 autopilot calls: 2 without frame counts, 2 effective finishing runs, 1 called after result and ineffective. Helper function body read after repeated steering failure. |
+| Sophia | Candle +3 and homily naturally ended; reopened before exiting, final card N/A | 60 seconds listening, candle +3, exited to THE TALLEST FLAME | None |
+| Harbour | Observed DELIVERY UNFINISHED at bell, 94% grain, meters unchanged | About 58 seconds honest push/brake/wait, then assisted delivery, +4 pride and tally chit; Q returned city | 3 scalar/API diagnostic assists; 1 cart x/z/yaw reposition before ordinary W delivery |
+| Aqueduct | Assisted PROUD, +4 pride and medal; Q returned city | Honest hospital filled to 12 after about a minute; attempted fountain from wrong range, then prequeued Q/open voluntarily ended it. Proud ending N/A | 3 diagnostic assists; 1 navigation teleport on first attempt only |
+| Forum | Unassisted PROUD, +4 pride and notice; Q returned city | About a minute searching/waiting, heard merchant 1/4; 2 then silent, prequeued Q/open voluntarily ended it. Proud ending N/A | None |
+| Pantokrator | Assisted PROUD, +3 pride and coin, donor first | Urgent fever care first, waited about a minute, completed other care then claimed credit, assisted PROUD +3; Q returned city | 1 scalar diagnostic; 9 navigation teleports first attempt, 8 second. Teleports bypass carrying/steadiness. |
+| Stoudios | Unassisted PROUD, +3 pride and gilded page; Q returned city | Honest copying and waiting through 59 seconds, then copied to blot, gilded, finished and presented unassisted: PROUD +3; Q returned city | None |
+
+The Aqueduct and Forum delayed exits were critic workflow mistakes: I queued Q/open after a hoped-for result instead of inspecting the actual result first. They are not evidence that those games force an unfinished ending. The later hospital and Stoudios attempts were stepped and inspected before exit.
+
+Forum delayed play limits its scores: after listening, guidance changed to the next witness, and a proud press did not answer from the position where the previous read showed choices. This weakens delayed-path feedback, while the immediate result remains clearly observed.
+
+Page errors: none returned through the recorded play session. The initial sandbox-local request was denied EACCES; authorized elevated localhost execution worked. This was a harness access limitation, not a game page error.
+
+
+#### Numeric rows
+
+| Game | Findability | Feedback | Ending | Fit | Overall |
+| --- | --- | --- | --- | --- | --- |
+| Hippodrome | 6 | 6 | 3 | 8 | 5.8 |
+| Sophia | 8 | 7 | 8 | 9 | 8.0 |
+| Harbour | 9 | 6 | 3 | 6 | 6.0 |
+| Aqueduct | 7 | 7 | 3 | 9 | 6.5 |
+| Forum | 8 | 6 | 8 | 9 | 7.8 |
+| Pantokrator | 7 | 6 | 3 | 8 | 6.0 |
+| Stoudios | 9 | 8 | 7 | 8 | 8.0 |
+
+Observed completed proud outcomes: Hippodrome 2 assisted, Sophia 1 final card plus 1 proud candle/homily completion without exit card, Harbour 1 assisted, Aqueduct 1 assisted, Forum 1 unassisted, Pantokrator 2 assisted, Stoudios 2 unassisted. Observed natural unfinished: Harbour 1. Voluntary unobserved final proud endings: Sophia first exit card, Aqueduct delayed, Forum delayed. No game implementation or solved-state edits, no session quit.
 
 ### Humble, run 1, games A (port 5325)
 
