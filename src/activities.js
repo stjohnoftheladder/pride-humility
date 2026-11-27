@@ -36,13 +36,14 @@ export class LocationActivities {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) }));
     sprite.position.set(x, y, z); sprite.scale.set(3.2, 0.4, 1); group.add(sprite);
     (group.userData.labels ??= []).push(sprite);
+    return sprite;
   }
   person(group, name, role, x, z, color) {
     const figure = new THREE.Group(); figure.position.set(x, 0, z);
     const body = new THREE.Mesh(this.bodyGeometry, new THREE.MeshLambertMaterial({ color })); body.position.y = 0.58;
     const head = new THREE.Mesh(this.headGeometry, this.skin); head.position.y = 1.3;
-    figure.add(body, head); group.add(figure); this.label(group, name, x, 1.9, z);
-    const target = { name, role, x, z, figure };
+    figure.add(body, head); group.add(figure); const label = this.label(group, name, x, 1.9, z);
+    const target = { name, role, x, z, figure, label };
     target.npc = { id: `activity-${role}`, name, role: 'witness', x, z };
     this.level.npcs.push(target.npc);
     return target;
@@ -100,6 +101,19 @@ export class LocationActivities {
     if (id === 'aqueduct') {
       for (let i = 0; i < 4; i++) this.level.addCollider(52.2 + offset, 80 + i * 3 + zOffset, 1.6, 1.6, 0.7, id);
     } else this.level.addCollider(53 + offset, 156 + zOffset, 1.7, 1.2, 0.85, id);
+    if (id === 'forumConstantine') {
+      site.guard = this.person(group, 'Watchman', 'forum-watchman', 45.7, 160.5, 0x6d5940);
+      site.spectators = [this.person(group, 'A neighbor', 'forum-neighbor', 49, 159, 0x776d54), this.person(group, 'A cloth buyer', 'forum-buyer', 49.5, 155, 0x61706c)];
+      for (const person of site.spectators) {
+        person.arms = [-1, 1].map(side => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), new THREE.MeshLambertMaterial({color:0x776d54}));
+          arm.position.set(side * 0.28, 0.8, 0); person.figure.add(arm); return arm;
+        });
+      }
+      for (const person of [site.guard, ...site.spectators]) { person.x += offset; person.z += zOffset; }
+      site.people = [...site.targets.filter(t=>t.figure), site.guard, ...site.spectators];
+      for (const person of site.people) person.home = {x:person.x,z:person.z};
+    }
     site.beacon = makeBeacon(group);
     this.sites.set(id, site); return site;
   }
@@ -133,7 +147,16 @@ export class LocationActivities {
     b.userData.diamond.position.y = 2.3 + Math.sin(t * 3) * 0.12; b.userData.diamond.rotation.y = t * 1.5;
   }
   start(def) { this.hud.clearResult();
-    this.active = def; this.site = this.build(def.id); this.keys = {}; this.player.clearKeys();
+    this.active = def; this.site = this.build(def.id);
+    if (def.id === 'forumConstantine') {
+      this.forumAftermath = null;
+      for (const person of this.site.people) {
+        this.poseForumPerson(this.site, person, person.home.x, person.home.z);
+        person.figure.visible = person.label.visible = true; person.figure.rotation.set(0,0,0);
+        person.label.userData.departed = false;
+        for (const arm of person.arms ?? []) arm.rotation.set(0,0,0);
+      }
+    } this.keys = {}; this.player.clearKeys();
     this.game = { water: 64, filled: [0,0,0,0], selected: -1, time: 0, advice: false, done: null, seen: new Set(), asked: false };
     this.el.style.display = 'block'; this.el.querySelector('strong').textContent = def.id === 'aqueduct' ? 'THE WATER KEEPER' : 'THE PURSE IN THE SQUARE';
     this.hud.message(def.id === 'aqueduct' ? 'Fill the mill, hospital and homes, or fill the patron’s fountain first and take his praise (the homes may go short). Eudokia the keeper knows the gates.' : 'The merchant accuses Menas, and the crowd wants a verdict. Hear the witnesses and look behind the stall, then decide at Leontios: explain, or accuse.', 7000);
@@ -201,12 +224,13 @@ export class LocationActivities {
     if (FEATURES[this.active.id] === false) { this.close(); return; }
     if (document.hidden) { this.keys = {}; this.player.clearKeys(); return; }
     this.player.update(dt);
+    if (this.active.id === 'forumConstantine' && this.game.done) this.advanceForumAftermath(dt);
     if (!this.inArea()) { this.close({ walkingAway: true }); return; }
     for (const label of this.site.group.userData.labels) {
       const distance = Math.hypot(label.position.x + this.site.group.position.x - this.player.pos.x, label.position.z + this.site.group.position.z - this.player.pos.z);
       const scale = THREE.MathUtils.clamp(distance / 4, 0.2, 1);
       label.scale.set(2.4 * scale, 0.3 * scale, 1);
-      label.visible = distance > 1.3;
+      label.visible = !label.userData.departed && distance > 1.3;
     }
     const g = this.game, target = this.nearest();
     if (this.active.id === 'aqueduct') {
@@ -247,8 +271,46 @@ export class LocationActivities {
     if (next?.role === 'merchant') return 'Every account is in: go back to Leontios the merchant (gold marker) and decide';
     return next ? `Next: ${next.role === 'purse' ? 'look behind the stall' : `hear ${next.name.split(' ·')[0]}`} (gold marker), before anyone decides` : '';
   }
+  poseForumPerson(site, person, x, z) {
+    person.x=x; person.z=z;
+    person.figure.position.set(x-site.group.position.x,0,z-site.group.position.z);
+    person.label.position.set(x-site.group.position.x,1.9,z-site.group.position.z);
+    person.npc.x=x; person.npc.z=z;
+  }
+  advanceForumAftermath(dt) {
+    const aftermath=this.forumAftermath; if (!aftermath || aftermath.time>=18) return;
+    const {site,outcome}=aftermath;
+    aftermath.time=Math.min(18,aftermath.time+dt);
+    const t=aftermath.time;
+    const merchant=site.targets.find(p=>p.role==='merchant'), porter=site.targets.find(p=>p.role==='porter'), sweeper=site.targets.find(p=>p.role==='sweeper');
+    const bow=Math.sin(Math.min(1,t/2)*Math.PI)*0.28;
+    if(outcome==='proud') {
+      const distance=Math.min(20,t*1.4);
+      for(const [person,lag] of [[porter,0],[site.guard,1.3]]) {
+        this.poseForumPerson(site,person,porter.home.x+distance-lag,porter.home.z);
+        person.figure.rotation.set(0,-Math.PI/2,Math.sin(t*7)*0.025);
+        person.figure.visible=person.label.visible=person.x<44.5;
+        person.label.userData.departed=!person.figure.visible;
+      }
+      for(const person of site.spectators) {
+        person.arms.forEach((arm,i)=>arm.rotation.set(t<3?-0.9:0,0,t<3?(i?1:-1)*(0.55+Math.sin(t*12)*0.2):0));
+      }
+      merchant.figure.rotation.x=-bow;
+    } else {
+      const progress=Math.min(1,t/2);
+      merchant.figure.rotation.x=bow;
+      porter.figure.rotation.x=bow*0.5;
+      this.poseForumPerson(site,sweeper,sweeper.home.x-progress*0.7,sweeper.home.z-progress*0.8);
+      sweeper.figure.rotation.x=bow*0.5;
+      for(const person of site.spectators) person.figure.rotation.x=bow*0.4;
+    }
+  }
+  updateAftermath(dt) {
+    if(this.forumAftermath && !(this.active?.id==='forumConstantine'&&this.game.done)) this.advanceForumAftermath(dt);
+  }
   finish(outcome) {
     if (this.game.done) return;
+    if(this.active.id==='forumConstantine') this.forumAftermath={site:this.site,outcome,time:0};
     this.game.done = outcome; this.keys = {}; this.player.clearKeys();
     const key=`activity:${this.active.id}`, reward=outcome!=='unfinished'&&!this.branch.flags[key];
     const kept = reward ? grantKeepsake(this.branch.inventory, this.active.id, outcome) : null;

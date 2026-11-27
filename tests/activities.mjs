@@ -111,14 +111,25 @@ export async function testActivities(browser, newPage, check) {
   check('forum: hearing witnesses and returning the purse resolves mercy', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'humble' && g.branch.grace === 9;
   }));
+  check('forum: humble ending acknowledges witnesses without extra rewards',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),s=a.site,anna=s.targets.find(t=>t.role==='sweeper'),merchant=s.targets.find(t=>t.role==='merchant');
+    const grace=g.branch.grace;a.advanceForumAftermath(1);
+    return anna.x<anna.home.x&&merchant.figure.rotation.x>0&&g.branch.grace===grace;
+  }));
   check('forum: returned purse disappears and practice reuses the same props', await page.evaluate(() => {
     const a=window.__game.activities(),count=a.site.group.children.length,hidden=!a.site.purse.visible;
     window.__game.key('KeyR');return hidden&&a.site.purse.visible&&a.site.group.children.length===count;
   }));
+  check('forum: retry restores actors and their inspection positions',await page.evaluate(()=>window.__game.activities().site.people.every(p=>p.x===p.home.x&&p.z===p.home.z&&p.npc.x===p.x&&p.figure.visible)));
   await page.keyboard.press('r');   // R returns the pilgrim to where the activity began
   await page.evaluate(() => window.__game.teleport(30.5, 85.5)); await page.keyboard.press('f');
   check('forum: accusation resolves pride; replay cannot change the saved result', await page.evaluate(() => {
     const g = window.__game; return g.activities().snapshot().outcome === 'proud' && g.branch.pride === 0 && g.branch.flags['activity:forumConstantine'] === 'humble';
+  }));
+  check('forum: accusation sends Menas away with a watchman and visible applause',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),s=a.site,p=s.targets.find(t=>t.role==='porter');
+    a.advanceForumAftermath(1);
+    return p.x>p.home.x&&s.guard.x> s.guard.home.x&&s.spectators.every(p=>p.arms[0].rotation.x<0)&&g.branch.pride===0;
   }));
   const departed = await page.evaluate(() => {
     const g = window.__game, a = g.activities();
@@ -130,6 +141,11 @@ export async function testActivities(browser, newPage, check) {
   });
   check('forum: leaving for the port releases the activity without stopping walking or changing rewards',
     departed.state === 'explore' && departed.active === null && departed.hidden && departed.walking && departed.unchanged, JSON.stringify(departed));
+  check('forum: departure finishes after leaving and keeps names with people',await page.evaluate(()=>{
+    const g=window.__game,a=g.activities(),s=a.site,p=s.targets.find(t=>t.role==='porter');
+    a.updateAftermath(18);
+    return !p.figure.visible&&!p.label.visible&&!s.guard.figure.visible&&p.npc.x===p.x&&g.branch.pride===0&&g.branch.grace===9;
+  }));
   await enter('aqueduct');
   await page.evaluate(() => { const g = window.__game; g.teleport(49.5, 120); g.activities().update(0); });
   check('aqueduct: walking beyond its court returns to exploration', await page.evaluate(() => window.__game.state() === 'explore' && window.__game.activities().snapshot() === null));
