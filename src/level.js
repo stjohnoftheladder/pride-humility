@@ -27,15 +27,20 @@ function makeSkyTexture() {
   return tex;
 }
 
+// Projected panel height: nearby names stay modest, distant names recede.
+function wayfindingHeight(depth, aspect) {
+  return Math.min(26, 145 / Math.sqrt(Math.max(1, depth)), 150 / aspect);
+}
+
 function makeWayfindingLabel(text) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   ctx.font = 'bold 56px sans-serif';
   canvas.width = Math.ceil(ctx.measureText(text).width + 96);
   canvas.height = 144;
-  ctx.fillStyle = '#120d07';
+  ctx.fillStyle = 'rgba(18,13,7,0.84)';
   ctx.strokeStyle = '#f3d276';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 3;
   ctx.fillRect(3, 3, canvas.width-6, 138);
   ctx.strokeRect(3, 3, canvas.width-6, 138);
   ctx.fillStyle = '#ffe5a0';
@@ -53,13 +58,15 @@ function makeWayfindingLabel(text) {
   sprite.scale.set(1.6*aspect, 1.6, 1);
   sprite.userData.text = text;
   sprite.userData.wayfindingAspect = aspect;
-  // The world renders at 640×360. Keep letters at least twelve render pixels
-  // high, instead of allowing the distant name to collapse into a blur.
+  // Scale gently with distance instead of enforcing one large screen size.
+  // Cap close signs and fade the farthest names before they become visual noise.
   const view = new THREE.Vector3(), size = new THREE.Vector2();
   sprite.onBeforeRender = (renderer, _scene, camera) => {
     sprite.getWorldPosition(view).applyMatrix4(camera.matrixWorldInverse);
     renderer.getDrawingBufferSize(size);
-    const height = Math.max(1.6, 32 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2)) * Math.max(0,-view.z)/size.y);
+    const depth=Math.max(1,-view.z);
+    const height = wayfindingHeight(depth,aspect) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2)) * depth/size.y;
+    sprite.material.opacity=THREE.MathUtils.clamp((180-depth)/70,0,1);
     sprite.scale.set(height*aspect,height,1);
     sprite.updateMatrix(); sprite.updateMatrixWorld(true);
     sprite.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,sprite.matrixWorld);
@@ -1543,15 +1550,14 @@ export class Level {
     if(FEATURES.hagiaEirene!==false&&this.choirRoomBounds?.containsPoint(camera.position)){for(const label of this.wayfindingLabels)label.visible=false;return;}
     camera.updateMatrixWorld();
     const position=new THREE.Vector3(),projected=new THREE.Vector3(),candidates=[];
-    const projection=2*Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2));
     for(const label of this.wayfindingLabels){
       label.visible=false;
       let enabled=true;for(let p=label.parent;p;p=p.parent)if(!p.visible){enabled=false;break;}
       if(!enabled)continue;
       label.getWorldPosition(position);projected.copy(position).project(camera);
       const depth=-position.applyMatrix4(camera.matrixWorldInverse).z;
-      if(depth<=0||Math.abs(projected.y)>1.1||Math.abs(projected.x)>1.2)continue;
-      const height=Math.max(32,1.6/depth/projection*360),width=height*label.userData.wayfindingAspect;
+      if(depth<=0||depth>=180||Math.abs(projected.y)>1.1||Math.abs(projected.x)>1.2)continue;
+      const height=wayfindingHeight(depth,label.userData.wayfindingAspect),width=height*label.userData.wayfindingAspect;
       const x=(projected.x+1)*320,y=(1-projected.y)*180;
       candidates.push({label,x,y,width,height,score:Math.hypot(projected.x,projected.y)+depth*0.001});
     }

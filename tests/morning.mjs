@@ -8,11 +8,16 @@ export async function testMorning(browser,newPage,check){
  await page.reload();await page.waitForFunction(()=>window.__game);
  check('morning: reload retains elapsed time, responsibility and purchases',await page.evaluate(()=>{const g=window.__game;g.morning.begin();g.setState('explore');return g.morning.run.elapsed>=240&&g.morning.run.boots&&g.branch.flags['errand:bread']==='carrying'&&g.player.travelBoost===1.15;}));
  check('hagia sophia: the old road sign is no longer a remote entrance',await page.evaluate(()=>{const g=window.__game;g.teleport(52.5,310.5);g.key('KeyE');return g.state()==='explore'&&!g.morning.run.arrived;}));
- check('wayfinding: the distant church name stays readable and long names fit their signs',await page.evaluate(()=>{
-  const g=window.__game,sign=g.level.group.getObjectByName('hagia-sophia-sign');g.teleport(52.5,230);g.camera.lookAt(sign.position);g.level.update(0,0,g.camera);g.renderer.render(g.scene,g.camera);
-  const depth=-sign.position.clone().applyMatrix4(g.camera.matrixWorldInverse).z;
-  const pixels=sign.scale.y*g.camera.projectionMatrix.elements[5]/depth*g.renderer.domElement.height/2;
-  return sign.visible&&pixels>=31.9&&!sign.material.fog&&!sign.material.toneMapped&&g.level.wayfindingLabels.every(s=>{const c=s.material.map.image;return c.getContext('2d').measureText(s.userData.text).width<=c.width-90;});
+ check('wayfinding: signs shrink with distance, stay capped nearby, and long names fit',await page.evaluate(()=>{
+  const g=window.__game,sign=g.level.group.getObjectByName('hagia-sophia-sign');
+  const samples=[[70,304.5],[52.5,250],[52.5,190]].map(([x,z])=>{
+    g.teleport(x,z);g.camera.lookAt(sign.position);g.level.update(0,0,g.camera);
+    // Measure its rendered size even when another name wins overlap priority.
+    sign.visible=true;g.renderer.render(g.scene,g.camera);
+    const depth=-sign.position.clone().applyMatrix4(g.camera.matrixWorldInverse).z;
+    return {pixels:sign.scale.y*g.camera.projectionMatrix.elements[5]/depth*g.renderer.domElement.height/2,opacity:sign.material.opacity};
+  });
+  return samples[0].pixels<=26.1&&samples[0].pixels>samples[1].pixels&&samples[1].pixels>samples[2].pixels&&samples[2].opacity<samples[0].opacity&&!sign.material.fog&&!sign.material.toneMapped&&g.level.wayfindingLabels.every(s=>{const c=s.material.map.image;return c.getContext('2d').measureText(s.userData.text).width<=c.width-90;});
  }));
  check('hagia sophia: the paved approach reaches the actual door without walls or pillars blocking it',await page.evaluate(()=>{
   const g=window.__game,e=g.level.hagiaEntrance;
