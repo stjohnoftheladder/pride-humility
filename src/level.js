@@ -834,7 +834,7 @@ export class Level {
     const x0 = x * CELL, x1 = (x + w) * CELL, z0 = y * CELL, z1 = (y + h) * CELL;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const gold = this.mat.get('gold'), plaster = this.mat.get('plaster');
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 0.9, 0.14, z1 - z0 - 0.9), this.mat.get('stone_floor'));
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 0.9, 0.14, z1 - z0 - 0.9), new THREE.MeshLambertMaterial({color:0xd6cebb}));
     slab.position.set(cx, 0.07, cz);
     g.add(slab);
     for (const [kx, kz, kw, kd] of [[cx, z0 + 0.45, x1 - x0 - 0.9, 0.26], [cx, z1 - 0.45, x1 - x0 - 0.9, 0.26]]) {
@@ -842,20 +842,24 @@ export class Level {
       kerb.position.set(kx, 0.12, kz);
       g.add(kerb);
     }
-    // A single colonnade down the court's spine: three cells deep is not room
-    // for a peristyle, and columns set on the spine leave the ends open. Spaced
-    // every three cells, starting clear of the Milion's plot, so the pilgrim can
-    // always pass between them.
-    const spine = (y + 1.5) * CELL;
-    for (let i = 2; i < w; i += 3) {
-      const px = (x + i + 0.5) * CELL;
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 5.2, 10), plaster);
-      shaft.position.set(px, 2.6, spine);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.34, 0.42, 10), gold);
-      cap.position.set(px, 5.41, spine);
-      g.add(shaft, cap);
-      this.addCollider(px, spine, 0.9, 0.9, 5.6, site.id);
+    slab.name='augustaion-marble-square';
+    // Leave the middle open. Porticoes belong to the edges of a public square.
+    const columns=[];
+    for(const z of [z0+1.5,z1-1.5])for(const px of [67.5,73.5,79.5,85.5,91.5,96])columns.push([px,z]);
+    const matrix=new THREE.Matrix4();
+    const shafts=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3,0.36,5.2,10),plaster,columns.length);
+    const caps=new THREE.InstancedMesh(new THREE.BoxGeometry(0.95,0.32,0.95),gold,columns.length);
+    columns.forEach(([px,z],i)=>{matrix.makeTranslation(px,2.6,z);shafts.setMatrixAt(i,matrix);matrix.makeTranslation(px,5.35,z);caps.setMatrixAt(i,matrix);this.addCollider(px,z,0.9,0.9,5.6,site.id);});
+    g.add(shafts,caps);
+    for(const z of [z0+1.5,z1-1.5]){
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(30,0.3,1.6),plaster);beam.position.set(81.75,5.65,z);g.add(beam);
     }
+    const joints=new THREE.MeshBasicMaterial({color:0xaaa08a});
+    const lines=[];for(let px=x0+3;px<x1;px+=3)lines.push([px,cz,0.025,z1-z0-1]);
+    for(let z=z0+3;z<z1;z+=3)lines.push([cx,z,x1-x0-1,0.025]);
+    const paving=new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.008,1),joints,lines.length);
+    lines.forEach(([px,z,w,d],i)=>{matrix.makeScale(w,1,d);matrix.setPosition(px,0.145,z);paving.setMatrixAt(i,matrix);});g.add(paving);
+
   }
 
   /** The Milion: mile zero — four piers, four arches, a dome, and a crossing
@@ -1055,6 +1059,22 @@ export class Level {
     crossV.position.set(cx, WALL_H + 4.1, cz);
     const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.6), gold);
     crossH.position.set(cx, WALL_H + 4.25, cz);
+    // A small practice hall off the square, with a genuine walkable doorway.
+    const room=new THREE.Group();room.name='choir-practice-room';g.add(room);
+    this.choirRoomBounds=new THREE.Box3(new THREE.Vector3(84,0,320),new THREE.Vector3(99,7,333));
+    const wall=(w,h,d,x,y,z,solid=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),plaster);m.position.set(x,y,z);room.add(m);if(solid)this.addCollider(x,z,w,d,h,site.id);};
+    wall(0.3,7,13,84,3.5,326.5);wall(0.3,7,13,99,3.5,326.5);
+    wall(15,7,0.3,91.5,3.5,333);
+    wall(4.7,7,0.3,86.35,3.5,320);wall(7.7,7,0.3,95.15,3.5,320);
+    wall(2.6,3.8,0.3,90,5.1,320,false);
+    wall(15.3,0.25,13.3,91.5,7.05,326.5,false);
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(14.7,0.08,12.7),this.mat.get('wood_floor'));floor.position.set(91.5,0.18,326.5);room.add(floor);
+    for(const x of [87.5,92.5]){
+      const stand=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.06,0.4),this.mat.get('wood_floor'));stand.position.set(x,1.05,323.7);stand.rotation.x=0.25;room.add(stand);
+      const support=new THREE.Mesh(new THREE.BoxGeometry(0.06,1,0.06),this.mat.get('wood_floor'));support.position.set(x,0.5,323.7);room.add(support);
+      const page=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.012,0.3),new THREE.MeshLambertMaterial({color:0xe3d5b3}));page.position.set(x,1.09,323.7);page.rotation.x=0.25;room.add(page);
+    }
+    const light=new THREE.PointLight(0xffd29b,18,16,2);light.position.set(90,4.5,325);room.add(light);
     g.add(drum, trim, dome, crossV, crossH);
   }
 
@@ -1519,6 +1539,8 @@ export class Level {
   /** Keep nearby names from covering one another as their type stays legible. */
   updateWayfinding(camera) {
     if(!this.wayfindingLabels){this.wayfindingLabels=[];this.group.traverse(o=>{if(o.userData.wayfindingAspect)this.wayfindingLabels.push(o);});}
+    // The practice room has its own names; distant city signs stay outdoors.
+    if(FEATURES.hagiaEirene!==false&&this.choirRoomBounds?.containsPoint(camera.position)){for(const label of this.wayfindingLabels)label.visible=false;return;}
     camera.updateMatrixWorld();
     const position=new THREE.Vector3(),projected=new THREE.Vector3(),candidates=[];
     const projection=2*Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2));

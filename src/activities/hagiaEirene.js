@@ -15,24 +15,24 @@ export class HagiaEireneActivity extends SiteActivity {
   clock = false;
   listPeople = true;
   title = 'THE SHARED PHRASE';
-  room = 'Hagia Eirene';
+  room = 'Hagia Eirene · Choir practice';
   controls = 'WASD walk · E begin · Space sing on your beats · 2 sing out · Q / Esc leave · R retry';
   intro = 'Listen once. Then sing with Romanos, and rest while Kassia answers.';
-  area = { minX: 82, maxX: 99, minZ: 314.5, maxZ: 325 };
+  area = { minX: 82, maxX: 99, minZ: 317, maxZ: 334 };
   build(group) {
     const lampGeometry = new THREE.SphereGeometry(0.28, 10, 8);
     const lamp = (x, color) => {
-      const m = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color })); m.position.set(x, 2.35, 316.4); group.add(m); return m;
+      const m = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color })); m.position.set(x, 2.35, 324.4); group.add(m); return m;
     };
-    this.site.targets.push({ ...this.person(group, 'Romanos · Cantor', 'cantor', 87.5, 316.4, 0x3d4a6b), role: 'cantor' });
-    this.site.targets.push({ ...this.person(group, 'Kassia · Quiet singer', 'kassia', 92.5, 316.4, 0x6b4a5d), role: 'kassia' });
-    this.site.targets.push({ name: 'Your place', role: 'place', x: 90, z: 317.6 });
-    this.label(group, 'Your place', 90, 1.6, 317.2);
+    this.site.targets.push({ ...this.person(group, 'Romanos · Cantor', 'cantor', 87.5, 324.4, 0x3d4a6b), role: 'cantor' });
+    this.site.targets.push({ ...this.person(group, 'Kassia · Quiet singer', 'kassia', 92.5, 324.4, 0x6b4a5d), role: 'kassia' });
+    this.site.targets.push({ name: 'Your place', role: 'place', x: 90, z: 325.6 });
+    this.label(group, 'Your place', 90, 1.6, 325.2);
     this.lamps = { cantor: lamp(87.5, 0xf3d276), kassia: lamp(92.5, 0xf3d276), you: lamp(90, 0xf3d276) };
     for (const l of Object.values(this.lamps)) l.material.transparent = true;
   }
   /** Face the singers on entry. */
-  get focus() { return { x: 90, z: 316.4 }; }
+  get focus() { return { x: 90, z: 324.4 }; }
   goal() {
     const g = this.game, place = this.site.targets.find((t) => t.role === 'place');
     const inPlace = Math.hypot(this.player.pos.x - place.x, this.player.pos.z - place.z) < 1.8;

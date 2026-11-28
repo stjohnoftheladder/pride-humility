@@ -139,7 +139,7 @@ const SITE_DATA = [
     label: 'THE AUGUSTAION',
     short: 'AUGUSTAION',   // the mini-map's short form
     kind: 'court',
-    area: { x: 20, y: 105, w: 13, h: 3 },       // east of the road, before the chapel
+    area: { x: 20, y: 104, w: 13, h: 9 },       // broad forecourt south of Hagia Sophia
     note: 'The marble square in front of Hagia Sophia and the forecourt of the Great Palace: the ceremonial heart of the city, paved by Justinian, where emperors were acclaimed and where the Mese, the city’s great avenue, began.',
   },
   {
@@ -181,7 +181,7 @@ const SITE_DATA = [
     label: 'HAGIA EIRENE',
     short: 'HAGIA EIRENE',   // the mini-map's short form
     kind: 'domeBand',
-    band: { x: 28, y: 104, w: 5 },              // sharing its wall with the Sophia band
+    band: { x: 28, y: 108, w: 5 },              // roofed choir hall off the square
     note: 'Hagia Eirene, the church of Holy Peace, was the city’s other great church, sharing an outer wall with Hagia Sophia and the patriarchate, and older than either. Justinian rebuilt both after the Nika fire, and Hagia Eirene still stands in Istanbul today.',
   },
 ];

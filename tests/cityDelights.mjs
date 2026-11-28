@@ -18,6 +18,20 @@ export async function testCityDelights(browser,newPage,check){
   check('market: handwritten codices replace generic goods and the stall is clear of the church court',await page.evaluate(()=>{
     const g=window.__game,n=g.market.npcs.find(n=>n.trade?.goods==='books');return n.id==='vendor-9-1'&&n.z<297&&n.trade.name==='Manuscript seller'&&g.market.manuscripts.getObjectByName('open-parchment-codex');
   }));
+  check('quarter: the Augustaion opens into a square with a clear center and a real choir room',await page.evaluate(()=>{
+    const g=window.__game,square=g.level.featureGroups.augustaion.getObjectByName('augustaion-marble-square'),room=g.level.featureGroups.hagiaEirene.getObjectByName('choir-practice-room');
+    if(!room||square.geometry.parameters.depth<25)return false;
+    for(let x=66;x<=81;x+=0.5)for(let z=329;z<=332;z+=0.5)if(g.level.collideCircle(x,z,0.35,{x,z}))return false;
+    for(let z=318;z<=326;z+=0.2)if(g.level.collideCircle(90,z,0.35,{x:90,z}))return false;
+    return g.level.collideCircle(86,320,0.35,{x:86,z:320})&&!g.delights.churchDoor.children.some(m=>m.geometry?.type==='ShapeGeometry');
+  }));
+  check('quarter: walking through the choir door reaches a separate room and returns to the square',await page.evaluate(()=>{
+    const g=window.__game;g.teleport(90,318);g.camera.rotation.set(0,Math.PI,0);g.player.keys.KeyW=true;
+    for(let i=0;i<130;i++)g.player.update(1/60);g.player.clearKeys();g.level.update(0,0,g.camera);
+    const inside=g.player.pos.z>324&&g.player.pos.z<333&&g.level.wayfindingLabels.every(l=>!l.visible);
+    g.camera.rotation.set(0,0,0);g.player.keys.KeyW=true;for(let i=0;i<130;i++)g.player.update(1/60);g.player.clearKeys();
+    return inside&&g.player.pos.z<320&&g.state()==='explore';
+  }));
   check('delights: doorway rehearsal fades with distance and reuses its audio voices',await page.evaluate(async()=>{
     const g=window.__game,d=g.delights;d.audio.resume();await d.audio.ctx.resume();g.teleport(87,320);d.update(0,'explore');const choir=d.audio._doorwayChoir;
     d.update(1,'explore');const stable=d.audio._doorwayChoir===choir&&choir.voices.length===3;

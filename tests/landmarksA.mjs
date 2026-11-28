@@ -134,7 +134,7 @@ export async function testLandmarksA(browser, newPage, check) {
   check('hagiaEirene: E at the road sign starts the shared phrase', await page.locator('#site-activity-hud').isVisible());
   // sing: press Space close to each of your beats (and Kassia's, when proud)
   const sing = (mode) => page.evaluate((mode) => {
-    const g = window.__game, a = g.activities(); g.key('KeyR'); g.teleport(90, 317.6); a.update(1 / 60); g.key('KeyE');
+    const g = window.__game, a = g.activities(); g.key('KeyR'); g.teleport(90, 325.6); a.update(1 / 60); g.key('KeyE');
     const PART = ['all', 'all', 'all', 'all', 'kassia', 'kassia', 'all', 'all'], sung = new Set();
     let kassiaDark = false;
     for (let i = 0; i < 40 * 60 && !a.game.done; i++) {

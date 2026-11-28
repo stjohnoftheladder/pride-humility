@@ -17,3 +17,9 @@ This remains a compressed, interpretive city, not a measured archaeological reco
 ## Cistern
 
 [The cistern museum](https://yerebatansarnici.gov.tr/en/about-us/) describes a covered reservoir beneath the former Stoa Basilica, supported by columns. The game uses a permanent roof, lowered chamber, descending stairs, and masonry vault arches. Vertical distances and column counts are compressed to keep the existing walking activity legible. Leaving the activity no longer removes the architectural roof.
+
+## Augustaion and choir practice
+
+[Byzantium 1200's Augustaion reconstruction](https://byzantium1200.com/augustaion.html) describes a public square with surrounding colonnades south of Hagia Sophia, reached from the Mese and connected to the palace approach. The game broadens the former narrow strip into an open paved court and moves its columns to the edges. The Milion, palace queue, and procession lane retain their working approaches.
+
+The choir practice hall is a game adaptation, not a reconstruction of an attested room: a roofed side chamber with walls, a walkable doorway, music stands, and room for the shared-phrase activity. Its singers are inside the hall; the old dark doorway painted in the open court is removed.

@@ -25,14 +25,12 @@ export class CityDelights {
     });
     this.buildWater();
     this.rehearsal=new THREE.Group();this.group.add(this.rehearsal);
-    makePerson(level,this.rehearsal,{id:'rehearsal-cantor',name:'Romanos · rehearsing',x:87.5,z:316.4,color:0x3d4a6b});
-    makePerson(level,this.rehearsal,{id:'rehearsal-kassia',name:'Kassia · answering softly',x:92.5,z:316.4,color:0x6b4a5d});
+    makePerson(level,this.rehearsal,{id:'rehearsal-cantor',name:'Romanos · rehearsing',x:87.5,z:324.4,color:0x3d4a6b});
+    makePerson(level,this.rehearsal,{id:'rehearsal-kassia',name:'Kassia · answering softly',x:92.5,z:324.4,color:0x6b4a5d});
     this.churchDoor=new THREE.Group();this.churchDoor.name='rehearsal-doorway';this.group.add(this.churchDoor);
-    const opening=new THREE.Shape();opening.moveTo(-1.1,0);opening.lineTo(-1.1,2.2);opening.absarc(0,2.2,1.1,Math.PI,0,true);opening.lineTo(1.1,0);opening.closePath();
-    const dark=this.mesh(new THREE.ShapeGeometry(opening),0x211b15,this.churchDoor);dark.position.set(90,0,315.1);
-    for(const x of [88.8,91.2]){const post=this.mesh(new THREE.BoxGeometry(0.16,2.2,0.2),0xa9987a,this.churchDoor);post.position.set(x,1.1,315.15);}
-    const arch=this.mesh(new THREE.TorusGeometry(1.2,0.09,4,16,Math.PI),0xa9987a,this.churchDoor);arch.position.set(90,2.2,315.15);
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,5),new THREE.MeshBasicMaterial({color:0xffce79}));lamp.position.set(90,2.5,315.25);this.churchDoor.add(lamp);
+    for(const x of [88.8,91.2]){const post=this.mesh(new THREE.BoxGeometry(0.16,2.2,0.2),0xa9987a,this.churchDoor);post.position.set(x,1.1,319.8);}
+    const arch=this.mesh(new THREE.TorusGeometry(1.2,0.09,4,16,Math.PI),0xa9987a,this.churchDoor);arch.position.set(90,2.2,319.8);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,5),new THREE.MeshBasicMaterial({color:0xffce79}));lamp.position.set(90,2.5,319.7);this.churchDoor.add(lamp);
     this.update(0,'explore');
   }
   mesh(geometry,color,parent=this.group){const mesh=new THREE.Mesh(geometry,material(color));parent.add(mesh);return mesh;}
