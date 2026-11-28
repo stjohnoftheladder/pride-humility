@@ -70,10 +70,14 @@ export class CityDelights {
   }
   update(dt,state){
     const exploring=state==='explore';
+    const supplied=FEATURES.aqueduct!==false&&this.branch.flags['activity:aqueduct']==='humble';
+    const fountain=this.level.courtFountain;
+    if(fountain){fountain.water.visible=supplied;fountain.flow.visible=supplied;}
     const dx=this.player.pos.x-CHANT.x,dz=this.player.pos.z-CHANT.z,yaw=this.player.camera.rotation.y;
     this.audio.doorwayChant?.(exploring&&FEATURES.hagiaEirene!==false?Math.hypot(dx,dz):Infinity,Math.cos(yaw)*dx-Math.sin(yaw)*dz);
     if(!exploring)return;
     this.time+=dt;const p=this.player.pos;
+    if(fountain&&supplied)fountain.ripples.forEach((r,i)=>{const phase=(this.time*0.7+i/3)%1;r.scale.setScalar(0.4+phase*2.2);r.material.opacity=0.5*(1-phase);});
     this.rehearsal.visible=FEATURES.hagiaEirene!==false&&!this.level.npcs.some(n=>n.id==='activity-cantor');
     this.churchDoor.visible=FEATURES.hagiaEirene!==false;
     for(const m of this.memories){
@@ -83,8 +87,8 @@ export class CityDelights {
       if(!close)m.greeted=false;
       m.wave=Math.max(0,m.wave-dt);m.arm.rotation.z=m.wave>0?2.5+Math.sin(m.wave*7)*0.25:0;
     }
-    this.water.visible=FEATURES.aqueduct!==false&&this.branch.flags['activity:aqueduct']==='humble';
+    this.water.visible=supplied;
     if(this.water.visible){this.wheel.rotation.z-=dt*1.3;this.flow.position.y=0.32+Math.sin(this.time*4)*0.008;this.ripples.forEach((r,i)=>r.position.z=153.7+(this.time*0.7+i*0.55)%2.6);this.waterKeeper.figure.rotation.z=0.1+Math.sin(this.time*0.8)*0.07;this.child.figure.rotation.y=Math.sin(this.time)*0.3;}
   }
-  snapshot(){return {memories:this.memories.filter(m=>m.figure.visible).map(m=>m.name),water:this.water.visible,wheel:this.wheel.rotation.z};}
+  snapshot(){return {memories:this.memories.filter(m=>m.figure.visible).map(m=>m.name),water:this.water.visible,fountain:this.level.courtFountain?.flow.visible??false,wheel:this.wheel.rotation.z};}
 }

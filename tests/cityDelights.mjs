@@ -1,10 +1,16 @@
 export async function testCityDelights(browser,newPage,check){
   const {page,errors}=await newPage(browser);
   await page.evaluate(()=>window.__game.setState('explore'));
+  check('opening: no red banners and a short unobstructed walk from the house to the Forum',await page.evaluate(()=>{
+    const g=window.__game,start=g.level.spawns.S[0],points=[[start.x,start.z],[31,73],[31,78],[35,85.5]];
+    if(g.level.spawns.V.length||Math.hypot(start.x-35,start.z-85.5)>35)return false;
+    let length=0;for(let j=1;j<points.length;j++){const [ax,az]=points[j-1],[bx,bz]=points[j];length+=Math.hypot(bx-ax,bz-az);for(let i=0;i<=100;i++){const x=ax+(bx-ax)*i/100,z=az+(bz-az)*i/100;if(g.level.collideCircle(x,z,0.35,{x,z}))return false;}}
+    return length<40&&g.level.courtFountain.z<start.z+4;
+  }));
   check('delights: recognition and neighborhood water wait for the saved humble outcomes',await page.evaluate(()=>{
     const g=window.__game,d=g.delights;d.update(0,'explore');const fresh=d.snapshot();
     for(const id of ['forumConstantine','chalke','harbour','aqueduct'])g.branch.flags[`activity:${id}`]='proud';
-    d.update(0,'explore');return fresh.memories.length===0&&!fresh.water&&d.snapshot().memories.length===0&&!d.water.visible;
+    d.update(0,'explore');return fresh.memories.length===0&&!fresh.water&&!fresh.fountain&&d.snapshot().memories.length===0&&!d.water.visible&&!g.level.courtFountain.flow.visible;
   }));
   check('delights: Menas recognizes you and greeting does not change meters or inventory',await page.evaluate(()=>{
     const g=window.__game,d=g.delights;g.branch.flags['activity:forumConstantine']='humble';g.teleport(58,107);d.update(0,'explore');
@@ -12,7 +18,7 @@ export async function testCityDelights(browser,newPage,check){
     return d.near()?.person.name==='Menas'&&d.memories[0].wave>0&&g.branch.grace===meters[0]&&g.branch.pride===meters[1]&&JSON.stringify(g.branch.inventory.toJSON?.()??g.branch.inventory)===before;
   }));
   check('delights: shared water turns the wheel; pausing stops the street animations',await page.evaluate(()=>{
-    const g=window.__game,d=g.delights;g.branch.flags['activity:aqueduct']='humble';d.update(1,'explore');const moving=d.wheel.rotation.z;d.update(1,'pause');return d.water.visible&&moving!==0&&d.wheel.rotation.z===moving;
+    const g=window.__game,d=g.delights;g.branch.flags['activity:aqueduct']='humble';d.update(1,'explore');const moving=d.wheel.rotation.z;d.update(1,'pause');return d.water.visible&&g.level.courtFountain.flow.visible&&g.level.courtFountain.water.visible&&moving!==0&&d.wheel.rotation.z===moving;
   }));
   check('delights: the cat and bird mosaic are removed',await page.evaluate(()=>{const g=window.__game;return !g.level.group.getObjectByName('courtyard-cat')&&!g.level.group.getObjectByName('hidden-mosaic-bird');}));
   check('market: handwritten codices replace generic goods and the stall is clear of the church court',await page.evaluate(()=>{
@@ -45,7 +51,7 @@ export async function testCityDelights(browser,newPage,check){
   check('delights: following the sound to the doorway lets you join the real choir without duplicate singers',await page.evaluate(()=>{const g=window.__game;g.key('KeyQ');g.delights.update(0,'explore');return g.activities().site.targets.some(t=>t.role==='cantor')&&!g.delights.rehearsal.visible;}));
   await page.evaluate(()=>{const g=window.__game;for(const id of ['forumConstantine','chalke','harbour','aqueduct'])g.branch.flags[`activity:${id}`]='humble';g.branch.save();});
   await page.reload();await page.waitForFunction(()=>window.__game);
-  check('delights: returning to a saved city restores recognition and flowing water',await page.evaluate(()=>{const d=window.__game.delights;return d.snapshot().memories.length===3&&d.water.visible;}));
+  check('delights: returning to a saved city restores recognition and flowing water',await page.evaluate(()=>{const d=window.__game.delights;return d.snapshot().memories.length===3&&d.water.visible&&window.__game.level.courtFountain.flow.visible;}));
   check('delights: no page or console errors',errors.length===0,errors.join('\n'));
   await page.close();
 }

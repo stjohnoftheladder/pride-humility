@@ -305,6 +305,23 @@ export class Level {
     if (this.ladderGuidance) this.ladderGuidance.visible = !!revealed;
   }
 
+  /** A dry neighborhood fountain whose supply returns with the aqueduct. */
+  addCourtFountain(x,z) {
+    const group=new THREE.Group();group.name='start-court-fountain';group.position.set(x,0,z);this.group.add(group);
+    const stone=this.mat.get('stone_wall');
+    const profile=[[0,0],[1.1,0],[1.25,0.12],[1.25,0.7],[1.05,0.7],[1.05,0.18],[0,0.18]].map(([r,y])=>new THREE.Vector2(r,y));
+    group.add(new THREE.Mesh(new THREE.LatheGeometry(profile,20),stone));
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.08,6,24),stone);rim.rotation.x=Math.PI/2;rim.position.y=0.7;group.add(rim);
+    const pillar=new THREE.Mesh(new THREE.BoxGeometry(0.35,1.5,0.35),stone);pillar.position.set(0,0.75,-0.6);group.add(pillar);
+    const spout=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.12,0.5),this.mat.get('gold'));spout.position.set(0,1.42,-0.3);group.add(spout);
+    const water=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,0.035,24),new THREE.MeshPhongMaterial({color:0x6aabba,transparent:true,opacity:0.8,shininess:80}));water.position.y=0.5;water.visible=false;group.add(water);
+    const flow=new THREE.Group();flow.name='restored-court-fountain-flow';flow.visible=false;group.add(flow);
+    const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,1.42,-0.05),new THREE.Vector3(0,1.5,0.6),new THREE.Vector3(0,0.52,0.6));
+    flow.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,0.035,6,false),new THREE.MeshBasicMaterial({color:0x92cbd3,transparent:true,opacity:0.75})));
+    const ripples=Array.from({length:3},(_,i)=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.12,0.14,20),new THREE.MeshBasicMaterial({color:0xd8eff0,transparent:true,opacity:0.5,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,0.525,0.6);flow.add(m);return m;});
+    this.courtFountain={group,x,z,water,flow,ripples};this.addCollider(x,z,2.5,2.5,1.5);
+  }
+
   /** The nobleman's house, sitting on the wall band north of the Gate Court.
    * Faces south so the pilgrim steps out of his door onto the street. */
   addHouse() {
@@ -1201,6 +1218,7 @@ export class Level {
             break;
           }
           case 'F': {
+            if(!MONASTERY){this.addCourtFountain(cx,cz);break;}
             // fountain in the gate court: stone basin + still water + glow
             const basin = new THREE.Mesh(
               new THREE.CylinderGeometry(1.1, 1.25, 0.7, 10),
