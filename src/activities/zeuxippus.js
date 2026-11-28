@@ -78,6 +78,13 @@ export default class ZeuxippusActivity extends SiteActivity {
     site.visitor = this.person(group, 'Anastasia · Older bather', 'visitor', BENCH.x, BENCH.z, 0x8a6f8e);
     const cane=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.85,5),wood);cane.position.set(-0.35,0.43,-0.1);site.visitor.figure.add(cane);
     site.guest = this.person(group, 'Bather', 'guest', 44, Z, 0x6f8a6a, false);
+    site.attendant = this.person(group, 'Bath attendant', 'attendant', 24, 308.7, 0x537d83);
+    site.attendant.figure.name='bath-attendant';
+    const towel=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.42,0.06),new THREE.MeshLambertMaterial({color:0xe3d6b9}));
+    towel.position.set(0.27,0.67,-0.2);towel.rotation.z=-0.15;site.attendant.figure.add(towel);
+    const bucket=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.14,0.28,10),wood);bucket.position.set(24.6,0.14,308.5);group.add(bucket);
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.018,5,12),wood);handle.position.set(24.6,0.4,308.5);group.add(handle);
+    targets.push(site.attendant);
     targets.push(site.visitor);
   }
   reset(g) {
@@ -87,6 +94,7 @@ export default class ZeuxippusActivity extends SiteActivity {
     for (const t of s.targets) if (t.role === 'tile') t.hidden = false;
     this.place(s.visitor, BENCH.x, BENCH.z); s.visitor.figure.position.y = 0;
     s.visitor.figure.rotation.set(0,0,0);s.water.position.y=0.44;
+    this.place(s.attendant,24,308.7);s.attendant.figure.rotation.set(0,0,0);
     s.guest.figure.visible = false; this.place(s.guest, 44, Z); s.guest.figure.position.y = 0;
     this.hud.message('Water glints below the stone rim. Anastasia rests on the bench, her cane beside her.', 5500);
   }
@@ -111,7 +119,8 @@ export default class ZeuxippusActivity extends SiteActivity {
       return;
     }
     if (!target) return;
-    if(code==='KeyE'&&target.role==='basin'){g.examinedBath=true;this.hud.message(this.comfortable()?'The water feels comfortably warm.':g.warmth>BAND[1]?'The water stings your fingers.':'The water is cold against your hand.',3500);}
+    if(code==='KeyE'&&target.role==='attendant'){this.hud.message(this.comfortable()?'The attendant dips a hand into the water. “A good warmth. We keep the woven mats here for wet feet.”':'The attendant folds a towel. “I always test the water with my hand before anyone steps in.”',4500);}
+    else if(code==='KeyE'&&target.role==='basin'){g.examinedBath=true;this.hud.message(this.comfortable()?'The water feels comfortably warm.':g.warmth>BAND[1]?'The water stings your fingers.':'The water is cold against your hand.',3500);}
     else if (code === 'KeyE' && target.role === 'stack' && !g.carrying) { g.carrying = true;g.noticedWalk=true; }
     else if (code === 'KeyE' && target.role === 'tile' && g.carrying) {
       g.carrying = false; g.covered[target.index] = true; s.mats[target.index].visible = true; target.ref.hidden = true;
@@ -150,6 +159,10 @@ export default class ZeuxippusActivity extends SiteActivity {
         if (g.along >= 1) this.finish('humble', 'Anastasia lowers herself into the warm water and closes her eyes. Your own bath can wait.');
       } else if (g.time >= CLOSING) this.finish('unfinished', 'The attendant drains the basin before the bathers come in. Try again.');
     }
+    if(!g.done){
+      this.place(s.attendant,24+Math.sin(g.time*0.18)*0.6,308.7);
+      s.attendant.figure.rotation.y=g.flow?Math.PI/2:0.25*Math.sin(g.time*0.3);
+    }
     if (g.done)this.aftermath(dt);
     if(g.demonstration==null)s.visitor.figure.rotation.z = Math.sin(g.wobble * 18) * 0.2 * g.wobble; g.wobble = Math.max(0, g.wobble - dt);
     s.mats.forEach((mat,i)=>{if(!g.covered[i])return;g.matRoll[i]=Math.min(1,g.matRoll[i]+dt*2);mat.scale.x=0.12+0.88*g.matRoll[i];});
@@ -173,7 +186,11 @@ export default class ZeuxippusActivity extends SiteActivity {
       this.place(s.guest,44-g.guest*(44-BASIN.x-1.8),Z+(g.guest>0.85?1.2*(g.guest-0.85)/0.15:0));
     }else if(g.done==='proud'){
       s.visitor.figure.position.y=-0.2*Math.min(1,t/2);s.visitor.figure.rotation.y=Math.PI/2;
-    }else {s.water.position.y=0.44-0.4*Math.min(1,t/4);s.ripples.visible=false;}
+    }else {
+      const approach=Math.min(1,t/2);this.place(s.attendant,24+(19.3-24)*approach,308.7+approach);s.attendant.figure.rotation.y=Math.PI;
+      if(t>2)s.warm.rotation.z+=dt*3;
+      s.water.position.y=0.44-0.4*Math.min(1,Math.max(0,t-2)/3);s.ripples.visible=false;
+    }
   }
   status() {
     const g = this.game;
@@ -190,6 +207,7 @@ export default class ZeuxippusActivity extends SiteActivity {
       if (g.carrying) return 'The mat is coarse and dry · E to lay it over a slippery patch';
       return g.walking?'Anastasia crosses carefully on the mats':'Anastasia watches the bath from her bench';
     }
+    if (target.role === 'attendant') return 'E · Speak with the bath attendant';
     if (target.role === 'warm' || target.role === 'cool') return `${target.name} · Hold Space to run it`;
     if (target.role === 'stack') return g.carrying ? 'You are carrying a woven mat' : 'E · Take a woven mat';
     if (target.role === 'tile') return g.carrying ? 'E · Cover this slippery patch' : 'E · Examine the slippery stones';

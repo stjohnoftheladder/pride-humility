@@ -8,6 +8,12 @@ export async function testMorning(browser,newPage,check){
  await page.reload();await page.waitForFunction(()=>window.__game);
  check('morning: reload retains elapsed time, responsibility and purchases',await page.evaluate(()=>{const g=window.__game;g.morning.begin();g.setState('explore');return g.morning.run.elapsed>=240&&g.morning.run.boots&&g.branch.flags['errand:bread']==='carrying'&&g.player.travelBoost===1.15;}));
  check('hagia sophia: the old road sign is no longer a remote entrance',await page.evaluate(()=>{const g=window.__game;g.teleport(52.5,310.5);g.key('KeyE');return g.state()==='explore'&&!g.morning.run.arrived;}));
+ check('wayfinding: the distant church name stays readable and long names fit their signs',await page.evaluate(()=>{
+  const g=window.__game,sign=g.level.group.getObjectByName('hagia-sophia-sign');g.teleport(52.5,230);g.camera.lookAt(sign.position);g.level.update(0,0,g.camera);g.renderer.render(g.scene,g.camera);
+  const depth=-sign.position.clone().applyMatrix4(g.camera.matrixWorldInverse).z;
+  const pixels=sign.scale.y*g.camera.projectionMatrix.elements[5]/depth*g.renderer.domElement.height/2;
+  return sign.visible&&pixels>=31.9&&!sign.material.fog&&!sign.material.toneMapped&&g.level.wayfindingLabels.every(s=>{const c=s.material.map.image;return c.getContext('2d').measureText(s.userData.text).width<=c.width-90;});
+ }));
  check('hagia sophia: the paved approach reaches the actual door without walls or pillars blocking it',await page.evaluate(()=>{
   const g=window.__game,e=g.level.hagiaEntrance;
   for(let x=52.5;x<=e.x;x+=0.25){const out={x,z:e.z};if(g.level.collideCircle(x,e.z,0.45,out))return false;}

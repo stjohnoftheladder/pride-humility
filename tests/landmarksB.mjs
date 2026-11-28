@@ -86,6 +86,10 @@ export async function testLandmarksB(browser, newPage, check) {
   // ----- Baths of Zeuxippus -------------------------------------------------------
   await enter('zeuxippus');
   check('baths: E at the road sign opens the basin activity', await page.locator('#site-activity-hud').isVisible());
+  check('baths: a visible attendant carries a towel and offers a hint without solving the bath',await page.evaluate(()=>{
+    const g=window.__game,a=g.siteActivity(),n=a.site.attendant,before=JSON.stringify([a.game.warmth,a.game.covered,g.branch.grace,g.branch.pride]);
+    g.teleport(n.x,n.z+1);g.key('KeyE');return n.figure.visible&&n.figure.children.length===3&&document.getElementById('msg').textContent.includes('test the water')&&before===JSON.stringify([a.game.warmth,a.game.covered,g.branch.grace,g.branch.pride]);
+  }));
   check('baths: the opening leaves the route to discovery instead of prescribing steps',await page.evaluate(()=>{
     const a=window.__game.siteActivity();return a.goal()===null&&!a.beacon.visible&&!a.status().includes('patches covered')&&a.prompt(null).includes('watches')&&a.prompt(a.site.visitor)==='E · Speak with Anastasia';
   }));

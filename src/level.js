@@ -29,25 +29,42 @@ function makeSkyTexture() {
 
 function makeWayfindingLabel(text) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = 'rgba(18, 13, 7, 0.94)';
+  ctx.font = 'bold 56px sans-serif';
+  canvas.width = Math.ceil(ctx.measureText(text).width + 96);
+  canvas.height = 144;
+  ctx.fillStyle = '#120d07';
   ctx.strokeStyle = '#f3d276';
-  ctx.lineWidth = 8;
-  ctx.fillRect(8, 8, 496, 112);
-  ctx.strokeRect(8, 8, 496, 112);
-  ctx.fillStyle = '#f3d276';
-  ctx.font = 'bold 42px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 64);
+  ctx.lineWidth = 5;
+  ctx.fillRect(3, 3, canvas.width-6, 138);
+  ctx.strokeRect(3, 3, canvas.width-6, 138);
+  ctx.fillStyle = '#ffe5a0';
+  ctx.font = 'bold 56px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width/2, 74);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.magFilter = THREE.NearestFilter;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
-  sprite.scale.set(6.4, 1.6, 1);
+  texture.magFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthTest: false, depthWrite: false,
+    fog: false, toneMapped: false,
+  }));
+  const aspect = canvas.width/canvas.height;
+  sprite.scale.set(1.6*aspect, 1.6, 1);
+  sprite.userData.text = text;
+  sprite.userData.wayfindingAspect = aspect;
+  // The world renders at 640×360. Keep letters at least twelve render pixels
+  // high, instead of allowing the distant name to collapse into a blur.
+  const view = new THREE.Vector3(), size = new THREE.Vector2();
+  sprite.onBeforeRender = (renderer, _scene, camera) => {
+    sprite.getWorldPosition(view).applyMatrix4(camera.matrixWorldInverse);
+    renderer.getDrawingBufferSize(size);
+    const height = Math.max(1.6, 32 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2)) * Math.max(0,-view.z)/size.y);
+    sprite.scale.set(height*aspect,height,1);
+    sprite.updateMatrix(); sprite.updateMatrixWorld(true);
+    sprite.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,sprite.matrixWorld);
+  };
+  sprite.frustumCulled = false;
   return sprite;
 }
 
@@ -1499,8 +1516,34 @@ export class Level {
     return this.spawns;
   }
 
+  /** Keep nearby names from covering one another as their type stays legible. */
+  updateWayfinding(camera) {
+    if(!this.wayfindingLabels){this.wayfindingLabels=[];this.group.traverse(o=>{if(o.userData.wayfindingAspect)this.wayfindingLabels.push(o);});}
+    camera.updateMatrixWorld();
+    const position=new THREE.Vector3(),projected=new THREE.Vector3(),candidates=[];
+    const projection=2*Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()/2));
+    for(const label of this.wayfindingLabels){
+      label.visible=false;
+      let enabled=true;for(let p=label.parent;p;p=p.parent)if(!p.visible){enabled=false;break;}
+      if(!enabled)continue;
+      label.getWorldPosition(position);projected.copy(position).project(camera);
+      const depth=-position.applyMatrix4(camera.matrixWorldInverse).z;
+      if(depth<=0||Math.abs(projected.y)>1.1||Math.abs(projected.x)>1.2)continue;
+      const height=Math.max(32,1.6/depth/projection*360),width=height*label.userData.wayfindingAspect;
+      const x=(projected.x+1)*320,y=(1-projected.y)*180;
+      candidates.push({label,x,y,width,height,score:Math.hypot(projected.x,projected.y)+depth*0.001});
+    }
+    const placed=[];
+    for(const c of candidates.sort((a,b)=>a.score-b.score)){
+      if(placed.length>=3)break;
+      if(placed.some(p=>Math.abs(c.x-p.x)<(c.width+p.width)/2+6&&Math.abs(c.y-p.y)<(c.height+p.height)/2+6))continue;
+      c.label.visible=true;placed.push(c);
+    }
+  }
+
   /** Flicker candle lights + face world billboards toward the camera every frame. */
   update(dt, time, camera) {
+    if(camera)this.updateWayfinding(camera);
     // the harbour sea drifts slowly, like the sketch's ruled water breathing
     if (this.seaTextures) {
       for (const tex of this.seaTextures) {

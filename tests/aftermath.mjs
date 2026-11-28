@@ -20,7 +20,7 @@ export async function testAftermath(browser,newPage,check){
   }));
   await enter('zeuxippus');
   check('aftermath: basin drains when the baths close, and retry fills it again',await page.evaluate(()=>{
-    const g=window.__game,a=g.activities();a.finish('unfinished');a.close();a.updateAftermath(5);const drained=a.site.water.position.y<0.1;a.start({id:'zeuxippus'});return drained&&a.site.water.position.y===0.44;
+    const g=window.__game,a=g.activities();a.finish('unfinished');a.close();a.updateAftermath(5);const drained=a.site.water.position.y<0.1&&a.site.attendant.x===19.3;a.start({id:'zeuxippus'});return drained&&a.site.water.position.y===0.44&&a.site.attendant.x===24;
   }));
   check('aftermath: Anastasia sits in the basin and another bather arrives after Q',await page.evaluate(()=>{
     const g=window.__game,a=g.activities();a.finish('humble');a.close();a.updateAftermath(10);return a.site.visitor.x===20&&a.site.visitor.figure.position.y===-0.25&&a.game.guest===1;
