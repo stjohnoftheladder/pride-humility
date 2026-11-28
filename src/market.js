@@ -71,8 +71,10 @@ export class RoadMarket {
     const stalls = [];
     for (const [r, row] of rows.entries()) for (const side of [-1, 1]) {
       const x = side < 0 ? road.x * CELL + 1.25 : (road.x + road.w) * CELL - 1.25;
-      const z = r===9&&side===1?294:row*CELL;
       const trade = TRADES[stalls.length];
+      // Keep the Hippodrome's central gate clear; fish belongs beside the
+      // other stalls farther south, between the glassblower and soup cook.
+      const z = trade.goods === 'fish' ? 258 : r===9&&side===1?294:row*CELL;
       const id = `vendor-${r}-${side}`;
       stalls.push({ x, z, side, trade });
       this.npcs.push({ id, role: 'vendor', name: `${NAMES[stalls.length - 1]} · ${trade.name}`, trade,
