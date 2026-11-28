@@ -904,6 +904,7 @@ async function boot() {
     for (const el of document.querySelectorAll('#title-screen > p:not(.verse):not(.hint)')) el.textContent = 'The first version of the pilgrimage, kept for testing: the Tempter, the Wounded Brother and the Demon of Pride, the elder, the confession altar and the Ladder, in the dark monastery where they began. Progress here is saved apart from the city.';
     document.getElementById('title-timeless').style.display = 'none';
     document.getElementById('start-btn').textContent = 'ENTER THE MONASTERY';
+    document.getElementById('restart-btn').textContent = 'WALK THE LADDER AGAIN';
   }
   // After a finished morning the title offers to continue in the city or start over.
   if (!MONASTERY && morning.run?.arrived) {
