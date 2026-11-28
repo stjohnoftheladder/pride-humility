@@ -2,8 +2,8 @@
 // (public/assets/design/corey.map.png, B&W line art).
 //
 // The map reads as: the pilgrim's house at one end -> a street lined with
-// buildings -> Hagia Sophia at the other. The house now stands just north
-// of the Forum so the opening walk reaches people and activity quickly. We
+// buildings -> Hagia Sophia (dome + tall towers) at the other. We keep the
+// gameplay grid (rooms, corridors, triggers, colliders) exactly as-is and
 // dress the wall bands so the whole walk reads as an open-air Byzantine
 // street: house at the start, buildings along the way, Hagia Sophia rising
 // above the Ladder chamber at the destination.
@@ -12,13 +12,13 @@
 // Every listed cell is a WALL cell (never a walkable floor cell), so the
 // structures never block the route or add colliders.
 
-import { MAP_H, MONASTERY } from './config.js';
+import { MAP_H } from './config.js';
 
 // Hagia Sophia is laid out from where the Ladder chamber stood before the
 // monastery became its own test area (?monastery); the cells stay wall mass.
 const ladder = { x: 27, y: MAP_H - 30, w: 5, h: 5 };
 
-export const HOUSE = { x: 4, y: MONASTERY ? 0 : 16, w: 6, h: 2 };   // nobleman's house, north of the Gate Court
+export const HOUSE = { x: 4, y: 0, w: 6, h: 2 };   // nobleman's house, north of the Gate Court
 export const HAGIA = { x: ladder.x + 1, y: ladder.y + ladder.h, w: 5, h: 1 }; // dome band, south of the Ladder chamber
 
 // Hagia Sophia is fixed scenery rather than a dev addition — the quarter was

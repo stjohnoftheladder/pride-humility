@@ -21,8 +21,8 @@ export const ACCEL = 60;
 export const FRICTION = 12;
 
 export const MAP_W = 34;
-// The road runs the length of the city. Its starting court sits just north
-// of the Forum; the chapel square is at the far south.
+// The road runs the length of the city: the gate court sits at rows 2-6 and
+// the chapel at the far south of the map.
 export const MAP_H = 128;
 // A walkable west forecourt joins the street to Hagia Sophia's actual doors.
 export const HAGIA_ENTRANCE = { x:82.2, z:304.5, wallX:84, court:{x:20,y:99,w:8,h:5} };
@@ -254,11 +254,11 @@ function buildLevelGrid() {
   const g = makeGrid(MAP_W, MAP_H, W);
 
   // --- rooms ---------------------------------------------------------------
-  // The city starts beside the Forum and keeps the road and, at its foot, the square the
+  // The city keeps the gate court, the road and, at its foot, the square the
   // chapel stood on. The monastery test world keeps the old walk, compact:
   // court, road, the spine to the Tempter and the Brother, the Ladder chamber,
   // and the chapel just past it.
-  const court    = { x: 2, y: MONASTERY ? 2 : 18, w: 10, h: 5 };            // gate court (open sky)
+  const court    = { x: 2, y: 2, w: 10, h: 5 };            // gate court (open sky)
   const chapel   = { x: 12, y: MONASTERY ? 30 : MAP_H - 20, w: 11, h: 6 };
   const mainroad = { x: 15, y: 2, w: 5, h: chapel.y - 2 }; // the road from the court south to the chapel
   const tempter  = MONASTERY ? { x: 2, y: 14, w: 11, h: 5 } : null;           // encounter 1
@@ -268,14 +268,11 @@ function buildLevelGrid() {
   for (const r of [court, chapel, tempter, brother, ladder, mainroad]) if (r) carveRoom(g, r.x, r.y, r.w, r.h);
 
   // --- corridors ------------------------------------------------------------
-  carveRow(g, court.y + 2, 12, 14);                                     // court -> the road
+  carveRow(g, 4, 12, 14);                                     // court -> the road
   if (MONASTERY) {
     carveRow(g, 13, 2, 30);                                   // spine: Tempter <- road -> Brother
     carveRow(g, ladder.y, mainroad.x + mainroad.w, ladder.x); // the road -> Ladder chamber
   }
-
-  // The city courtyard opens south into the nearby Forum, without a long detour.
-  if(!MONASTERY)carveRoom(g,court.x,court.y+court.h,court.w,1);
 
   // --- the Port of Theodosius (every enabled wing) --------------------------
   // Each wing is carved from its own block: the quay walkable, the stair down
@@ -350,7 +347,7 @@ function buildLevelGrid() {
     add(court.x + 0, court.y + 0, icon);
     add(court.x + 0, court.y + 4, icon);
   }
-  add(court.x + (MONASTERY ? 3 : 0), court.y + 2, column);
+  add(court.x + 3, court.y + 2, column);
   add(court.x + 7, court.y + 2, fountain);
 
   // chapel decor (monastery only; in the city the chapel's square is open)

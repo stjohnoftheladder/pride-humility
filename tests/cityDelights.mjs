@@ -1,11 +1,8 @@
 export async function testCityDelights(browser,newPage,check){
   const {page,errors}=await newPage(browser);
   await page.evaluate(()=>window.__game.setState('explore'));
-  check('opening: no red banners and a short unobstructed walk from the house to the Forum',await page.evaluate(()=>{
-    const g=window.__game,start=g.level.spawns.S[0],points=[[start.x,start.z],[31,73],[31,78],[35,85.5]];
-    if(g.level.spawns.V.length||Math.hypot(start.x-35,start.z-85.5)>35)return false;
-    let length=0;for(let j=1;j<points.length;j++){const [ax,az]=points[j-1],[bx,bz]=points[j];length+=Math.hypot(bx-ax,bz-az);for(let i=0;i<=100;i++){const x=ax+(bx-ax)*i/100,z=az+(bz-az)*i/100;if(g.level.collideCircle(x,z,0.35,{x,z}))return false;}}
-    return length<40&&g.level.courtFountain.z<start.z+4;
+  check('opening: the original courtyard is restored, without red banners, and keeps its fountain',await page.evaluate(()=>{
+    const g=window.__game,start=g.level.spawns.S[0];return start.x===13.5&&start.z===16.5&&g.level.spawns.V.length===0&&g.level.courtFountain.z===13.5;
   }));
   check('delights: recognition and neighborhood water wait for the saved humble outcomes',await page.evaluate(()=>{
     const g=window.__game,d=g.delights;d.update(0,'explore');const fresh=d.snapshot();

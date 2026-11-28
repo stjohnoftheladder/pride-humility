@@ -1017,12 +1017,11 @@ async function boot() {
   const WAY = ['ahead', 'ahead, right', 'to your right', 'behind, right', 'behind you', 'behind, left', 'to your left', 'ahead, left'];
   function wayTo(x, z) {
     // From the gate court a straight line to anything on the road runs through
-    // the wall: lead out by the court's current door, then onto the road.
-    const court=LEVEL_CFG.rooms.court;
-    const roadX = LEVEL_CFG.rooms.mainroad.x * CELL_W, courtFoot = (court.y+court.h+1) * CELL_W;
+    // the wall: lead out by the court's door (row 4), then onto the road.
+    const roadX = LEVEL_CFG.rooms.mainroad.x * CELL_W, courtFoot = 8 * CELL_W;
     if (player.pos.x < roadX && player.pos.z < courtFoot && z > courtFoot) {
-      x = player.pos.x < (court.x+court.w) * CELL_W ? (court.x+court.w+0.5) * CELL_W : roadX + 2 * CELL_W;
-      z = (court.y+2.5) * CELL_W;
+      x = player.pos.x < 12 * CELL_W ? 12.5 * CELL_W : roadX + 2 * CELL_W;
+      z = 4.5 * CELL_W;
     }
     const yaw = camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     const dx = x - player.pos.x, dz = z - player.pos.z;
