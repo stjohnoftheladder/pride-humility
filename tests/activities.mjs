@@ -69,7 +69,7 @@ export async function testActivities(browser, newPage, check) {
   await page.keyboard.up('w'); await page.keyboard.up('s');
   async function cartRoute(help) {
     return page.evaluate(help => {
-      const g=window.__game,c=g.harbourCart;g.key('KeyR');
+      const g=window.__game,c=g.harbourCart;c.steeringHelp=false;g.key('KeyR');
       const points=[[57.5,359.2],[49,358],[44,359.5],[34.7,359.5]];let index=0;
       for(let i=0;i<6000&&!c.result;i++){
         const t=points[index],d=Math.hypot(c.x-t[0],c.z-t[1]);
@@ -86,7 +86,7 @@ export async function testActivities(browser, newPage, check) {
   const fast = await cartRoute(false);
   check('harbour: skipping the porter resolves the proud route without repeat rewards', fast.outcome === 'proud' && !fast.helped && fast.grace === 6 && fast.pride === 0, JSON.stringify(fast));
   const rescued = await page.evaluate(() => {
-    const g=window.__game,c=g.harbourCart;g.key('KeyR');c.z=356.6;c.x=49;c.yaw=Math.PI;   // nosed into the far quay wall
+    const g=window.__game,c=g.harbourCart;c.steeringHelp=false;g.key('KeyR');c.z=356.6;c.x=49;c.yaw=Math.PI;   // nosed into the far quay wall
     let message=false;for(let i=0;i<9*60;i++){c.keys={KeyW:true};c.update(1/60);if(c.z>358.9&&c.z<361.6&&Math.abs(c.speed)<0.01)message=true;}
     return {message,x:c.x,z:c.z,result:c.result};
   });

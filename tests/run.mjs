@@ -656,11 +656,13 @@ async function runInteractionRegressions(browser) {
       // Survey cards and feature switches from the street. Approaching now
       // starts the activity; leave it before using exploration-only dev keys.
       const settle = async () => {
-        await new Promise(resolve => setTimeout(resolve, 300));
-        for (let i = 0; i < 40 && g.state() === 'activityLoading'; i++) await new Promise(resolve => setTimeout(resolve, 25));
-        if (g.state() === 'activity') g.key('KeyQ');
+        // Advance the approach dwell explicitly, independent of CI frame rate.
+        g.tickWalk(20);
+        for (let i = 0; i < 200 && g.state() === 'activityLoading'; i++) await new Promise(resolve => setTimeout(resolve, 25));
+        if (g.state() === 'race') { g.key('KeyQ'); g.key('KeyQ'); }
+        if (['activity', 'cart'].includes(g.state())) g.key('KeyQ');
         if (g.state() === 'market') g.key('Escape');
-        await new Promise(resolve => setTimeout(resolve, 40));
+        g.tickWalk(1);
       };
       await settle();
       const name = document.getElementById('site-card-name').textContent;
