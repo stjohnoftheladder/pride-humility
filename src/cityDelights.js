@@ -72,12 +72,14 @@ export class CityDelights {
     const exploring=state==='explore';
     const supplied=FEATURES.aqueduct!==false&&this.branch.flags['activity:aqueduct']==='humble';
     const fountain=this.level.courtFountain;
-    if(fountain){fountain.water.visible=supplied;fountain.flow.visible=supplied;}
+    const fountainFlowing = supplied || !!this.branch.flags.firstJourney;
+    if(fountain){fountain.water.visible=fountainFlowing;fountain.flow.visible=fountainFlowing;}
+    this.audio.fountain?.(exploring && fountainFlowing ? Math.hypot(this.player.pos.x - 28.5, this.player.pos.z - 13.5) : Infinity);
     const dx=this.player.pos.x-CHANT.x,dz=this.player.pos.z-CHANT.z,yaw=this.player.camera.rotation.y;
     this.audio.doorwayChant?.(exploring&&FEATURES.hagiaEirene!==false?Math.hypot(dx,dz):Infinity,Math.cos(yaw)*dx-Math.sin(yaw)*dz);
     if(!exploring)return;
     this.time+=dt;const p=this.player.pos;
-    if(fountain&&supplied)fountain.ripples.forEach((r,i)=>{const phase=(this.time*0.7+i/3)%1;r.scale.setScalar(0.4+phase*2.2);r.material.opacity=0.5*(1-phase);});
+    if(fountain&&fountainFlowing)fountain.ripples.forEach((r,i)=>{const phase=(this.time*0.7+i/3)%1;r.scale.setScalar(0.4+phase*2.2);r.material.opacity=0.5*(1-phase);});
     this.rehearsal.visible=FEATURES.hagiaEirene!==false&&!this.level.npcs.some(n=>n.id==='activity-cantor');
     this.churchDoor.visible=FEATURES.hagiaEirene!==false;
     for(const m of this.memories){

@@ -12,8 +12,9 @@ export async function testActivities(browser, newPage, check) {
   check('activities: E loads the aqueduct at its road sign', await page.locator('#world-activity-hud').isVisible());
   await page.waitForFunction(()=>document.getElementById('world-activity-hud').parentElement.id==='world-play-dock');
   check('activities: controls and dialogue stack without overlap', await page.evaluate(()=>{
-    const ids=['msg','world-activity-hud','engage-prompt'];const boxes=ids.map(id=>document.getElementById(id).getBoundingClientRect());
-    return boxes.every((b,i)=>i===0||b.top>=boxes[i-1].bottom)&&boxes[0].top>window.innerHeight/2;
+    const dock=document.getElementById('world-play-dock');
+    const boxes=[...dock.children].filter(el=>getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().height>0).map(el=>el.getBoundingClientRect()).sort((a,b)=>a.top-b.top);
+    return boxes.every((b,i)=>i===0||b.top>=boxes[i-1].bottom-1)&&boxes.every(b=>b.top>=0&&b.bottom<=innerHeight)&&!document.getElementById('activity-guide').hidden;
   }));
   check('aqueduct: targets are inside the landmark, away from the road',await page.evaluate(()=>window.__game.activities().site.targets.every(t=>t.x<40)));
 

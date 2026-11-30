@@ -10,6 +10,7 @@ const WORKER_SPEED = 3.4;     // slower than your walk: guiding means slowing do
 const HOME = { x: 7.5, z: 288 };
 const EXIT = { x0: 40.5, z0: 287.5, z1: 294.5 };
 const LANES = [[14, 280], [20, 281], [26, 280], [32, 281], [14, 296], [20, 295], [26, 296], [32, 295]];
+const DRY_ROUTE = [[43.5,291],[40.5,291],[40.5,281],[35,279.6],[29,279.6],[29,281.2],[23,281.2],[23,279.6],[17,279.6],[17,281.2],[7.5,281.2],[HOME.x,HOME.z]].map(([x,z])=>({x,z}));
 
 export default class CisternActivity extends SiteActivity {
   constructor(options) {
@@ -45,6 +46,9 @@ export default class CisternActivity extends SiteActivity {
     site.worker.range = 2.6;
     site.foreman.range = 2.6;
     targets.push(site.worker, site.foreman);
+    const routeGeometry = new THREE.BufferGeometry().setFromPoints(DRY_ROUTE.map(p => new THREE.Vector3(p.x, this.level.groundHeight(p.x,p.z) - group.parent.position.y + 0.06, p.z)));
+    site.route = new THREE.Line(routeGeometry, new THREE.LineDashedMaterial({ color: 0xe3c478, dashSize: 0.35, gapSize: 0.25, transparent: true, opacity: 0.65, fog: false }));
+    site.route.computeLineDistances(); group.add(site.route);
   }
   reset(g) {
     Object.assign(g, { oil: OIL, found: false, sharing: false, waiting: false, trail: [], echo: 0, last: Infinity, louder: false, passed: 0 });
@@ -65,6 +69,7 @@ export default class CisternActivity extends SiteActivity {
     if (sun) sun.intensity = 0.1;
   }
   cleanup() {
+    this.player.speedLimit = null;
     const s = this.saved; if (!s) return;
     const hemi = this.level.group.children.find(c => c.isHemisphereLight), sun = this.level.group.children.find(c => c.isDirectionalLight);
     if (s.fog && this.scene.fog) { this.scene.fog.color.setHex(s.fog.color); this.scene.fog.near = s.fog.near; this.scene.fog.far = s.fog.far; }
@@ -85,9 +90,12 @@ export default class CisternActivity extends SiteActivity {
   get focus() { return HOME; }
   goal() {
     const g = this.game;
-    if (!g.found) return this.site.worker;          // marked from the start: the dark should not hide the goal
     if (g.waiting) return this.site.worker;
-    return { x: EXIT.x0 + 1, z: (EXIT.z0 + EXIT.z1) / 2 };
+    const leg = g.found ? 'return' : 'out';
+    if (g.routeLeg !== leg) { g.routeLeg = leg; g.routeStep = 0; }
+    const points = g.found ? [...DRY_ROUTE].reverse().slice(1) : DRY_ROUTE.slice(1);
+    while (g.routeStep < points.length - 1 && Math.hypot(this.player.pos.x-points[g.routeStep].x,this.player.pos.z-points[g.routeStep].z) < 1) g.routeStep++;
+    return points[g.routeStep];
   }
   /** Where the echo comes from (or, with `to`, where a spot lies), relative to where you face. */
   echoSide(to = HOME) {
@@ -115,6 +123,7 @@ export default class CisternActivity extends SiteActivity {
     }
   }
   tick(dt, target) {
+    this.player.speedLimit = this.game.sharing ? WORKER_SPEED * 0.95 : null;
     const g = this.game, s = this.site, p = this.player.pos;
     this.darken();
     if(g.done){this.aftermath(dt);return;}
@@ -204,7 +213,7 @@ export default class CisternActivity extends SiteActivity {
     if (g.found && this.atExit() && !(g.sharing && this.workerGap() < 3)) return '[2] Tell Ioannes you explored alone · or go back for Theodoros';
     if (g.sharing) return g.waiting ? 'Slow down: walk back until Theodoros sees the lamp (gold marker)' : 'Walk at his pace to the exit by the road (gold marker)';
     if (g.found) return `Walk to the exit by the road alone (gold marker, ${this.echoSide(this.exitSpot())}) and press 2 to claim the survey · or E beside Theodoros shares the lamp`;
-    return `Walk to the missing worker (gold marker, echo ${this.echoSide()}) · E to call him when you reach him`;
+    return `Follow the lit path around the dry rim (gold marker) · E calls Theodoros when you reach him`;
   }
   snapshot() {
     if (!this.active) return null; const g = this.game, w = this.site.worker;

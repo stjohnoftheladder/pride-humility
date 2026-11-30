@@ -43,10 +43,10 @@ export class Fellowship {
     this.conversation.append(this.callText, this.callControls, this.videoStage);
     this.list = make('div', '', 'fellowship-peers');
     const privacy = make('p', 'Your inventory and story progress stay private. Camera and microphone start off. Either person may decline or leave.', 'fellowship-intro');
-    this.returnButton = this.button('Return to the street · F / Escape', () => this.hide());
+    this.returnButton = this.button('Return to the street · Escape', () => this.hide());
     this.el.append(heading, intro, this.form, this.statusEl, this.controls, this.messageEl, this.conversation, this.list, privacy, this.returnButton);
     parent.appendChild(this.el);
-    this.dock = this.button('F · Fellowship', () => this.show()); this.dock.id = 'fellowship-dock'; parent.appendChild(this.dock);
+    this.dock = this.button('Fellowship', () => this.show()); this.dock.id = 'fellowship-dock'; parent.appendChild(this.dock);
     // the monastery test area is a single-player test bench
     if (new URLSearchParams(location.search).has('monastery')) this.dock.style.display = 'none';
     window.addEventListener('pagehide', () => { this.disposeCall(); this.client.disconnect(); });
@@ -72,7 +72,6 @@ export class Fellowship {
   notice(message) { this.messageEl.textContent = message; }
   key(event) {
     if (event.code === 'Escape') { event.preventDefault(); if (!event.repeat) this.hide(); return; }
-    if (event.code === 'KeyF' && !['INPUT', 'TEXTAREA'].includes(event.target.tagName)) { event.preventDefault(); if (!event.repeat) this.hide(); return; }
     if (event.code !== 'Tab') return;
     const controls = [...this.el.querySelectorAll('input,button,iframe')].filter(el => !el.disabled && el.getClientRects().length);
     if (!controls.length) return;
@@ -106,7 +105,7 @@ export class Fellowship {
   render() {
     if (!this.el) return;
     const connected = this.status === 'connected', busy = !!(this.call || this.invitation || this.preparing);
-    this.dock.textContent = connected ? `F · Fellowship · ${this.client.peers.size + 1} here` : 'F · Fellowship';
+    this.dock.textContent = connected ? `Fellowship · ${this.client.peers.size + 1} here` : 'Fellowship';
     this.statusEl.textContent = !this.client.endpoint ? 'Multiplayer is not configured for this build.'
       : connected ? `${this.client.world} · ${this.client.peers.size + 1} here${this.client.videoEnabled ? '' : ' · Audio/video not configured'}`
       : this.status === 'offline' ? 'Join a gathering to meet other players.' : this.status === 'connecting' ? 'Connecting…' : 'Connection lost. Reconnecting…';
@@ -144,7 +143,7 @@ export class Fellowship {
     this.emptyNote ??= make('p', 'You are the first here. Share this gathering link with a friend.');
     this.emptyNote.hidden = this.status !== 'connected' || this.client.peers.size > 0;
     if (!this.emptyNote.parentElement) this.list.append(this.emptyNote);
-    this.dock.textContent = this.status === 'connected' ? `F · Fellowship · ${this.client.peers.size + 1} here` : 'F · Fellowship';
+    this.dock.textContent = this.status === 'connected' ? `Fellowship · ${this.client.peers.size + 1} here` : 'Fellowship';
     const busy = !!(this.call || this.invitation || this.preparing);
     for (const peer of this.client.peers.values()) {
       let row = this.rows.get(peer.id);

@@ -156,6 +156,7 @@ export class RoadMarket {
   nearest(pos, radius = 2.5) {
     let best = null, distance = radius;
     for (const npc of this.npcs) {
+      if (this.focusId && npc.id !== this.focusId) continue;
       const d = Math.hypot(pos.x - npc.x, pos.z - npc.z);
       if (d < distance) { distance = d; best = npc; }
     }
@@ -175,9 +176,19 @@ export class RoadMarket {
     }
   }
 
+  focus(id = null) {
+    this.focusId = id;
+    this.update(0, 0);
+  }
+
   update(dt, time, player) {
     for (let i = 0; i < this.npcs.length; i++) {
       const npc = this.npcs[i];
+      if (this.focusId && npc.id !== this.focusId) {
+        this.dummy.scale.set(0, 0, 0); this.dummy.updateMatrix();
+        this.bodies.setMatrixAt(i, this.dummy.matrix); this.heads.setMatrixAt(i, this.dummy.matrix);
+        continue;
+      }
       if (dt > 0 && !npc.speed) continue;
       let moving = false;
       if (npc.speed) {
@@ -250,6 +261,9 @@ export class RoadMarket {
   /** `handoff` is the errand just delivered here: the screen then holds only
    *  its thanks, and the stall's own scene waits for the next visit. */
   conversation(npc, branch, { handoff = null } = {}) {
+    if (!handoff && npc.id === 'vendor-5-1' && branch.flags.firstJourney?.acknowledged && branch.flags['errand:bread'] === 'quiet') {
+      return { choices: [], paragraphs: ['“There you are. Eleni and Petros have eaten. Thank you for coming with us.”'] };
+    }
     if (handoff) {
       const praise = branch.flags[`errand:${handoff.id}`] === 'praise';
       return { choices: [], paragraphs: [praise

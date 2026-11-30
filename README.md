@@ -100,9 +100,17 @@ Both take effect after BEGIN on the title screen.
 
 ## Controls
 
+On a first visit, Anna teaches walking and looking in the gate court, one
+step at a time. Theodora then receives the bread nearby, shares it with two
+workers, and invites you to a quiet moment of prayer. The service clock waits
+until you choose **Explore the city** after this short favor. **Help**
+(`H` while exploring) can replay the welcome and offers an optional desktop
+click-to-walk prototype for nearby open ground. Hold and drag to look in that
+mode. Keyboard movement cancels a click destination; walls still block walking.
+
 | Context | Input |
 |---|---|
-| Explore | `WASD` move · Mouse look (pointer lock, drag-look fallback) · `Shift` run · `E` interact · `M` map · `I` inventory · `F` fellowship |
+| Explore | `WASD` move · Mouse look (pointer lock, drag-look fallback) · walk up to vendors and activity signs to begin · `Shift` run · `E` / `F` optional interaction · `M` map · `I` inventory · click Fellowship to meet others |
 | Dev (`?debug`) | `1`–`9`, `Shift+1`–`Shift+4` toggle additions · `PageDown`/`PageUp` travel to the next/previous stop |
 | Landmarks | `WASD` walk · `E` act / ask · `Space` the timed work · `1` the humble answer · `2` the proud one (or press it on the choice card) · `R` retry · `Q`/`Esc` leave |
 | Chariot race | `W` drive on · `S` rein in · `A`/`D` steer · `Shift` lash · `E` help the fallen driver · `Q` step down |
@@ -126,7 +134,7 @@ not enabled.
 
 ## Multiplayer and Daily conversations
 
-Press `F` or **Fellowship**, enter your display name and a gathering name, and
+Click **Fellowship**, enter your display name and a gathering name, and
 choose **Join gathering**. Players in the same gathering appear as named 3D
 pilgrims. **Copy gathering link** lets a friend open the same gathering; they
 still choose to join. The default is `pilgrim-way`. Gathering names group players,

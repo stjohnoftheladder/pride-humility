@@ -1564,6 +1564,7 @@ export class Level {
   /** Keep nearby names from covering one another as their type stays legible. */
   updateWayfinding(camera) {
     if(!this.wayfindingLabels){this.wayfindingLabels=[];this.group.traverse(o=>{if(o.userData.wayfindingAspect)this.wayfindingLabels.push(o);});}
+    if(this.quietSigns){for(const label of this.wayfindingLabels)label.visible=false;return;}
     // The practice room has its own names; distant city signs stay outdoors.
     if(FEATURES.hagiaEirene!==false&&this.choirRoomBounds?.containsPoint(camera.position)){for(const label of this.wayfindingLabels)label.visible=false;return;}
     camera.updateMatrixWorld();

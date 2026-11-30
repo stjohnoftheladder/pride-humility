@@ -27,6 +27,8 @@ export class Player {
    *  released during the battle can't leave the pilgrim walking forever). */
   clearKeys() {
     this.keys = {};
+    this.walkTarget = null;
+    this.walkBlocked = false;
   }
 
   /** Request pointer lock without letting a browser rejection become an
@@ -66,10 +68,17 @@ export class Player {
     if (this.keys.KeyA) { wx -= right.x; wz -= right.z; }
     if (this.keys.KeyD) { wx += right.x; wz += right.z; }
     const len = Math.hypot(wx, wz);
+    if (len > 0) this.walkTarget = null;
+    if (this.walkTarget) {
+      const dx = this.walkTarget.x - this.pos.x, dz = this.walkTarget.z - this.pos.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.5) this.walkTarget = null;
+      else { wx = dx / distance; wz = dz / distance; }
+    }
     if (len > 0) { wx /= len; wz /= len; }
     const run = this.keys.ShiftLeft || this.keys.ShiftRight;
-    const maxSpeed = (run ? RUN_SPEED : WALK_SPEED) * (this.travelBoost ?? 1);
-    const k = 1 - Math.exp(-(len > 0 ? ACCEL : FRICTION) * dt);
+    const maxSpeed = Math.min((run ? RUN_SPEED : WALK_SPEED) * (this.travelBoost ?? 1), this.speedLimit ?? Infinity);
+    const k = 1 - Math.exp(-(len > 0 || this.walkTarget ? ACCEL : FRICTION) * dt);
     this.vel.x += (wx * maxSpeed - this.vel.x) * k;
     this.vel.z += (wz * maxSpeed - this.vel.z) * k;
 
@@ -81,6 +90,11 @@ export class Player {
     const out = { x: nx, z: nz };
     for (let i = 0; i < 3; i++) {
       if (!this.level.collideCircle(out.x, out.z, PLAYER_R, out)) break;
+    }
+    if (this.walkTarget && Math.hypot(out.x - this.pos.x, out.z - this.pos.z) < dt * 0.2) {
+      this.walkTarget = null;
+      this.walkBlocked = true;
+      this.onWalkBlocked?.();
     }
     if (Math.abs(out.x - nx) > 1e-4) this.vel.x *= 0.4;
     if (Math.abs(out.z - nz) > 1e-4) this.vel.z *= 0.4;

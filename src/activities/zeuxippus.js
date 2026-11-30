@@ -43,7 +43,7 @@ export default class ZeuxippusActivity extends SiteActivity {
       const glint=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.025),new THREE.MeshBasicMaterial({color:0xdbeaf0,transparent:true,opacity:0.6,depthWrite:false}));glint.rotation.x=-Math.PI/2;glint.position.set(0,0.008,0.15);puddle.add(glint);site.puddles.push(puddle);
       const mat = wovenMat(1.3,1.3,texture); mat.position.set(x, 0.19, Z); group.add(mat);
       site.mats.push(mat);
-      targets.push({ name: 'Slippery stones', role: 'tile', index: site.mats.length - 1, x, z: Z, range: 1.4 });
+      targets.push({ name: 'Slippery stones', role: 'tile', index: site.mats.length - 1, x, z: Z, range: 2.2 });
     });
     site.bath=new THREE.Group();site.bath.name='stone-bath-with-steps';site.bath.position.set(BASIN.x,0,BASIN.z);group.add(site.bath);
     const block=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);m.position.set(x,y,z);site.bath.add(m);};
@@ -106,14 +106,16 @@ export default class ZeuxippusActivity extends SiteActivity {
     const open = s.targets.find(t => t.role === 'tile' && !t.hidden), tap = () => s.targets.find(t => t.role === (g.warmth > BAND[1] ? 'cool' : 'warm'));
     // Let the room introduce the problem. Markers follow things the player has investigated.
     if (g.carrying) return open;
-    if (open&&g.noticedWalk) return s.targets.find(t => t.role === 'stack');
-    if (!this.comfortable()&&g.examinedBath) return tap();
-    return this.safe()&&this.comfortable()?s.visitor:null;
+    if (open) return g.noticedWalk ? s.targets.find(t => t.role === 'stack') : open;
+    if (!g.examinedBath) return s.targets.find(t => t.role === 'basin');
+    if (!this.comfortable()) return tap();
+    return s.visitor;
   }
   safe() { return this.game.covered.every(Boolean); }
   comfortable() { const w = this.game.warmth; return w >= BAND[0] && w <= BAND[1]; }
   act(code, target) {
     const g = this.game, s = this.site;
+    if (['KeyF', 'KeyH'].includes(code) && Math.hypot(this.player.pos.x - BASIN.x, this.player.pos.z - BASIN.z) < 2.4) target = s.targets.find(t => t.role === 'basin');
     if (code === 'KeyF' && target?.role !== 'basin' && !g.walking) {
       this.hud.message(this.comfortable() ? 'To take the basin, stand at it (the stone rim) and press 2.' : 'Warm the water first (hold Space at the warm tap), then press 2 at the basin to take it.', 3500);
       return;
@@ -204,7 +206,7 @@ export default class ZeuxippusActivity extends SiteActivity {
   prompt(target) {
     const g = this.game;
     if (!target) {
-      if (g.carrying) return 'The mat is coarse and dry · E to lay it over a slippery patch';
+      if (g.carrying) return 'Carry the mat to the slippery patch at the gold marker';
       return g.walking?'Anastasia crosses carefully on the mats':'Anastasia watches the bath from her bench';
     }
     if (target.role === 'attendant') return 'E · Speak with the bath attendant';

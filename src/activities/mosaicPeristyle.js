@@ -39,7 +39,7 @@ function tileGeometry(size) {
 
 export default class MosaicPeristyle extends SiteActivity {
   constructor(options) {
-    super(options, { room: ROOM, title: 'THE SHARED FLOOR', center: CENTER, radius: 15, timeLimit: 120,
+    super(options, { room: ROOM, title: 'THE SHARED FLOOR', center: CENTER, radius: 15, timeLimit: 240,
       controls: 'WASD walk · E turn tile / speak · Space press tile · 2 present the floor as yours · 1 name Melania · Q / Esc leave · R retry' });
   }
   build(group) {
@@ -83,7 +83,7 @@ export default class MosaicPeristyle extends SiteActivity {
   get focus() { return CENTER; }
   goal() {
     const g = this.game, p = this.player.pos;
-    if (this.complete()) return this.master;
+    if (this.complete()) return !g.repaired ? PIECES[g.loose] : g.border < BORDER.length ? { x: this.novice.figure.position.x, z: this.novice.figure.position.z } : this.master;
     const open = PIECES.filter((piece, i) => g.rotation[i] !== piece.target);
     return open.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b), open[0]) ?? null;
   }
@@ -96,9 +96,10 @@ export default class MosaicPeristyle extends SiteActivity {
   act(code) {
     const g = this.game, t = this.near(); if (!t) return;
     if (t.role === 'tile' && code === 'KeyE') {
+      if (g.last < 0) this.player.camera.rotation.x = -0.8;
       if (this.complete()) { this.hud.message(t.index === g.loose && !g.repaired ? 'That tile rocks under your hand. Hold Space to press it into the bed.' : 'The tile is set.', 3500); return; }
       const left = (PIECES[t.index].target - g.rotation[t.index] + 4) % 4;
-      if (left) this.hud.message(`The tile turns. ${left} more turn${left > 1 ? 's' : ''} to meet the red line.`, 1500);
+      if (left > 1) this.hud.message(`The tile turns. ${left - 1} more turn${left > 2 ? 's' : ''} to meet the red line.`, 1500);
       if (g.rotation[t.index] === PIECES[t.index].target) { this.hud.message('This tile already meets the red line. Walk to the gold marker for the next one.', 2500); return; }
       g.rotation[t.index] = (g.rotation[t.index] + 1) % 4; g.last = t.index;
       if (g.rotation[t.index] === PIECES[t.index].target) {
@@ -175,10 +176,12 @@ export default class MosaicPeristyle extends SiteActivity {
   }
   status() {
     const g = this.game;
-    return `Your tiles aligned ${this.aligned()}/${PIECES.length} · Melania’s border ${Math.floor(g.border)}/${BORDER.length}${this.complete() && !g.repaired ? ' · one of your tiles sits proud of the bed' : ''} · mortar ${Math.max(0, Math.ceil(120 - g.time))}s`;
+    return `Your tiles aligned ${this.aligned()}/${PIECES.length} · Melania’s border ${Math.floor(g.border)}/${BORDER.length}${this.complete() && !g.repaired ? ' · one of your tiles sits proud of the bed' : ''} · mortar ${Math.max(0, Math.ceil(this.timeLimit - g.time))}s`;
   }
   prompt() {
     const g = this.game, t = this.near();
+    if (t?.role === 'tile' && this.complete() && g.repaired) return g.border >= BORDER.length ? 'The tiles are set. Walk to Kosmas at the gold marker.' : 'Melania is finishing the border. Wait beside her at the gold marker.';
+    if (!t && this.complete() && !g.repaired) return 'Walk to the rocking tile at the gold marker. Hold Space to settle it.';
     if (!t) return this.complete() ? 'Kosmas waits (gold marker): 2 presents the floor as yours' + (g.repaired ? '' : ' · one of your tiles still rocks') : 'Walk onto the tile at the gold marker and press E to turn it';
     if (t.role === 'tile') return this.complete() ? t.index === g.loose && !g.repaired ? 'Hold Space · press the rocking tile into the bed' : 'This tile is set' : 'E · turn the tile until gold meets the red line';
     if (t.role === 'novice') return 'E · speak with Melania';

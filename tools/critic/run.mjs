@@ -12,7 +12,8 @@ const i = process.argv.indexOf('--save');
 const save = path.resolve(i > 0 ? process.argv[i + 1] : path.join('tools', 'critic', 'runs', `remote-${port}`));
 fs.mkdirSync(save, { recursive: true });
 const base = `http://127.0.0.1:${port}`;
-const reply = await (await fetch(`${base}/run`, { method: 'POST', body: steps ?? '[{"read":"now"}]' })).json();
+const input = steps?.startsWith('@') ? fs.readFileSync(steps.slice(1), 'utf8') : steps ?? '[{"read":"now"}]';
+const reply = await (await fetch(`${base}/run`, { method: 'POST', body: input })).json();
 for (const r of reply) {
   if (!r.shot) continue;
   const name = path.basename(r.shot.replace(/\\/g, '/'));
@@ -22,4 +23,5 @@ for (const r of reply) {
   fs.writeFileSync(local, Buffer.from(await res.arrayBuffer()));
   r.shot = local;
 }
+fs.appendFileSync(path.join(save, 'transcript.jsonl'), JSON.stringify({ at: new Date().toISOString(), steps: JSON.parse(input), reply }) + '\n');
 console.log(JSON.stringify(reply, null, 1));

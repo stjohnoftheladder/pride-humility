@@ -432,7 +432,13 @@ export class ChariotRace {
     const finishing = this.phase === 'finish';
     const fwd = !finishing && (k.KeyW || k.ArrowUp);
     const back = finishing || k.KeyS || k.ArrowDown;
-    const steer = finishing ? 0 : ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
+    const manualSteer = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
+    let steer = finishing ? 0 : manualSteer;
+    if (!finishing && this.steeringHelp && !manualSteer) {
+      const point = this.track.at(this.track.project(r.x,r.z) + 3.2, 0.9);
+      const angle = Math.atan2(point.z-r.z,point.x-r.x)-r.heading;
+      steer = THREE.MathUtils.clamp(Math.atan2(Math.sin(angle),Math.cos(angle))*6,-1,1);
+    }
     this.boost = Math.max(0, this.boost - dt * 1.6);
     this.lash = Math.min(1, this.lash + dt * 0.09);
     const top = MAX_SPEED + this.boost;
@@ -445,7 +451,7 @@ export class ChariotRace {
     r.heading += rate * dt;
     // The horses know the course: they lean toward the racing line a few strides
     // ahead, strongly when the reins are slack, gently when you steer.
-    if (!finishing && r.v > 0.5) {
+    if (!finishing && r.v > 0.5 && (!this.steeringHelp || manualSteer)) {
       const turn = this.bearingAhead(r);
       r.heading += THREE.MathUtils.clamp(turn, -1, 1) * (steer ? 0.5 : 1.6) * dt;
     }

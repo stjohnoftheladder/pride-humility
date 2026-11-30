@@ -23,6 +23,11 @@ import { pictogram, citizenPortrait } from './pictograms.js';
 import { Fellowship } from './multiplayer/fellowship.js';
 import { CityDelights } from './cityDelights.js';
 import { canReturn } from './repentance.js';
+import { Approach } from './approach.js';
+import { Welcome, welcomeSeen } from './welcome.js';
+import { FirstJourney } from './firstJourney.js';
+import { ActivityGuide } from './activityGuide.js';
+import { PlaytestNotes } from './playtestNotes.js';
 
 // ----- content (drafted; refined in the content pass) --------------------------
 const ELDER_LINES = [
@@ -109,7 +114,6 @@ async function boot() {
   if (debugMode) {
     document.getElementById('top-right').style.display = 'flex';
     document.getElementById('dev-hints').style.display = 'block';
-    document.getElementById('title-dev').style.display = 'block';
   }
   const materials = new Materials();
   materials.load();
@@ -137,12 +141,12 @@ async function boot() {
     const ink = signCanvas.getContext('2d'); ink.fillStyle = '#20180f'; ink.fillRect(0, 0, 512, 96);
     ink.strokeStyle = '#f3d276'; ink.lineWidth = 5; ink.strokeRect(3, 3, 506, 90);
     ink.fillStyle = '#f3d276'; ink.font = '22px monospace'; ink.textAlign = 'center';
-    ink.fillText(stop.label.toUpperCase(), 256, 38); ink.font = '17px monospace'; ink.fillText('APPROACH · E', 256, 72);
+    ink.fillText(stop.label.toUpperCase(), 256, 38); ink.font = '17px monospace'; ink.fillText('WALK UP TO BEGIN', 256, 72);
     const texture = new THREE.CanvasTexture(signCanvas);
     const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
     marker.name = `activity-${stop.id}`; marker.position.set(stop.x, 2.6, stop.z); marker.scale.set(3.4, 0.64, 1);
     let shown=stop.label;
-    activitySigns.push(()=>{const label=activityLabel(stop);if(label===shown)return;shown=label;ink.fillStyle='#20180f';ink.fillRect(0,0,512,96);ink.strokeStyle='#f3d276';ink.lineWidth=5;ink.strokeRect(3,3,506,90);ink.fillStyle='#f3d276';ink.font='22px monospace';ink.fillText(label.toUpperCase(),256,38);ink.font='17px monospace';ink.fillText('APPROACH · E',256,72);texture.needsUpdate=true;});
+    activitySigns.push(()=>{marker.visible=!welcome?.active&&!firstJourney?.active;const label=activityLabel(stop);if(label===shown)return;shown=label;ink.fillStyle='#20180f';ink.fillRect(0,0,512,96);ink.strokeStyle='#f3d276';ink.lineWidth=5;ink.strokeRect(3,3,506,90);ink.fillStyle='#f3d276';ink.font='22px monospace';ink.fillText(label.toUpperCase(),256,38);ink.font='17px monospace';ink.fillText('WALK UP TO BEGIN',256,72);texture.needsUpdate=true;});
     const owner=level.featureGroups[stop.id];if(owner){marker.position.y=2.6+level.groundHeight(stop.x,stop.z)-owner.position.y;owner.add(marker);}
   }
   level.setLadderRevealed(!!branch.encountersDone.pride);
@@ -157,6 +161,35 @@ async function boot() {
 
   // ----- state -------------------------------------------------------------------
   let state = 'menu';            // menu | explore | battle | race | raceResult | fall | confess | ending | paused
+  let clickWalking = false;
+  let firstJourney = null;
+  const approach = new Approach();
+  function approachTargets() {
+    if (MONASTERY || firstJourney?.active) return [];
+    // Only named vendors/workers open conversations; passing crowds never
+    // interrupt the walk. Entrances remain at the existing signed thresholds.
+    const visible = target => {
+      const dx = target.x - player.pos.x, dz = target.z - player.pos.z;
+      const distance = Math.hypot(dx, dz);
+      return distance < 0.1 || level.raycast(player.pos.x, camera.position.y, player.pos.z,
+        dx / distance, 0, dz / distance, distance) >= distance - 0.1;
+    };
+    const targets = ACTIVITY_STOPS.filter(stop => FEATURES[stop.id] !== false).map(stop => ({
+      ...stop, id: `activity:${stop.id}`, radius: 3.2,
+      available: () => visible(stop) && (stop.id !== 'harbour' || canReturn(branch, stop.id) || harbourCart.canBoard(player.pos)),
+      enter: () => startActivity(stop),
+    }));
+    for (const npc of market.npcs) if (npc.trade) targets.push({
+      id: `vendor:${npc.id}`, x: npc.x, z: npc.z, radius: 3.2,
+      available: () => visible(npc), enter: () => showMarket(npc),
+    });
+    if (raceOpen()) targets.push({
+      id: 'race', x: race.me.x + 1.1, z: race.me.z, radius: 2.9,
+      available: () => race.canBoard(player.pos), enter: startRace,
+    });
+    return targets;
+  }
+  function acknowledgeApproach(id) { approach.suppress(id, player.pos, approachTargets()); }
   let resumeTo = 'explore';      // where CONTINUE on the rest screen goes back to
   let fellowshipReturn = 'explore';
   const fellowship = new Fellowship({
@@ -169,7 +202,7 @@ async function boot() {
     },
     close: () => {
       state = fellowshipReturn; player.clearKeys();
-      if (state === 'explore') player.lock();
+      if (state === 'explore' && !clickWalking) player.lock();
     },
     notify: message => hud.message(message, 4000),
   });
@@ -194,7 +227,7 @@ async function boot() {
     if (state === 'market') marketScreen.style.display = 'flex';
     inventoryPanel.hide();
     player.clearKeys();
-    if (state !== 'market') player.lock();
+    if (state !== 'market' && !clickWalking && !welcome?.active && !firstJourney?.active) player.lock();
   });
   function showInventory(npc = null) {
     if (!['explore', 'market'].includes(state)) return;
@@ -218,8 +251,8 @@ async function boot() {
   const playDock = document.createElement('div');
   playDock.id = 'world-play-dock'; document.getElementById('hud').appendChild(playDock);
   function arrangePlayHud() {
-    const playing = ['activity', 'cart', 'race'].includes(state)
-      || (state === 'paused' && ['activity', 'cart', 'race'].includes(resumeTo));
+    const playing = ['activity', 'cart', 'race', 'sophia'].includes(state)
+      || (state === 'paused' && ['activity', 'cart', 'race', 'sophia'].includes(resumeTo));
     playDock.style.display = playing ? 'flex' : 'none';
     for (const id of ['msg', 'world-activity-hud', 'site-activity-hud', 'palace-activity-hud', 'cart-hud', 'race-hud', 'race-call', 'engage-prompt', 'choice-card']) {
       const el = document.getElementById(id); if (!el) continue;
@@ -256,6 +289,7 @@ async function boot() {
     audio.stopAmbient();
     // Say what the church is for, in place of whatever the road last said.
     hud.message('St. John Chrysostom is preaching from the ambo. At the candle stand just to your left (gold marker), the tall candle is for sale: set it in front where the whole church can see your gift (2). Walk through the doors behind you to return to the city.', 8000);
+    state = 'sophia'; player.unlock(); activityGuide.enter('sophia');
     return sophia.enter({ camera, player, homilyId });
   }
   function exitSophia() {
@@ -290,16 +324,26 @@ async function boot() {
     onDelivery:()=>morning.reward('harbour',10),
     leave: () => { state = 'explore'; hud.setRoom(roomLabel()); },
   });
+  const activityGuide = new ActivityGuide({ player, camera, hud, wayTo, context: () => ({
+    kind: state,
+    id: state === 'activity' ? activities?.active?.id : state === 'cart' ? 'harbour' : state,
+    owner: state === 'activity' ? activities : state === 'cart' ? harbourCart : state === 'race' ? race : sophia,
+    repair: state === 'activity' && activities?.active && canReturn(branch, activities.active.id),
+    goal: () => state === 'activity' ? activities?.goal?.() : state === 'cart' ? { x: 34, z: 359.5 }
+      : state === 'sophia' ? (sophia.candleChoice ? sophia.doorBeacon?.position : sophia.stand?.position) : null,
+  }) });
   function startCart() {
     if (state !== 'explore' || !harbourCart.canBoard(player.pos)) return;
     state = 'cart'; hud.showExplore(); hud.setRoom('The Port of Theodosius'); harbourCart.start();
+    activityGuide.enter('harbour'); player.unlock();
   }
   async function startActivity(stop) {
-    if (state !== 'explore' || FEATURES[stop.id] === false) return;
+    if (state !== 'explore' || firstJourney?.active || FEATURES[stop.id] === false) return;
+    acknowledgeApproach(`activity:${stop.id}`);
     if (stop.id === 'harbour'&&!canReturn(branch,stop.id)) { startCart(); return; }
     state = 'activityLoading';
     hud.showExplore();
-    player.clearKeys(); hud.hidePrompt();
+    player.clearKeys(); player.unlock(); hud.hidePrompt();
     try {
       // Each stop names its module; a module's default export coordinates
       // every stop that loads it, and `room` names the place being played.
@@ -311,9 +355,10 @@ async function boot() {
       faceActivity(stop);
       activityEntry = { x: player.pos.x, z: player.pos.z, yaw: camera.rotation.y };
       hud.setRoom(activities.room ?? module.ROOM);
+      activityGuide.enter(stop.id);
     } catch (error) {
       state = 'explore';
-      hud.message('This activity could not load. Press E to try again.', 3500);
+      hud.message('This activity could not load. Walk away and return to try again.', 3500);
       console.error(error);
     }
   }
@@ -323,7 +368,7 @@ async function boot() {
         level, player, hud, branch, audio, harbourCart, parent: document.getElementById('hud'),
         leave: async ({ walkingAway = false } = {}) => {
           state = 'explore'; hud.setRoom(roomLabel());
-          if (!walkingAway) { player.clearKeys(); await player.lock(); }
+          if (!walkingAway) { player.clearKeys(); if (!clickWalking) await player.lock(); else player.unlock(); }
         },
         onResult: () => { hud.setMeters(branch.pride, branch.grace); hud.revealMeters(); morning.reward(`activity:${activities.active.id}`, 6); },
       });
@@ -365,9 +410,10 @@ async function boot() {
     marketChoices = [];
     state = 'explore';
     player.clearKeys();
-    await player.lock();
+    if (!clickWalking) await player.lock();
   }
   function showMarket(npc, { handoff = null } = {}) {
+    acknowledgeApproach(`vendor:${npc.id}`);
     activeVendor = npc;
     state = 'market';
     player.clearKeys();
@@ -441,6 +487,7 @@ async function boot() {
   // the game. It shows with ?debug in the address, and in the monastery itself
   // (the way back); ?monastery still opens the test area directly.
   const passageOpen = MONASTERY || new URLSearchParams(location.search).has('debug');
+  let passageSign = null;
   const nearPassage = () => passageOpen && Math.hypot(player.pos.x - passageAt.x, player.pos.z - passageAt.z) < 2.2;
   if (passageOpen) {
     const signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 96;
@@ -451,6 +498,7 @@ async function boot() {
     ink.font = '17px monospace'; ink.fillText('APPROACH · E', 256, 72);
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(signCanvas) }));
     sign.name = 'world-passage-sign'; sign.position.set(passageAt.x, 2.6, passageAt.z); sign.scale.set(3.4, 0.64, 1);
+    passageSign = sign;
     level.group.add(sign);
   }
   function crossWorlds() {
@@ -460,7 +508,7 @@ async function boot() {
   }
 
   function tryEngage() {
-    if (state !== 'explore') return;
+    if (state !== 'explore' || firstJourney?.active) return;
     if (nearPassage()) { crossWorlds(); return; }
     if(nearChurch()){enterSophia();return;}
     if (armed.tempter && near('K', 2.4)) { startEncounter('tempter'); return; }
@@ -498,7 +546,7 @@ async function boot() {
     return Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < r;
   };
 
-  function startEncounter(id) {    if (state !== 'explore') return;
+  function startEncounter(id) {    if (state !== 'explore' || firstJourney?.active) return;
     encounterReturnPos = player.pos.clone();
     const def = ENCOUNTERS[id];
     state = 'battle';
@@ -580,12 +628,14 @@ async function boot() {
   }
 
   function startRace() {
-    if (state !== 'explore') return;
+    if (state !== 'explore' || firstJourney?.active) return;
+    acknowledgeApproach('race');
     state = 'race';
     player.clearKeys();
     hud.hidePrompt();
     hud.setRoom('The Hippodrome');
     race.start();
+    activityGuide.enter('race'); player.unlock();
   }
 
   /** The race is over: the result screen (moving the meters the first time
@@ -670,14 +720,13 @@ async function boot() {
 
   // ----- input ------------------------------------------------------------------------
   window.addEventListener('keydown', (e) => {
+    playtestNotes.input(e, state);
+    if (state === 'playtestFeedback') { playtestNotes.key(e); return; }
+    if (['activity', 'cart', 'race', 'sophia'].includes(state)) activityGuide.key(e);
+    if (state === 'firstJourneyEnd') { firstJourney.key(e); return; }
     if (state === 'fellowship') { fellowship.key(e); return; }
-    if (['menu', 'explore', 'paused'].includes(state) && e.code === 'KeyF' && !e.repeat) {
-      e.preventDefault(); fellowship.show(); return;
-    }
-    if (state === 'guide') {
-      if (['Enter', 'Space', 'KeyE', 'Escape', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) closeFirstSteps(); }
-      return;
-    }
+    if (state === 'help') { helpKey(e); return; }
+    if (state === 'explore' && e.code === 'KeyH' && !e.repeat) { e.preventDefault(); showHelp(); return; }
     if (e.code === 'Slash' && debugMode && !e.repeat) { devHintsEl.classList.toggle('open'); return; }
     if (state === 'inventory') { inventoryPanel.key(e); return; }
     if (state === 'explore' && e.code === 'KeyI' && !e.repeat) {
@@ -709,6 +758,7 @@ async function boot() {
       return;
     }
     if (state === 'sophia') {
+      if (e.code === 'KeyQ' && !e.repeat) { exitSophia(); return; }
       if (e.code === 'KeyE' && !e.repeat && sophia.nearDoor(player.pos)) {
         // While the homily is still read, ask once before walking out on it.
         if (sophiaHeardAll || !sophia.speaking || performance.now() - sophiaLeaveAt < 3000) { sophiaLeaveAt = 0; exitSophia(); }
@@ -739,6 +789,7 @@ async function boot() {
       return;
     }
     if (state === 'race') {
+      if (e.code === 'KeyR' && !e.repeat) { race.start(); activityGuide.enter('race'); return; }
       if (e.code === 'KeyE') race.help();
       else if (e.code === 'KeyQ' && !e.repeat) {
         // Q sits next to the lash on the key line: ask once before handing back the reins.
@@ -749,7 +800,7 @@ async function boot() {
       return;
     }
     if (state === 'explore') {
-      if (e.code === 'KeyE') { tryEngage(); return; }
+      if (e.code === 'KeyE' || e.code === 'KeyF') { if (!e.repeat) tryEngage(); return; }
       if (e.code === 'KeyM') { minimapOn = !minimapOn; return; }
       // ?debug: instant transport along the road, one stop at a time.
       if (debugMode && (e.code === 'PageDown' || e.code === 'PageUp')) {
@@ -779,9 +830,14 @@ async function boot() {
   });
 
   let dragLook = false;
+  let dragDistance = 0, mouseDown = null;
   canvas.addEventListener('mousedown', async (e) => {
+    if (e.button !== 0) return;
     if (state === 'explore' || state === 'sophia' || state === 'race' || state === 'cart' || state === 'activity') {
+      dragDistance = 0; mouseDown = { x: e.clientX, y: e.clientY };
       if (document.pointerLockElement !== canvas) dragLook = true;
+      if (['activity', 'cart', 'race', 'sophia'].includes(state)) return;
+      if ((clickWalking || welcome?.active || firstJourney?.active) && state === 'explore') return;
       if (document.pointerLockElement === canvas) return;
       await player.lock();
     }
@@ -790,6 +846,11 @@ async function boot() {
     if (state !== 'explore' && state !== 'sophia' && state !== 'race' && state !== 'cart' && state !== 'activity') return;
     const captured = document.pointerLockElement === canvas;
     if (!captured && !dragLook) return;
+    if (clickWalking && state === 'explore' && mouseDown) {
+      dragDistance = Math.max(dragDistance, Math.hypot(e.clientX - mouseDown.x, e.clientY - mouseDown.y));
+      if (dragDistance < 5) return;
+      player.walkTarget = null;
+    }
     const s = 0.0026;
     if (state === 'race') { race.lookBy(e.movementX * s, e.movementY * s); return; }
     if (state === 'cart') { harbourCart.lookBy(e.movementX * s, e.movementY * s); return; }
@@ -797,14 +858,17 @@ async function boot() {
     camera.rotation.x -= e.movementY * s;
     camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x));
   });
-  window.addEventListener('mouseup', () => { dragLook = false; });
+  window.addEventListener('mouseup', (e) => {
+    if (clickWalking && state === 'explore' && mouseDown && dragDistance < 5 && e.target === canvas) walkFromClick(e);
+    dragLook = false; mouseDown = null;
+  });
 
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
       if (state === 'menu') { state = 'explore'; hud.showExplore(); }
       else if (state === 'paused') { state = resumeTo; resumeTo = 'explore'; hud.hidePause(); audio.resume(); }
-    } else if (state === 'explore' || state === 'sophia' || state === 'race' || state === 'cart' || state === 'activity') {
-      if (state === 'sophia') player.clearKeys();
+    } else if ((state === 'explore' && !clickWalking) || (['sophia', 'race', 'cart', 'activity'].includes(state) && !activityGuide.visible)) {
+      player.clearKeys();
       if (state === 'race') race.keys = {};   // a key let go on the rest screen never reaches the race
       if (state === 'cart') harbourCart.keys = {};
       if (state === 'activity') { activities.keys = {}; player.clearKeys(); }
@@ -836,9 +900,13 @@ async function boot() {
 
   hud.onStart = async () => {
     if (MONASTERY) { await hud.onReturnCity(); hud.message('TEST AREA · the old monastery: three thresholds, the elder, the altar and the Ladder. The sign in the court leads back to the city.', 7000); return; }
-    morning.begin({ quiet: !linkedStart() && !guideSeen() });
-    // A first morning in this browser opens on its first steps; the clock waits.
-    if (!morning.run.arrived && !linkedStart() && !guideSeen()) { showFirstSteps(); return; }
+    morning.begin({ quiet: !linkedStart() && !welcomeSeen() });
+    const opening = !morning.run.arrived && !linkedStart() && firstJourney?.offer();
+    if (opening && firstJourney.stage === 'done') return;
+    if (!morning.run.arrived && !linkedStart() && !welcomeSeen()) {
+      welcome.begin(); await hud.onReturnCity({ capture: false }); return;
+    }
+    if (opening) { await hud.onReturnCity({ capture: false }); return; }
     // A finished morning continues in the city; its arrival card was already shown.
     const linked=linkedStart();
     if(morning.run.arrived&&!linked){await hud.onReturnCity();return;}
@@ -846,7 +914,7 @@ async function boot() {
     audio.ensure();
     audio.startAmbient();
     if (startTime === 0) startTime = performance.now();
-    const locked = await player.lock();
+    const locked = clickWalking || linkedStart() ? false : await player.lock();
     if (!locked || !document.pointerLockElement) enterDragFallback();
     // ?sophia or ?sophia=<homily>: a link straight into Hagia Sophia
     const sophiaLink = new URLSearchParams(location.search).get('sophia');
@@ -873,28 +941,75 @@ async function boot() {
     }
   };
   hud.onResume = async () => {
+    if ((clickWalking || welcome?.active || firstJourney?.active) && resumeTo === 'explore') { state = 'explore'; resumeTo = 'explore'; hud.hidePause(); audio.resume(); return; }
     const locked = await player.lock();
     if (!locked || !document.pointerLockElement) enterDragFallback(false);
   };
   hud.onRestart = () => { branch.clearSave(); location.reload(); };
-  // ----- first steps: the morning's three asks, once per browser -------------
-  const GUIDE_KEY = 'pride-humility:first-steps-seen';
-  const guideSeen = () => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; } };
+  // ----- a welcome in the court, learned by walking -------------------------
   const linkedStart = () => ['sophia', 'hippodrome', 'play'].some((k) => new URLSearchParams(location.search).has(k));
-  const firstSteps = document.getElementById('first-steps');
-  function showFirstSteps() {
-    state = 'guide'; player.clearKeys(); hud.hidePrompt();
-    document.getElementById('title-screen').style.display = 'none';
-    document.body.classList.add('on-title');
-    firstSteps.style.display = 'flex';
-    document.getElementById('first-steps-btn').focus();
+  const welcome = MONASTERY ? null : new Welcome({ level, player, camera, start: spawns.S[0], touch: IS_TOUCH,
+    onFinish: () => { if (!firstJourney?.active) hud.message('Carry the bread to Theodora. Follow the direction below. Help is here whenever you need it.', 6000); },
+  });
+  if (!MONASTERY) firstJourney = new FirstJourney({ level, player, camera, market, branch, audio, wayTo,
+    onEnd: () => { state = 'firstJourneyEnd'; player.clearKeys(); player.unlock(); },
+    onExplore: () => { acknowledgeApproach('vendor:vendor-5-1'); state = 'explore'; hud.showExplore(); hud.setMeters(branch.pride, branch.grace); hud.message('The city is open. Hagia Sophia is down the road when you’re ready.', 5000); },
+    onRestart: () => hud.onRestart(),
+  });
+  document.getElementById('skip-welcome').onclick = () => welcome?.finish(true);
+  const helpPanel = document.getElementById('movement-help');
+  let feedbackReturn = 'explore';
+  const playtestNotes = new PlaytestNotes({
+    onOpen: () => { feedbackReturn = state; state = 'playtestFeedback'; player.clearKeys(); player.unlock(); },
+    onClose: () => { state = feedbackReturn; player.clearKeys(); },
+  });
+  let helpReturn = 'explore';
+  function helpText() {
+    document.getElementById('movement-help-text').textContent = IS_TOUCH
+      ? 'Hold the lower left side to walk. Drag on the right to look. Walk up to people and activity signs to begin.'
+      : clickWalking ? 'Click nearby open ground to walk. Hold the mouse button and drag to look. Walk up to vendors and activity signs to begin.'
+        : 'Hold W to walk forward. A and D step sideways; S steps back. Move your mouse to look. If it stays free, hold and drag to look. Esc releases the mouse. Walk up to vendors and activity signs to begin.';
+    document.getElementById('walk-mode').textContent = clickWalking ? 'Use keyboard walking' : 'Try click to walk';
+    document.getElementById('walk-mode').hidden = IS_TOUCH;
+    document.getElementById('practice-welcome').hidden = MONASTERY;
   }
-  async function closeFirstSteps() {
-    try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* private mode */ }
-    firstSteps.style.display = 'none';
-    await hud.onReturnCity();
+  function showHelp() {
+    if (!['explore', 'paused'].includes(state)) return;
+    helpReturn = state; state = 'help'; player.clearKeys(); player.unlock();
+    helpPanel.hidden = false; helpText(); document.getElementById('close-help').focus();
   }
-  document.getElementById('first-steps-btn').addEventListener('click', () => closeFirstSteps());
+  async function closeHelp() {
+    helpPanel.hidden = true; state = helpReturn; player.clearKeys();
+    if (state === 'explore' && !clickWalking && !welcome?.active && !firstJourney?.active) await player.lock();
+    document.getElementById('help-button').focus();
+  }
+  function helpKey(e) {
+    if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); closeHelp(); }
+    if (e.code !== 'Tab') return;
+    const buttons = [...helpPanel.querySelectorAll('button')].filter(b => !b.hidden);
+    if (e.shiftKey && document.activeElement === buttons[0]) { e.preventDefault(); buttons.at(-1).focus(); }
+    else if (!e.shiftKey && document.activeElement === buttons.at(-1)) { e.preventDefault(); buttons[0].focus(); }
+  }
+  document.getElementById('help-button').onclick = showHelp;
+  document.getElementById('close-help').onclick = closeHelp;
+  document.getElementById('walk-mode').onclick = () => { clickWalking = !clickWalking; helpText(); };
+  document.getElementById('practice-welcome').onclick = async () => {
+    helpReturn = 'explore'; hud.hidePause(); await closeHelp(); welcome?.begin();
+  };
+  const walkRay = new THREE.Raycaster();
+  function walkFromClick(e) {
+    const box = canvas.getBoundingClientRect();
+    walkRay.setFromCamera(new THREE.Vector2((e.clientX - box.left) / box.width * 2 - 1, 1 - (e.clientY - box.top) / box.height * 2), camera);
+    const point = walkRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -player.pos.y), new THREE.Vector3());
+    if (!point || point.distanceTo(player.pos) > 35) { hud.message('Click the ground a little closer to you.', 2500); return; }
+    const dx = point.x - player.pos.x, dz = point.z - player.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.2) return;
+    if (level.raycast(player.pos.x, player.pos.y + 0.5, player.pos.z, dx / d, 0, dz / d, d) < d - 0.2) {
+      hud.message('Choose open ground on this side of the wall.', 2500); return;
+    }
+    player.walkTarget = { x: point.x, z: point.z };
+  }
+  player.onWalkBlocked = () => hud.message('The way is blocked. Click another patch of open ground.', 2500);
   // The dev keys fold into a chip: click it, or press /, to see them.
   const devHintsEl = document.getElementById('dev-hints');
   devHintsEl.addEventListener('click', () => devHintsEl.classList.toggle('open'));
@@ -902,7 +1017,6 @@ async function boot() {
   if (MONASTERY) {
     document.querySelector('#title-screen h1').textContent = 'TEST AREA · THE OLD MONASTERY';
     for (const el of document.querySelectorAll('#title-screen > p:not(.verse):not(.hint)')) el.textContent = 'The first version of the pilgrimage, kept for testing: the Tempter, the Wounded Brother and the Demon of Pride, the elder, the confession altar and the Ladder, in the dark monastery where they began. Progress here is saved apart from the city.';
-    document.getElementById('title-timeless').style.display = 'none';
     document.getElementById('start-btn').textContent = 'ENTER THE MONASTERY';
     document.getElementById('restart-btn').textContent = 'WALK THE LADDER AGAIN';
   }
@@ -911,9 +1025,10 @@ async function boot() {
     document.getElementById('start-btn').textContent = 'CONTINUE IN THE CITY';
     document.getElementById('new-morning-btn').style.display = '';
   }
-  hud.onReturnCity = async () => {   // the morning is over; the city (and the church) are still open
+  hud.onReturnCity = async ({ capture = true } = {}) => {   // the morning is over; the city (and the church) are still open
     state = 'explore'; hud.showExplore();
     audio.resume(); audio.ensure(); audio.startAmbient();
+    if (clickWalking || !capture) return;
     const locked = await player.lock();
     if (!locked || !document.pointerLockElement) enterDragFallback(false);
   };
@@ -928,7 +1043,7 @@ async function boot() {
   hud.onConfess = () => confess();
   hud.onRaceContinue = async () => {
     stepDownFromChariot();
-    await player.lock();
+    if (!clickWalking) await player.lock(); else player.unlock();
   };
 
   // ----- update ------------------------------------------------------------------------
@@ -1030,6 +1145,7 @@ async function boot() {
   }
   /** What the morning asks for next: the parcel's recipient, then the church. */
   function goal() {
+    if (firstJourney?.active) return firstJourney.goal();
     const errand = market.activeErrand(branch);
     if (errand) return market.npcs.find((n) => n.id === errand.to) ?? null;
     return morning.run && !morning.run.arrived ? CHURCH_STEPS : null;
@@ -1050,15 +1166,19 @@ async function boot() {
   }
 
   function update(dt, time) {
+    playtestNotes.update(state, welcome?.active ? `welcome:${welcome.step}` : firstJourney?.active ? `favor:${firstJourney.stage}` : null, activities?.active?.id, player.pos, camera.rotation.y, dt);
     for(const refresh of activitySigns)refresh();
     delights?.update(dt,state);
     fellowship.update(dt, time, state);
-    morning.update(dt,state==='battle'&&!['fight','enemy'].includes(battle.phase)?'reading':state);
+    const learning = ['activity', 'cart', 'race'].includes(state) && (activityGuide.waiting || !activityGuide.details.hidden);
+    morning.update(dt,welcome?.active || firstJourney?.active || learning || (state==='battle'&&!['fight','enemy'].includes(battle.phase))?'reading':state);
+    document.getElementById('help-button').hidden = !['explore', 'paused'].includes(state);
+    if (passageSign) passageSign.visible = !welcome?.active && !firstJourney?.active;
     arrangePlayHud();
     if (debugMode) document.getElementById('dev-hints').style.display = ['cart', 'activity'].includes(state) ? 'none' : 'block';
-    if (state === 'cart') harbourCart.update(dt);
+    if (state === 'cart') harbourCart.update(learning ? 0 : dt);
     leaveEncounterButton.style.display = state === 'battle' && !battle.done ? 'block' : 'none';
-    if (state === 'activity') { activities.update(dt); if (state === 'activity') warnAtActivityEdge(); }
+    if (state === 'activity') { if (learning) player.update(dt); activities.update(learning ? 0 : dt); if (state === 'activity') warnAtActivityEdge(); }
     if (state === 'explore' || state === 'activity') {
       harbourCart.updateAftermath(dt);
       for (const coordinator of coordinators.values()) coordinator.updateAftermath?.(dt);
@@ -1080,7 +1200,7 @@ async function boot() {
         player.update(dt);
         const door = level.hagiaEntrance;
         // Cross the central doorway, rather than entering from mere proximity.
-        if (!MONASTERY && door && (beforeX < door.wallX - 1 || Math.abs(beforeZ - door.z) >= 1.1) && player.pos.x >= door.wallX - 1 && Math.abs(player.pos.z - door.z) < 1.1) enterSophia();
+        if (!MONASTERY && !firstJourney?.active && door && (beforeX < door.wallX - 1 || Math.abs(beforeZ - door.z) >= 1.1) && player.pos.x >= door.wallX - 1 && Math.abs(player.pos.z - door.z) < 1.1) enterSophia();
       }
       // world mood shifts with the heart (daylight base, cooling into dusk-red)
       const hemi = level.group.children.find((c) => c.isHemisphereLight);
@@ -1093,8 +1213,11 @@ async function boot() {
       if(state==='explore')level.updateUnderground(player);
     }
 
+    welcome?.update(dt, state === 'explore' && !document.hidden, clickWalking);
+    firstJourney?.update(dt, state === 'explore' && !welcome?.active && !document.hidden);
+    approach.update(dt, player.pos, approachTargets(), state === 'explore' && !welcome?.active && !document.hidden);
     if (state === 'explore') {
-      // Figures wait for a deliberate interaction; proximity only teaches E.
+      // Vendors and activity thresholds welcome an approaching player themselves.
       let promptText = null;
       if (nearPassage()) promptText = MONASTERY ? 'Return to Constantinople · E' : 'Enter the old monastery TEST AREA · E';
       else if(nearChurch())promptText='Walk through the doors to enter Hagia Sophia · E also enters';
@@ -1103,10 +1226,10 @@ async function boot() {
       else if (armed.pride && near('P', 2.6)) promptText = 'Face the Demon of Pride — press E';
       else if (near('E', 2.6)) promptText = 'Speak with the Elder — press E';
       else if (near('A', 2.6)) promptText = 'Confess at the altar — press E';
-      else if (raceOpen() && race.canBoard(player.pos)) promptText = 'The Greens need a driver: press E to take the reins';
-      else if (nearbyActivity(player.pos, FEATURES)) promptText = `${activityLabel(nearbyActivity(player.pos, FEATURES))} — press E`;
+      else if (raceOpen() && race.canBoard(player.pos)) promptText = 'The Greens need a driver · walk up to the chariot';
+      else if (nearbyActivity(player.pos, FEATURES)) promptText = `${activityLabel(nearbyActivity(player.pos, FEATURES))} · walk up to begin`;
       else if(delights?.near())promptText=delights.near().prompt;
-      else if (market.nearest(player.pos)) promptText = `Speak with ${market.nearest(player.pos).name} — press E`;
+      else if (market.nearest(player.pos)) promptText = `Walk up to speak with ${market.nearest(player.pos).name}`;
       else if (branch.encountersDone.pride && isInRoom(LEVEL_CFG.rooms.ladder)) promptText = 'Follow the gold path to THE LADDER';
       if (promptText) hud.showPrompt(promptText); else hud.hidePrompt();
 
@@ -1147,7 +1270,7 @@ async function boot() {
     }
     if (sophia.inside) sophia.update(dt, time);
     if (state === 'race') {
-      const res = race.update(dt);
+      const res = race.update(learning ? 0 : dt);
       if (res) finishRace(res);
     }
     race?.animate(dt, time, player.pos);
@@ -1161,7 +1284,9 @@ async function boot() {
       }
     }
 
+    level.quietSigns = !!(welcome?.active || firstJourney?.active);
     level.update(dt, time, camera);
+    activityGuide.update();
     hud.setMeters(branch.pride, branch.grace);
   }
 
@@ -1219,6 +1344,10 @@ async function boot() {
       level,
       market,
       fellowship,
+      welcome,
+      firstJourney,
+      activityGuide,
+      playtestNotes,
       showInventory,
       activityStops: ACTIVITY_STOPS,
       activities: () => activities,

@@ -216,6 +216,7 @@ export class SiteActivity {
     if (e.code === 'KeyE' && !reach && !this.quietE && this.active && !this.game.done) {
       this.hud.message(this.goal() ? 'Nothing to use here. Walk to the gold marker.' : 'Nothing to use here.', 2200);
     }
+    if (e.code === 'Space' && !reach && !this.quietE && this.active && !this.game.done && this.goal()) this.hud.message('Move closer to the gold marker, then try the action.', 2200);
   }
   update(dt) {
     if (!this.active) return;

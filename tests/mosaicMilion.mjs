@@ -79,7 +79,7 @@ export async function testMosaicMilion(browser, newPage, check) {
   });
   check('mosaic: claiming the novice border resolves pride; replay keeps the first outcome and meters',
     proud.outcome === 'proud' && proud.grace === 2 && proud.pride === 0 && proud.flag === 'humble', JSON.stringify(proud));
-  const timeout = await run(() => { const g = window.__game, a = g.activities(); g.key('KeyR'); a.update(121); return { ...a.snapshot(), grace: g.branch.grace }; });
+  const timeout = await run(() => { const g = window.__game, a = g.activities(); g.key('KeyR'); a.update(a.timeLimit + 1); return { ...a.snapshot(), grace: g.branch.grace }; });
   check('mosaic: unfinished work is retryable without moral change', timeout.outcome === 'unfinished' && timeout.grace === 2, JSON.stringify(timeout));
   await page.keyboard.press('q');
   check('mosaic: Q returns to the road and hides the HUD', await run(() => window.__game.state() === 'explore' && document.getElementById('site-activity-hud').style.display === 'none'));

@@ -18,7 +18,7 @@ try {
   for (const [page, name] of [[first, 'Deployment check A'], [second, 'Deployment check B']]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${site}/?world=${world}`);
-    await page.getByRole('button', { name: 'F · Fellowship', exact: true }).click();
+    await page.getByRole('button', { name: 'Fellowship', exact: true }).click();
     await page.getByLabel('Your name').fill(name);
     await page.getByRole('button', { name: 'Join gathering', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.fellowship-status')?.textContent.includes('here'));

@@ -55,14 +55,16 @@ export class Morning {
     card('church',this.run?.arrived?'You have reached Hagia Sophia. The church remains open.':'Reach Hagia Sophia before the service bell.');
     for(const note of repairNotes(this.branch))card('books',note);
   }
-  /** `quiet` when the first-steps card has just said what the morning asks. */
+  /** `quiet` while Anna's welcome supplies the first goal. */
   begin({quiet=false}={}){
     if(!this.run){this.branch.flags.morning={elapsed:0,bell:0,gold:0,boots:false,rewards:{},arrived:null};
       const sender=this.market.npcs.find(n=>n.id==='vendor-4--1');
       this.market.errandAction(sender,'accept',this.branch);this.branch.save();}
     this.player.travelBoost=this.run.boots?1.15:1;
     if(this.run.arrived||quiet)return;
-    this.hud.message('The service begins after the final bell. Carry the bread to Theodora quietly, then reach Hagia Sophia. J opens the city journal; C shows the clock.',8000);
+    const errand = this.market.activeErrand(this.branch);
+    this.hud.message(errand?.id === 'bread' ? 'Theodora is waiting for the bread. Follow the direction below.'
+      : errand ? 'Follow the direction below to deliver your parcel.' : 'Hagia Sophia is down the road when you’re ready.',5000);
   }
   near(pos){return !!this.run&&!this.run.arrived&&Math.hypot(pos.x-CHURCH_STEPS.x,pos.z-CHURCH_STEPS.z)<3;}
   update(dt,state){

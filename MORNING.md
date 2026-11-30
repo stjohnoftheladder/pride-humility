@@ -1,5 +1,14 @@
 # One morning prototype
 
+On a first visit, the morning opens with Anna's movement welcome and a short
+bread delivery just outside the gate court. Theodora shares the real parcel
+with two workers, then walks with them to a roadside prayer corner. The ending
+offers Explore the city or Begin a new morning. The service clock waits until
+Explore the city, and Help pauses the small scene. This is separate from the
+later arrival at Hagia Sophia. After exploring once, future mornings can
+start directly in the full city. Reloads preserve the first favor's progress
+and never duplicate its inventory transfer or reward.
+
 The normal Start button begins a twelve-minute morning before the Hagia Sophia
 service. Bells sound at 4, 8, 10 and 12 minutes; after 15 minutes the service has
 ended, but the city remains playable. C reveals precise time; bells are the default.

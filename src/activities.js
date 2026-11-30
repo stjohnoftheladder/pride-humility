@@ -20,7 +20,7 @@ export class LocationActivities {
     this.keys = {}; this.active = null; this.sites = new Map();
     this.el = document.createElement('div'); this.el.id = 'world-activity-hud'; this.el.className = 'panel';
     this.el.style.cssText = 'display:none;top:72px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;font-size:11px;line-height:1.7;pointer-events:none';
-    this.el.innerHTML = '<strong style="color:var(--gold)"></strong><div class="world-status"></div><div>WASD walk · Q / Esc leave · R retry</div>';
+    this.el.innerHTML = '<strong style="color:var(--gold)"></strong><div class="world-status"></div><div class="world-keys">WASD walk · Q / Esc leave · R retry</div>';
     parent.appendChild(this.el);
     this.statusEl = this.el.querySelector('.world-status');
     this.bodyGeometry = new THREE.CylinderGeometry(0.22, 0.3, 1.05, 6);
@@ -128,14 +128,19 @@ export class LocationActivities {
     if (g.done) return null;
     if (this.active.id === 'aqueduct') {
       // The easy pull first: the patron's fountain, until the pilgrim asks Eudokia or opens a city gate.
-      if (!g.advice && g.filled.slice(0, 3).every(n => n === 0)) return g.filled[3] < 12 ? t.find(x => x.role === 'gate' && x.index === 3) : null;
+      if (!g.advice && g.filled.slice(0, 3).every(n => n === 0)) return this.site.keeper;
       return t.find(x => x.role === 'gate' && x.index < 3 && g.filled[x.index] < 18) ?? null;
     }
     const order = [['porter', 'Digit2'], ['sweeper', 'Digit3'], ['purse', 'Digit4']];
     const next = order.find(([, k]) => !g.seen.has(k));
     // The crowd's verdict first: Leontios is marked until you start hearing the witnesses.
     if (!g.seen.size) return t.find(x => x.role === 'merchant');
-    return t.find(x => x.role === (next ? next[0] : 'merchant'));
+    const target = t.find(x => x.role === (next ? next[0] : 'merchant'));
+    if (target?.role === 'purse') {
+      const sx = 53 + this.site.group.position.x, sz = 156 + this.site.group.position.z, p = this.player.pos;
+      if (p.z > sz - 0.8) return { ...target, x: sx + 2.5, z: p.x < sx + 1.8 ? Math.max(p.z, sz + 1.5) : sz - 1.2 };
+    }
+    return target;
   }
   updateBeacon(dt) {
     const b = this.site.beacon, goal = this.goal();

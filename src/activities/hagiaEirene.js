@@ -22,17 +22,17 @@ export class HagiaEireneActivity extends SiteActivity {
   build(group) {
     const lampGeometry = new THREE.SphereGeometry(0.28, 10, 8);
     const lamp = (x, color) => {
-      const m = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color })); m.position.set(x, 2.35, 324.4); group.add(m); return m;
+      const m = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color })); m.position.set(x, 2.35, 323); group.add(m); return m;
     };
-    this.site.targets.push({ ...this.person(group, 'Romanos · Cantor', 'cantor', 87.5, 324.4, 0x3d4a6b), role: 'cantor' });
-    this.site.targets.push({ ...this.person(group, 'Kassia · Quiet singer', 'kassia', 92.5, 324.4, 0x6b4a5d), role: 'kassia' });
+    this.site.targets.push({ ...this.person(group, 'Romanos · Cantor', 'cantor', 87.5, 323, 0x3d4a6b), role: 'cantor' });
+    this.site.targets.push({ ...this.person(group, 'Kassia · Quiet singer', 'kassia', 92.5, 323, 0x6b4a5d), role: 'kassia' });
     this.site.targets.push({ name: 'Your place', role: 'place', x: 90, z: 325.6 });
     this.label(group, 'Your place', 90, 1.6, 325.2);
     this.lamps = { cantor: lamp(87.5, 0xf3d276), kassia: lamp(92.5, 0xf3d276), you: lamp(90, 0xf3d276) };
     for (const l of Object.values(this.lamps)) l.material.transparent = true;
   }
   /** Face the singers on entry. */
-  get focus() { return { x: 90, z: 324.4 }; }
+  get focus() { return { x: 90, z: 323 }; }
   goal() {
     const g = this.game, place = this.site.targets.find((t) => t.role === 'place');
     const inPlace = Math.hypot(this.player.pos.x - place.x, this.player.pos.z - place.z) < 1.8;
@@ -52,6 +52,7 @@ export class HagiaEireneActivity extends SiteActivity {
     const singOut = code === 'KeyF'; if (singOut) code = 'Space';
     if (code === 'KeyE' && (target?.role === 'place' || target?.role === 'cantor') && !g.running) {
       g.running = true; g.time = -BEAT;     // a breath before the first beat
+      this.player.camera.rotation.set(-0.05,Math.atan2(-(90-this.player.pos.x),-(323-this.player.pos.z)),0);
       this.hud.message('Romanos nods: listen once. Then sing with him, and let Kassia answer alone.', 5000);
       return;
     }

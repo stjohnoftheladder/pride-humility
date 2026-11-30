@@ -36,6 +36,22 @@ export class AudioFX {
     return this.muted;
   }
 
+  /** One quiet, reusable water loop at the gate; it fades with distance. */
+  fountain(distance) {
+    if (!this.ctx) return;
+    const volume = Math.max(0, 1 - distance / 22) * 0.045;
+    if (!this._fountain && volume > 0) {
+      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const source = this.ctx.createBufferSource(); source.buffer = buffer; source.loop = true;
+      const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 850;
+      const gain = this.ctx.createGain(); gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(this.master); source.start(); this._fountain = { source, gain };
+    }
+    this._fountain?.gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.3);
+  }
+
   /** A quiet, wordless rehearsal, fading toward the church doorway. */
   doorwayChant(distance, side=0) {
     if(!this.ctx)return;

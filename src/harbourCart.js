@@ -56,6 +56,7 @@ export class HarbourCart {
     this.el.innerHTML='<strong>THE LAST CART</strong><div class="cart-status"></div><div class="cart-controls">W / ↑ push · S / ↓ brake · A/D steer · E help · Q / Esc leave · R restart</div>';
     document.getElementById('hud').appendChild(this.el);
     window.addEventListener('blur',()=>{this.keys={};});
+    this.steeringHelp=true;
     this.reset();
   }
   reset() {
@@ -63,6 +64,7 @@ export class HarbourCart {
     this.worker.rotation.set(0,0,0);this.foreman.figure.position.set(32,0,358);this.foreman.figure.rotation.set(0,0,0);
     this.foremanArms.forEach(arm=>arm.rotation.set(0,0,0));
     this.x=START.x;this.z=START.z;this.yaw=START_YAW;this.speed=0;this.balance=0;this.cargo=100;this.time=0;
+    this.stuckFor=0;this.sHeld=0;this.jamAt=-9;this.bumpAt=0;
     this.helped=false;this.nearPorter=false;this.cheered=false;this.helpTime=0;this.wheelAngle=0;this.result=null;this.lookYaw=0;this.pitch=-0.15;this.keys={};
     this.worker.position.set(PORTER.x,0,PORTER.z);this.porter.x=PORTER.x;this.porter.z=PORTER.z;
     this.syncMeshes();
@@ -91,6 +93,7 @@ export class HarbourCart {
       this.time+=dt;
       if(this.helpTime>0)this.helpTime=Math.max(0,this.helpTime-dt);
       else {
+        const previousX=this.x,previousZ=this.z;
         const turn=(this.keys.KeyA?1:0)-(this.keys.KeyD?1:0);
         // S brakes; just after a bump it also backs the cart up slowly, so a jam against a crate can be cleared.
         // Held S also backs up once the cart has stopped (after a short hold, so braking to turn does not reverse).
@@ -98,6 +101,14 @@ export class HarbourCart {
         const jammed=this.time-(this.jamAt??-9)<2.5||this.sHeld>0.6, drag=-Math.sign(this.speed)*Math.min(Math.abs(this.speed),dt*2.2);
         this.speed=THREE.MathUtils.clamp(this.keys.KeyS?this.speed-dt*(this.speed>0?6:1.6):this.keys.KeyW?this.speed+dt*(Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<6&&this.speed>1.6?0:2.8):this.speed+drag,jammed&&this.keys.KeyS&&!this.keys.KeyW?-1.2:0,4.2);
         this.yaw+=turn*dt*(0.45+0.45*Math.min(1,Math.abs(this.speed)/2));   // gentle at a crawl, fuller at speed
+        // Follow the open side of the quay, leaving the choice to stop to the player.
+        if(this.steeringHelp&&!turn&&this.keys.KeyW){
+          const target=this.x>57?{x:57,z:360}:DOCK;
+          let off=Math.atan2(this.x-target.x,this.z-target.z)-this.yaw;
+          off=Math.atan2(Math.sin(off),Math.cos(off));
+          this.yaw+=THREE.MathUtils.clamp(off,-dt*1.8,dt*1.8);
+          this.speed=Math.min(this.speed,2);
+        }
         // On the last stretch the dockhands guide the shafts: with no A/D held, the cart eases toward the ship.
         if(!turn&&this.keys.KeyW&&Math.hypot(this.x-DOCK.x,this.z-DOCK.z)<10){let off=Math.atan2(this.x-DOCK.x,this.z-DOCK.z)-this.yaw;off=Math.atan2(Math.sin(off),Math.cos(off));this.yaw+=THREE.MathUtils.clamp(off,-dt*0.8,dt*0.8);}
         this.balance=(this.balance+turn*this.speed*dt*0.48)*Math.exp(-dt*(this.helped?3:1.2));
@@ -118,8 +129,9 @@ export class HarbourCart {
           this.cargo=Math.max(0,this.cargo-dt*(hard?4:0.8));this.jamAt=this.time;
           if(this.time>this.bumpAt){this.bumpAt=this.time+3;this.hud.message('Bump! Grain spills while the cart scrapes. Hold S to back off, then steer around.',2200);}
         }
+        // A scraping cart can have speed without making progress along the quay.
+        this.stuckFor=this.keys.KeyW&&Math.hypot(this.x-previousX,this.z-previousZ)<dt*0.25?this.stuckFor+dt:0;
       }
-      this.stuckFor=this.keys.KeyW&&Math.abs(this.speed)<0.5?(this.stuckFor??0)+dt:0;
       if(this.stuckFor>4){
         // Dockhands lift the cart back into the open lane and point it at the ship.
         this.stuckFor=0;this.z=THREE.MathUtils.clamp(this.z,359,361.5);this.x=Math.max(this.x,DOCK.x+2);
@@ -215,7 +227,7 @@ export class HarbourCart {
     else if(!this.helped&&Math.hypot(this.x-PORTER.x,this.z-PORTER.z)<11)this.hud.showPrompt('Gregorios the porter is struggling with his load ahead (gold marker) · stop beside him to help, or push on to the ship');
     else if(distance<5)this.hud.showPrompt('Gold ring: roll in and the dockhands catch the cart');
     else if((this.stuckFor??0)>1.2)this.hud.showPrompt('Stuck: hold S to back out, then turn toward the ship ('+ship+')');
-    else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Deliver to the gold ring beside the ship.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
+    else this.hud.showPrompt(this.helped?'Gregorios steadies the grain. Hold Drive to reach the ship.':this.steeringHelp?'Hold Drive to follow the clear lane. Brake beside Gregorios to help him.':'Hold W to push · A/D turn · S brakes, then backs up · the ship is the far gold marker');
   }
   close() { this.hud.clearResult();
     this.active=false;this.keys={};this.el.style.display='none';this.hud.hidePrompt();this.player.clearKeys();

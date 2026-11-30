@@ -20,6 +20,11 @@ import { testPathFeedback } from './pathFeedback.mjs';
 import { testAftermath } from './aftermath.mjs';
 import { testCityDelights } from './cityDelights.mjs';
 import { testRepentance } from './repentance.mjs';
+import { testApproach } from './approach.mjs';
+import { testWelcome } from './welcome.mjs';
+import { testFirstJourney } from './firstJourney.mjs';
+import { testFriendlyActivities } from './friendlyActivities.mjs';
+import { testHarbourFriendly } from './harbourFriendly.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -473,22 +478,22 @@ async function runInteractionRegressions(browser) {
   ({ page, errors } = await newPage(browser));
   // Start the way a browser without mouse capture does, so releasing the lock
   // below is a real change the rest screen answers.
-  await page.evaluate(() => { HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error('denied')); });
+  await page.evaluate(() => { HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error('denied')); localStorage.setItem('pride-humility:first-journey-seen', '1'); });
   await page.getByRole('button', { name: 'BEGIN THE MORNING' }).click();
   await sleep(250);
-  const guide = await page.evaluate(() => ({ state: window.__game.state(), shown: document.getElementById('first-steps').style.display }));
-  check('first steps: a new morning opens on its three asks, with the clock waiting', guide.state === 'guide' && guide.shown === 'flex', JSON.stringify(guide));
-  await page.keyboard.press('Enter');
+  const guide = await page.evaluate(() => ({ state: window.__game.state(), active: window.__game.welcome.active, elapsed: window.__game.morning.run.elapsed }));
+  check('welcome: a new morning starts in the world with the clock waiting', guide.state === 'explore' && guide.active && guide.elapsed === 0, JSON.stringify(guide));
+  await page.locator('#skip-welcome').click();
   await sleep(250);
   const setOut = await page.evaluate(() => {
     const g = window.__game;
     const m = g.market.npcs.find((n) => n.id === 'vendor-5-1'); g.market.errandAction(m, 'deliverQuietly', g.branch);
-    return { state: g.state(), hidden: document.getElementById('first-steps').style.display === 'none',
+    return { state: g.state(), hidden: document.getElementById('welcome-hint').hidden,
       chip: !document.getElementById('dev-hints').classList.contains('open') };
   });
   await sleep(300);
   const pointer = await page.evaluate(() => [...document.querySelectorAll('#hud *')].some((e) => !e.childElementCount && /^Hagia Sophia · ahead · \d+ paces/.test(e.textContent)));
-  check('first steps: Enter sets out; with the bread delivered the bottom line points to Hagia Sophia; dev keys stay folded',
+  check('welcome: skipping sets out; with the bread delivered the bottom line points to Hagia Sophia; dev keys stay folded',
     setOut.state === 'explore' && setOut.hidden && setOut.chip && pointer, JSON.stringify({ ...setOut, pointer }));
 
   // ---- the HUD mini-map and the dev feature toggles -------------------------
@@ -648,7 +653,15 @@ async function runInteractionRegressions(browser) {
       const g = window.__game;
       const landmark = g.landmarks().find((s) => s.id === id);
       g.teleport(landmark.x, landmark.z);
-      const settle = () => new Promise((resolve) => setTimeout(resolve, 160));
+      // Survey cards and feature switches from the street. Approaching now
+      // starts the activity; leave it before using exploration-only dev keys.
+      const settle = async () => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        for (let i = 0; i < 40 && g.state() === 'activityLoading'; i++) await new Promise(resolve => setTimeout(resolve, 25));
+        if (g.state() === 'activity') g.key('KeyQ');
+        if (g.state() === 'market') g.key('Escape');
+        await new Promise(resolve => setTimeout(resolve, 40));
+      };
       await settle();
       const name = document.getElementById('site-card-name').textContent;
       // The card answers anywhere on the road beside the site, and inside it,
@@ -686,14 +699,16 @@ async function runInteractionRegressions(browser) {
   }
 
   // Every stop must be somewhere the pilgrim can actually stand.
-  const standable = await page.evaluate(async () => {
+  const standable = await page.evaluate(() => {
     const g = window.__game;
     const out = [];
     for (const w of g.waypoints()) {
       g.teleport(w.x, w.z);
-      await new Promise((r) => setTimeout(r, 300));
+      // Settle collisions without waiting long enough to accept an activity.
+      g.tickWalk(8);
       out.push({ name: w.name, drift: +Math.hypot(g.player.pos.x - w.x, g.player.pos.z - w.z).toFixed(2) });
     }
+    g.teleport(54, 50); g.tickWalk(2);
     return out;
   });
   check(
@@ -703,7 +718,7 @@ async function runInteractionRegressions(browser) {
   );
 
   // The dev keys have to be findable without being told: the HUD lists them,
-  // and the title screen repeats them for a ?debug build.
+  // while the title screen stays short even in a ?debug build.
   const devHints = await page.evaluate(() => {
     const el = document.getElementById('dev-hints');
     const text = el ? el.textContent : '';
@@ -711,12 +726,12 @@ async function runInteractionRegressions(browser) {
       display: el ? getComputedStyle(el).display : 'missing',
       travel: /PageDown/.test(text) && /PageUp/.test(text),
       toggle: /1/.test(text) && /7/.test(text),
-      titleDev: getComputedStyle(document.getElementById('title-dev')).display,
+      titleDevAbsent: !document.getElementById('title-dev'),
     };
   });
   check(
     'dev: the HUD lists the dev keys, travel included',
-    devHints.display !== 'none' && devHints.travel && devHints.toggle && devHints.titleDev !== 'none',
+    devHints.display !== 'none' && devHints.travel && devHints.toggle && devHints.titleDevAbsent,
     JSON.stringify(devHints),
   );
 
@@ -892,6 +907,11 @@ try {
       ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu']
       : [],
   });
+  await testApproach(browser, newPage, check);
+  await testWelcome(browser, newPage, check);
+  await testFirstJourney(browser, newPage, check);
+  await testFriendlyActivities(browser, newPage, check);
+  await testHarbourFriendly(browser, newPage, check);
   const exits = await monasteryPage(browser);
   // World sprite sheets load asynchronously after the debug hook is installed.
   await exits.page.waitForFunction(() => Object.values(window.__game.level.worldEnemies).every(enemy => enemy.sprite.mesh.visible));
@@ -1119,7 +1139,7 @@ try {
   tp.on('pageerror', (err) => touchErrors.push(err.message));
   await tp.goto(`http://127.0.0.1:${PORT}/?debug`);
   await tp.waitForFunction(() => window.__game);
-  await tp.evaluate(() => { localStorage.setItem('pride-humility:first-steps-seen', '1'); });
+  await tp.evaluate(() => { localStorage.setItem('pride-humility:welcome-v2', '1'); localStorage.setItem('pride-humility:first-journey-seen', '1'); });
   await tp.tap('#start-btn');
   // a slow runner takes a few frames to write the first bottom line
   await tp.waitForFunction(() => document.getElementById('errand-info').textContent.length > 0, null, { timeout: 10000 });

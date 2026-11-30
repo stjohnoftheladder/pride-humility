@@ -80,10 +80,7 @@ export class PantokratorActivity extends SiteActivity {
     const g = this.game, t = this.site.targets;
     // The easy pull first: the patron, until you ask Theophano.
     const patron = this.patients.find((p) => p.id === 'patron');
-    if (!g.asked && !g.served.includes('patron')) {
-      if (g.tray.includes(patron.need)) return patron;
-      return g.known.has('patron') ? t.find((x) => x.role === 'item' && x.item === patron.need) : patron;
-    }
+    if (!g.asked && !g.served.length) return t.find((x) => x.role === 'attendant');
     if (!g.asked && g.known.size < 3) return t.find((x) => x.role === 'attendant');
     const next = ['fever', 'wound', 'patron'].map((id) => this.patients.find((p) => p.id === id)).find((p) => !g.served.includes(p.id));
     if (!next) return t.find((x) => x.role === 'physician');

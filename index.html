@@ -61,7 +61,7 @@
     .touch-keys { display: none; }
     body.touch .keyboard-keys { display: none; }
     body.touch .touch-keys { display: block; }
-    /* the title and the first-steps card own the screen: no HUD behind them */
+    /* The title owns the screen: no HUD behind it. */
     body.on-title #fellowship-dock, body.on-title #top-right, body.on-title #minimap { visibility: hidden; }
     #title-screen { background: #120d07; overflow-y: auto; justify-content: safe center; }
     @media (max-height: 520px), (max-width: 520px) {
@@ -74,13 +74,39 @@
     #dev-hints { pointer-events: auto; cursor: pointer; }
     #dev-hints:not(.open) .dev-row { display: none; }
     #dev-hints:not(.open) { max-width: none; padding: 4px 8px; }
-    /* first steps: what the morning asks, held until the player sets out */
-    #first-steps { z-index: 30; background: rgba(10, 7, 3, 0.94); overflow-y: auto; justify-content: safe center; }
-    #first-steps ol { text-align: left; max-width: 560px; font-size: 13px; line-height: 1.8; color: var(--text); padding-left: 22px; margin: 0; }
-    #first-steps li { margin-bottom: 8px; }
-    #first-steps li b { color: var(--gold); font-weight: normal; }
-    @media (max-height: 520px), (max-width: 520px) { #first-steps ol { font-size: 11px; line-height: 1.6; } #first-steps { gap: 8px; } }
-    body.touch #dev-hints, body.touch #title-dev { display: none !important; }
+    [hidden] { display: none !important; }
+    #welcome-hint, #first-journey-hint { position: absolute; z-index: 9; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(540px, 90%); padding: 15px 20px; background: #120d07ed; border: 1px solid var(--gold-dim); border-top: 3px solid var(--gold); text-align: center; line-height: 1.6; }
+    #welcome-line, #first-journey-line { color: var(--gold); font-size: 15px; }
+    #welcome-cue, #first-journey-cue { font-size: 14px; margin-top: 8px; }
+    #welcome-hint small { display: block; color: var(--dim); font-size: 10px; margin-top: 10px; }
+    #skip-welcome { border: 0; background: none; color: var(--gold-dim); font: inherit; font-size: 10px; padding: 10px; cursor: pointer; text-decoration: underline; }
+    #help-button { position: absolute; z-index: 22; top: 12px; left: 50%; transform: translateX(-50%); padding: 7px 12px; font-size: 10px; letter-spacing: 0; }
+    body.on-title #help-button { display: none; }
+    body.welcoming #minimap, body.welcoming #explore-info, body.welcoming #morning-hud, body.welcoming #msg, body.welcoming #dev-hints, body.welcoming #fellowship-dock, body.welcoming #top-right { visibility: hidden; }
+    body.first-journey #minimap, body.first-journey #explore-info, body.first-journey #morning-hud, body.first-journey #msg, body.first-journey #dev-hints, body.first-journey #fellowship-dock, body.first-journey #top-right, body.first-journey #meters, body.welcoming #meters, body.welcoming #first-journey-hint { visibility: hidden; }
+    #first-journey-end { z-index: 32; background: #120d07f2; }
+    #first-journey-end h2 { max-width: 700px; }
+    #first-journey-end p { max-width: 560px; line-height: 1.8; }
+    #movement-help { z-index: 35; background: #120d07f5; }
+    #movement-help p { font-size: 14px; line-height: 1.7; max-width: 500px; }
+    #movement-help .btn { font-size: 12px; letter-spacing: 0; }
+    #activity-guide { pointer-events: auto; width: min(560px, 96%); padding: 8px 10px; background: #120d07ed; border-top: 2px solid var(--gold); text-align: center; line-height: 1.5; }
+    .activity-task { color: var(--gold); font-size: 13px; margin-bottom: 6px; }
+    .activity-direction { color: var(--gold-dim); font-size: 11px; margin-bottom: 5px; }
+    .activity-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
+    .activity-actions .btn { font-size: 11px; letter-spacing: 0; padding: 7px 10px; margin: 0; touch-action: none; }
+    .activity-details { font-size: 11px; padding-top: 8px; }
+    #playtest-feedback { z-index: 45; background: #120d07fa; overflow-y: auto; justify-content: safe center; }
+    #playtest-feedback label { display: grid; text-align: left; gap: 7px; width: min(520px, 92%); font-size: 12px; line-height: 1.6; }
+    #playtest-feedback textarea, #playtest-feedback select { width: 100%; padding: 8px; background: #23190e; color: var(--text); border: 1px solid var(--gold-dim); font: inherit; font-size: 13px; }
+    #playtest-feedback textarea { min-height: 58px; user-select: text; }
+    #playtest-feedback p, #feedback-status { font-size: 11px; line-height: 1.6; }
+    #playtest-feedback .btn, #feedback-open, #notes-export, #journey-feedback { font-size: 11px; letter-spacing: 0; padding: 7px 10px; }
+    body.touch .vehicle-move { display: none; }
+    @media (max-height: 520px), (max-width: 520px) { #activity-guide { padding: 5px; } .activity-task { font-size: 10px; } .activity-direction { font-size: 9px; } .activity-actions .btn { font-size: 10px; padding: 6px 8px; } }
+    @media (max-height: 520px), (max-width: 520px) { #welcome-hint { bottom: 10px; padding: 8px 12px; width: min(440px, 72%); } #welcome-line, #welcome-cue { font-size: 11px; } #welcome-hint small { margin-top: 4px; font-size: 9px; } #skip-welcome { padding: 6px; } #movement-help { gap: 8px; padding: 12px; } #movement-help p { font-size: 11px; } }
+    @media (max-height: 520px), (max-width: 520px) { #first-journey-hint { bottom: 10px; padding: 8px 12px; width: min(440px, 72%); } #first-journey-line, #first-journey-cue { font-size: 11px; } #first-journey-end { gap: 10px; padding: 16px; } #first-journey-end h2 { font-size: 17px; } #first-journey-end p { font-size: 11px; } #first-journey-end .btn { font-size: 12px; padding: 9px 16px; } }
+    body.touch #dev-hints { display: none !important; }
     body.touch #sophia-caption { font-size: 11px !important; bottom: auto !important; top: 46px; width: min(64%, 560px) !important; padding: 6px 10px !important; }
     body.touch #sophia-caption .said { max-height: 4.7em; overflow: hidden; }
     @media (orientation: portrait) {
@@ -200,8 +226,11 @@
     #world-play-dock {
       position: absolute; bottom: 10px; left: 10px; right: 10px;
       display: none; flex-direction: column; align-items: center; gap: 5px;
-      max-height: 42%; overflow-y: auto; pointer-events: none;
+      max-height: 62%; overflow-y: auto; pointer-events: auto;
     }
+    #world-play-dock > * { flex-shrink: 0; }
+    #world-play-dock > #activity-guide { order: 10; position: sticky; bottom: 0; z-index: 9; }
+    body.touch .activity-actions .btn { min-height: 38px; }
     #world-play-dock > #msg, #world-play-dock > #engage-prompt,
     #world-play-dock > #race-call, #world-play-dock > .panel {
       position: static !important; transform: none !important;
@@ -460,27 +489,49 @@
 
   <div class="screen" id="title-screen">
     <h1>PRIDE &amp; HUMILITY</h1>
-    <p class="verse">"Lord Jesus Christ, Son of God, have mercy on me, a sinner."</p>
-    <p>Reach Hagia Sophia before the service bell.<br>Carry the bread quietly. The city has other plans for your morning.</p>
-    <p class="hint" id="title-timeless">This Constantinople gathers a thousand years into one morning: Constantine’s forum, Justinian’s Great Church, the monasteries of the Komnenoi, and saints who never walked the same street. Each landmark’s card tells you when it stood.</p>
-    <p class="hint keyboard-keys">WASD · move &nbsp;·&nbsp; MOUSE · look &nbsp;·&nbsp; E · interact &nbsp;·&nbsp; SHIFT · run &nbsp;·&nbsp; M · map &nbsp;·&nbsp; I · inventory</p>
-    <p class="hint touch-keys">Hold the left side to walk &nbsp;·&nbsp; drag to look &nbsp;·&nbsp; tap E when it appears</p>
+    <p>A morning in Constantinople.<br>Someone is waiting for your help.</p>
     <button class="btn" id="start-btn">BEGIN THE MORNING</button>
     <button class="btn" id="new-morning-btn" style="display:none">BEGIN A NEW MORNING</button>
-    <div class="hint keyboard-keys">Esc releases the mouse.</div>
-    <p class="hint" id="title-dev" style="display:none">DEV · <b>PageDown</b>/<b>PageUp</b> travel the walk · <b>1</b>–<b>9</b> / <b>Shift+1</b>–<b>Shift+4</b> toggle additions · walk up to a landmark for its card</p>
   </div>
 
-  <div class="screen" id="first-steps" style="display:none" role="dialog" aria-modal="true" aria-labelledby="first-steps-title">
-    <h2 id="first-steps-title">YOUR MORNING</h2>
-    <ol>
-      <li><b>Carry the bread</b> to Theodora, the water carrier. The line at the bottom of the screen gives her direction and distance.</li>
-      <li><b>Reach Hagia Sophia</b> before the service bell. Four bells ring through the morning; the clock rests while you read or talk.</li>
-      <li><b>Signs marked APPROACH · E</b> along the road offer something to do. You cannot do them all before the bell, so choose. What you do, and how, is remembered.</li>
-    </ol>
-    <p class="hint keyboard-keys">E interact · M map · J journal · I satchel · C clock</p>
-    <p class="hint touch-keys">Hold the left side to walk · drag to look · tap E when it appears</p>
-    <button class="btn" id="first-steps-btn">SET OUT · ENTER</button>
+  <button class="btn" id="help-button" type="button">Help <span class="keyboard-keys">· H</span></button>
+  <div id="welcome-hint" hidden>
+    <div id="welcome-line" aria-live="polite"></div>
+    <div id="welcome-cue" aria-live="polite"></div>
+    <small>Take your time. The bells are waiting.</small>
+    <button id="skip-welcome" type="button">I know the way · skip welcome</button>
+  </div>
+  <div class="screen" id="movement-help" hidden role="dialog" aria-modal="true" aria-labelledby="movement-help-title">
+    <h2 id="movement-help-title">FIND YOUR FEET</h2>
+    <p id="movement-help-text"></p>
+    <button class="btn" id="walk-mode" type="button">Try click to walk</button>
+    <button class="btn" id="practice-welcome" type="button">Practice with Anna</button>
+    <button class="btn" id="feedback-open" type="button">How was this visit?</button>
+    <button class="btn" id="notes-export" type="button">Save playtest notes</button>
+    <button class="btn" id="close-help" type="button">Back to the city</button>
+  </div>
+  <div id="first-journey-hint" hidden>
+    <div id="first-journey-line" aria-live="polite"></div>
+    <div id="first-journey-cue" aria-live="polite"></div>
+  </div>
+  <div class="screen" id="first-journey-end" hidden role="dialog" aria-modal="true" aria-labelledby="first-journey-title">
+    <h2 id="first-journey-title">THERE’S ROOM FOR YOU HERE</h2>
+    <p>You brought bread to Theodora. Eleni and Petros have eaten, and you stood together in prayer.</p>
+    <p class="verse">Your morning has begun.</p>
+    <button class="btn" id="first-journey-explore" type="button">Explore the city</button>
+    <button class="btn" id="first-journey-restart" type="button">Begin a new morning</button>
+    <button class="btn" id="journey-feedback" type="button">How was this visit? · optional</button>
+  </div>
+  <div class="screen" id="playtest-feedback" hidden role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+    <h2 id="feedback-title">HOW WAS YOUR VISIT?</h2>
+    <label>What did you enjoy?<textarea id="feedback-enjoyed" maxlength="1000"></textarea></label>
+    <label>Would you choose to play again?<select id="feedback-return"><option value="unsure">Not sure yet</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+    <label>Where did you get stuck or lose interest?<textarea id="feedback-friction" maxlength="1000"></textarea></label>
+    <p>Saved on this device. Export the notes if you’d like to share them.</p>
+    <div id="feedback-status" role="status"></div>
+    <button class="btn" id="feedback-save" type="button">Save my answers</button>
+    <button class="btn" id="feedback-export" type="button">Export playtest notes</button>
+    <button class="btn" id="feedback-close" type="button">Back to the game</button>
   </div>
 
   <div class="screen" id="pause-screen" style="display:none">

@@ -57,9 +57,9 @@ export default class Milion extends SiteActivity {
   goal() {
     const t = this.traveler();
     if (!t || t.state !== 'waiting') return null;
-    return this.unsure() ? PORTER : BOARD;
+    return !t.asked ? PORTER : BOARD;
   }
-  arrived() { return this.game.travelers.filter(t => ['arrived', 'thanking', 'thanked'].includes(t.state)).length; }
+  arrived() { return this.game.travelers.filter(t => t.reached || ['arrived', 'thanking', 'thanked'].includes(t.state)).length; }
   /** The square's clock waits until you first use the board or ask Zosimos. */
   holdClock() { return !this.game.started; }
   near() { return this.nearest(2.4, [{ role: 'board', ...BOARD }, { role: 'porter', ...PORTER }]); }
@@ -128,7 +128,7 @@ export default class Milion extends SiteActivity {
                 : `${t.name} sets off ${ARMS[t.chosen].name} on your word, the wrong road for ${t.seeks}. The square admired your sure answer; Zosimos shakes his head.`);
             }
             else {
-              t.state = 'arrived';
+              t.state = 'arrived'; t.reached = true;
               this.hud.message(`${t.name} reaches ${t.seeks}. ${this.arrived()} of ${TRAVELERS.length} on their way.`, 3500);
               this.audio?._t(660, 0.12, 'triangle', 0.06); this.audio?._t(880, 0.16, 'triangle', 0.05, 0.08);
               if (this.arrived() === TRAVELERS.length) {
