@@ -85,6 +85,10 @@ export async function testFirstJourney(browser, newPage, check) {
   await page.evaluate(() => window.__game.morning.arrive());
   check('first favor: the later church arrival recalls the real quiet bread delivery', await page.evaluate(() => /bread reached the stable hands quietly/.test(document.getElementById('ending-text').textContent)));
   check('first favor: no page or console errors', errors.length === 0, JSON.stringify(errors));
+  const gameUrl = page.url();
+  // CI renders in software. Release each 3D world before loading the next
+  // device/save scenario instead of running three animation loops at once.
+  await page.close();
 
   const resumed = await newPage(browser);
   await resumed.page.evaluate(save => {
@@ -96,11 +100,12 @@ export async function testFirstJourney(browser, newPage, check) {
     const g = window.__game; return g.firstJourney.active && g.firstJourney.stage === 'share' && g.player.pos.distanceTo({ x: 50, y: 0, z: 22 }) < 0.1 && g.branch.inventory.count('parcel:bread') === 0 && g.firstJourney.recipient.inventory.count('parcel:bread') === 1 && g.branch.grace === 2;
   }));
   check('first favor: resuming has no page or console errors', resumed.errors.length === 0, JSON.stringify(resumed.errors));
+  await resumed.page.close();
 
   const phoneContext = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 812, height: 375 } });
   const phone = await phoneContext.newPage(), phoneErrors = [];
   phone.on('pageerror', error => phoneErrors.push(error.message));
-  await phone.goto(page.url()); await phone.waitForFunction(() => window.__game);
+  await phone.goto(gameUrl); await phone.waitForFunction(() => window.__game);
   await phone.evaluate(save => { localStorage.setItem('pride-humility-save-v1', save); localStorage.setItem('pride-humility:welcome-v2', '1'); }, shareSave);
   await phone.reload(); await phone.waitForFunction(() => window.__game);
   await phone.tap('#start-btn'); await phone.evaluate(() => window.__game.tickWalk(200));
@@ -140,5 +145,4 @@ export async function testFirstJourney(browser, newPage, check) {
   }));
   check('first favor: replay has no page or console errors', replay.errors.length === 0, JSON.stringify(replay.errors));
   await replay.page.close();
-  await resumed.page.close(); await page.close();
 }
