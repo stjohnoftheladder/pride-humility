@@ -130,7 +130,7 @@ try {
   for (const page of [alice, basil]) { page.on('pageerror', error => errors.push(error.message)); await page.goto(`${origin}/?debug&world=browser-test`); await page.waitForFunction(() => window.__game); }
   for (const [page, name] of [[alice, 'Alice'], [basil, 'Basil']]) {
     await page.evaluate(() => { const g = window.__game; g.setState('explore'); g.hud.showExplore(); g.morning.begin(); g.teleport(51, 12); });
-    await page.keyboard.press('f'); await page.getByLabel('Your name').fill(name); await page.getByRole('button', { name: 'Join gathering', exact: true }).click();
+    await page.getByRole('button', { name: 'Fellowship', exact: true }).click(); await page.getByLabel('Your name').fill(name); await page.getByRole('button', { name: 'Join gathering', exact: true }).click();
     await page.waitForFunction(() => window.__game.fellowship.status === 'connected');
   }
   await alice.waitForFunction(() => window.__game.fellowship.client.peers.size === 1);
