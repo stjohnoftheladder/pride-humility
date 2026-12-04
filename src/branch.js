@@ -1,10 +1,12 @@
 // Branch state: the pride / grace meters and journey flags that persist across
 // encounters and decide the ending. Persisted to localStorage.
-import { PRIDE_MAX, GRACE_MAX, PLAYER_HP_MAX, MONASTERY } from './config.js';
+import { PRIDE_MAX, GRACE_MAX, PLAYER_HP_MAX, MONASTERY, THIS_NIGHT } from './config.js';
 import { InventoryRegistry } from './inventory.js';
 
 // The monastery test area keeps its own save, apart from the city's.
-const SAVE_KEY = MONASTERY ? 'pride-humility-monastery-save-v1' : 'pride-humility-save-v1';
+// The ?thisnight demo keeps its own too, and starts a fresh day on every visit.
+const SAVE_KEY = MONASTERY ? 'pride-humility-monastery-save-v1'
+  : THIS_NIGHT ? 'pride-humility-thisnight-save-v1' : 'pride-humility-save-v1';
 
 export class Branch {
   constructor() {
@@ -23,6 +25,7 @@ export class Branch {
 
   static load() {
     const b = new Branch();
+    if (THIS_NIGHT) return b;
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {

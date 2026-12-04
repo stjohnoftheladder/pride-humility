@@ -403,6 +403,7 @@ export class BattleSystem {
       this.hud.setBattleCondition('MERCY READY', true);
       return;
     }
+    if (this.def.condition) { this.hud.setBattleCondition(this.def.condition(this.ctx.branch, this)); return; }
     const prayerNeed = this.def.prayerNeeded ?? 1;
     const prayer = `${Math.min(this.prayActions, prayerNeed)}/${prayerNeed} prayer`;
     const endurance = this.def.enemy === 'pride' ? '' : ` · ${Math.min(this.round, 2)}/2 endurance`;

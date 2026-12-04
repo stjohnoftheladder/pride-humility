@@ -1,6 +1,6 @@
 // Bootstraps the pilgrimage: explore state + triggers + battle/ending flow.
 import * as THREE from 'three';
-import { LEVEL as LEVEL_CFG, validateLevel, HARBOURS, SITES, ADDITIONS, FEATURES, MONASTERY, PALETTE } from './config.js';
+import { LEVEL as LEVEL_CFG, validateLevel, HARBOURS, SITES, ADDITIONS, FEATURES, MONASTERY, THIS_NIGHT, PALETTE } from './config.js';
 import { Materials } from './textures.js';
 import { Level } from './level.js';
 import { Player } from './player.js';
@@ -265,7 +265,7 @@ async function boot() {
   const coordinators = new Map();
   const morning = new Morning({branch,player,hud,audio,market,onArrival:(title,text)=>{
     state='ending';player.clearKeys();player.unlock();hud.showEnding(title,text,'“Let us attend.”',true);
-  }});
+  },onNight:()=>startEncounter('death')});
   const churchCanvas=document.createElement('canvas');churchCanvas.width=512;churchCanvas.height=96;
   const churchInk=churchCanvas.getContext('2d');churchInk.fillStyle='#20180fe6';churchInk.fillRect(0,0,512,96);
   churchInk.fillStyle='#f3d276';churchInk.font='24px monospace';churchInk.textAlign='center';churchInk.fillText('HAGIA SOPHIA',256,38);churchInk.fillText('WALK THROUGH THE DOORS',256,74);
@@ -562,7 +562,7 @@ async function boot() {
   }
 
   function leaveEncounter() {
-    if (state !== 'battle' || battle.done) return;
+    if (state !== 'battle' || battle.done || battleEncounterId === 'death') return;   // midnight cannot be walked away from
     battle.keys = {};
     battle.dispose();
     level.group.visible = true;
@@ -578,7 +578,24 @@ async function boot() {
     // Leave mouse capture to the next click, just like other exploration screens.
   }
 
+  /** ?thisnight: the burial card, from how the candle was spent and how the night was met. */
+  function finishNight(outcome) {
+    level.group.visible = true;
+    player.clearKeys(); player.unlock();
+    state = 'ending';
+    const { grace, pride } = branch, peace = outcome === 'spared';
+    const [title, line] = !peace ? ['TAKEN UNREADY', 'The night came, and you were still fighting it.']
+      : grace - pride >= 8 ? ['RICH TOWARD GOD', 'You spent the candle on other people. It turns out that was the treasure.']
+      : pride - grace >= 8 ? ['THE BARNS STAND FULL', 'Mercy found you at the end, but you left most of yourself in the barns.']
+      : ['A PARTLY-WASHED SOUL', 'Some things were mended today. Some were left for God to mend.'];
+    const facts = morning.burialFacts();
+    hud.showEnding(title, `${line} At your burial the city remembered: ${facts.length ? facts.join(' ') : 'almost nothing. Nobody noticed the day was different.'} Your ${morning.run.gold} gold stays on the table. “Then whose shall those things be, which thou hast provided?”${peace ? ' Christ is risen, and life reigns.' : ''}`,
+      '“So is he that layeth up treasure for himself, and is not rich toward God.” – Luke 12:21');
+    if (peace) audio.win(); else audio.fallSting();
+  }
+
   function finishEncounter(outcome) {
+    if (battleEncounterId === 'death') return finishNight(outcome);
     const def = ENCOUNTERS[battleEncounterId];
     const id = battleEncounterId;
     level.group.visible = true; // bring the monastery back after any outcome
@@ -899,6 +916,13 @@ async function boot() {
   };
 
   hud.onStart = async () => {
+    if (THIS_NIGHT) {
+      morning.begin({ quiet: true });
+      await hud.onReturnCity();
+      hud.message('Abba Silas sets down his lamp: “Thou fool, this night thy soul shall be required of thee.”', 7000);
+      hud.later('He puts a lit candle in your hands. “It will last until midnight. Spend it well, my child. Be rich toward God.”', 7000);
+      return;
+    }
     if (MONASTERY) { await hud.onReturnCity(); hud.message('TEST AREA · the old monastery: three thresholds, the elder, the altar and the Ladder. The sign in the court leads back to the city.', 7000); return; }
     morning.begin({ quiet: !linkedStart() && !welcomeSeen() });
     const opening = !morning.run.arrived && !linkedStart() && firstJourney?.offer();
@@ -1021,7 +1045,13 @@ async function boot() {
     document.getElementById('restart-btn').textContent = 'WALK THE LADDER AGAIN';
   }
   // After a finished morning the title offers to continue in the city or start over.
-  if (!MONASTERY && morning.run?.arrived) {
+  if (THIS_NIGHT) {
+    document.querySelector('#title-screen h1').textContent = 'THIS NIGHT';
+    for (const el of document.querySelectorAll('#title-screen > p:not(.verse):not(.hint)')) el.textContent = 'Your harvest was the best in living memory. Before dawn you asked the elder to bless your new barns. He did not bless them.';
+    document.getElementById('start-btn').textContent = 'TAKE THE CANDLE';
+    document.getElementById('restart-btn').textContent = 'LIVE THE DAY AGAIN';
+  }
+  if (!MONASTERY && !THIS_NIGHT && morning.run?.arrived) {
     document.getElementById('start-btn').textContent = 'CONTINUE IN THE CITY';
     document.getElementById('new-morning-btn').style.display = '';
   }
@@ -1177,7 +1207,7 @@ async function boot() {
     arrangePlayHud();
     if (debugMode) document.getElementById('dev-hints').style.display = ['cart', 'activity'].includes(state) ? 'none' : 'block';
     if (state === 'cart') harbourCart.update(learning ? 0 : dt);
-    leaveEncounterButton.style.display = state === 'battle' && !battle.done ? 'block' : 'none';
+    leaveEncounterButton.style.display = state === 'battle' && !battle.done && battleEncounterId !== 'death' ? 'block' : 'none';
     if (state === 'activity') { if (learning) player.update(dt); activities.update(learning ? 0 : dt); if (state === 'activity') warnAtActivityEdge(); }
     if (state === 'explore' || state === 'activity') {
       harbourCart.updateAftermath(dt);

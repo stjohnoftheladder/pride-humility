@@ -75,6 +75,11 @@ export const FEATURES = {
 export const MONASTERY = typeof location !== 'undefined'
   && new URLSearchParams(location.search).has('monastery');
 if (MONASTERY) for (const id of Object.keys(FEATURES)) FEATURES[id] = false;
+// ?thisnight: the Rich Fool demo (Luke 12:20). The same city, but an elder
+// warns that this night your soul is required of you; a candle replaces the
+// service bells, and at midnight Fear of Death waits. A fresh day every visit.
+export const THIS_NIGHT = !MONASTERY && typeof location !== 'undefined'
+  && new URLSearchParams(location.search).has('thisnight');
 
 
 // ---------------------------------------------------------------------------

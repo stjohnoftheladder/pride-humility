@@ -10,6 +10,55 @@
 export const ENCOUNTER_ORDER = ['tempter', 'brother', 'pride'];
 
 export const ENCOUNTERS = {
+  // ?thisnight only: the candle is out. Not in ENCOUNTER_ORDER; main.js starts
+  // it at midnight and writes the burial card itself. It cannot be struck down.
+  death: {
+    id: 'death',
+    name: 'Fear of Death',
+    enemy: 'pride',
+    room: 'Midnight',
+    hp: 99999,
+    patterns: ['fall', 'words', 'vanity'],
+    get prayerNeeded() { return 2; },
+    intro(branch) {
+      return [
+        'The candle gutters out. Something stands at the foot of your bed, and it is not the elder.',
+        branch.pride > branch.grace
+          ? '“Your barns. Your gold. Your name. Who will keep them now?”'
+          : '“Everything you are ends tonight. Nobody is ready.”',
+        'You cannot outrun it. You can only meet it.',
+      ];
+    },
+    need(branch) { return branch.pride > branch.grace ? 3 : 2; },
+    mercy(branch, battle) {
+      return battle.prayActions >= this.need(branch) && battle.round >= 2;
+    },
+    condition(branch, battle) {
+      const need = this.need(branch);
+      return `NOT YET · ${Math.min(battle.prayActions, need)}/${need} prayer · ${Math.min(battle.round, 2)}/2 stillness`;
+    },
+    lines: {
+      round(round, branch) {
+        const lines = [
+          '“Hold on to something. Anything.”',
+          branch && branch.pride > branch.grace ? '“The barns are full. Your hands are empty.”' : '“Did you think a few good hours would be enough?”',
+          '“It is so dark, and you are alone.”',
+        ];
+        return lines[round % lines.length];
+      },
+      pray: [
+        '“Lord Jesus Christ, Son of God, have mercy on me.” The words steady you.',
+        '“Into Thy hands I commend my spirit.” The dark is less sure of itself.',
+      ],
+      fight() { return 'Your blow passes through it. You cannot strike the hour.'; },
+      mercyReady: 'The fear is still there, but it no longer owns you. You could let go.',
+      spared: '“Into Thy hands.” You stop holding on, and the dark is only night.',
+      defeated: 'It cannot be struck down.',
+      wait: 'You do not argue with it. You only breathe, and wait. (+1 grace)',
+    },
+    outcomes: {},
+  },
+
   tempter: {
     id: 'tempter',
     name: 'The Tempter',
