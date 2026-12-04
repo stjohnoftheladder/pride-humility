@@ -25,6 +25,7 @@ import { CityDelights } from './cityDelights.js';
 import { canReturn } from './repentance.js';
 import { Approach } from './approach.js';
 import { Welcome, welcomeSeen } from './welcome.js';
+import { Evening } from './thisNight.js';
 import { FirstJourney } from './firstJourney.js';
 import { ActivityGuide } from './activityGuide.js';
 import { PlaytestNotes } from './playtestNotes.js';
@@ -127,6 +128,7 @@ async function boot() {
   const landmarks = level.landmarks();
   const player = new Player(camera, canvas, level);
   scene.add(camera);
+  const evening = THIS_NIGHT ? new Evening({ scene, camera, level }) : null;
 
   const branch = Branch.load();
   player.id = 'player:local';
@@ -1242,6 +1244,7 @@ async function boot() {
       if (level.gateLight) level.gateLight.intensity = 18 + (branch.grace / 100) * 20;
       if(state==='explore')level.updateUnderground(player);
     }
+    evening?.update(dt, morning.candleBurnt, state === 'explore' && !morning.run?.night);
 
     welcome?.update(dt, state === 'explore' && !document.hidden, clickWalking);
     firstJourney?.update(dt, state === 'explore' && !welcome?.active && !document.hidden);

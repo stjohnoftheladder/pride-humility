@@ -93,6 +93,8 @@ export class Morning {
     const hrs=Math.max(0,Math.ceil(HOURS*(1-r.elapsed/CANDLE)));
     this.el.textContent=`${hrs?`Your candle · ${hrs} hour${hrs===1?'':'s'} until midnight`:'Midnight'} · ${r.gold} gold · J journal`;
   }
+  /** ?thisnight: how much of the candle is gone, 0 at dawn to 1 at midnight. */
+  get candleBurnt(){return this.run?Math.min(1,this.run.elapsed/CANDLE):0;}
   /** What the people of the city say at your burial: the day's choices, from the same flags the arrival card reads. */
   burialFacts(){
     const facts=[],delivery=this.branch.flags['errand:bread'];
